@@ -4750,6 +4750,25 @@ export type Database = {
         }
         Relationships: []
       }
+      sync_probe: {
+        Row: {
+          grp: string | null
+          k: string
+          v: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          grp?: string | null
+          k: string
+          v?: string | null
+        }
+        Update: {
+          grp?: string | null
+          k?: string
+          v?: string | null
+        }
+        Relationships: []
+      }
       sync_runs: {
         Row: {
           deleted: number | null

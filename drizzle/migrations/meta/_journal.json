@@ -43,6 +43,13 @@
       "when": 1796221964531,
       "tag": "0005_publish_table",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796222499660,
+      "tag": "0006_sync_probe",
+      "breakpoints": true
     }
   ]
 }
