@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "13.0.5"
   }
   public: {
     Tables: {
@@ -32,6 +32,7 @@ export type Database = {
           venues_fished: number | null
           weight_calculated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           angler_location?: string | null
           angler_name: string
@@ -78,6 +79,7 @@ export type Database = {
           skill_weight: number | null
           trips: number | null
         }
+        ComputedFields: never
         Insert: {
           angler_id: string
           avg_catch?: number | null
@@ -113,7 +115,7 @@ export type Database = {
           general_ability: number | null
           id: string
           last_session_date: string | null
-          technique_stats: Json
+          technique_stats: NonNullable<Json>
           total_fish: number
           total_hours: number
           total_sessions: number
@@ -121,13 +123,14 @@ export type Database = {
           user_id: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           catch_rate?: number | null
           fish_per_hour?: number | null
           general_ability?: number | null
           id?: string
           last_session_date?: string | null
-          technique_stats?: Json
+          technique_stats?: NonNullable<Json>
           total_fish?: number
           total_hours?: number
           total_sessions?: number
@@ -141,7 +144,7 @@ export type Database = {
           general_ability?: number | null
           id?: string
           last_session_date?: string | null
-          technique_stats?: Json
+          technique_stats?: NonNullable<Json>
           total_fish?: number
           total_hours?: number
           total_sessions?: number
@@ -164,6 +167,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           app_version?: string | null
           client_time: string
@@ -213,6 +217,7 @@ export type Database = {
           venue: string
           weather_category: string
         }
+        ComputedFields: never
         Insert: {
           advice_text: string
           avg_precip_mm?: number | null
@@ -268,6 +273,7 @@ export type Database = {
           reaction_id: string
           reply_id: string | null
         }
+        ComputedFields: never
         Insert: {
           card_id?: string | null
           created_at?: string
@@ -326,6 +332,7 @@ export type Database = {
           reply_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           card_id: string
@@ -385,6 +392,7 @@ export type Database = {
           mentions_in_671_reports: string | null
           your_notes: string | null
         }
+        ComputedFields: never
         Insert: {
           colour?: string | null
           created_at?: string | null
@@ -413,6 +421,7 @@ export type Database = {
           reviewed_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           content_id: string
           content_type: string
@@ -459,6 +468,7 @@ export type Database = {
           county_name: string
           region_id: number
         }
+        ComputedFields: never
         Insert: {
           country: string
           county_id: number
@@ -489,6 +499,7 @@ export type Database = {
           mentions_in_671_reports: string | null
           your_notes: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           depth?: string | null
@@ -511,6 +522,7 @@ export type Database = {
           species_id: number
           species_name: string
         }
+        ComputedFields: never
         Insert: {
           fish_type_id: number
           species_id: number
@@ -536,6 +548,7 @@ export type Database = {
           fish_type: string
           fish_type_id: number
         }
+        ComputedFields: never
         Insert: {
           fish_type: string
           fish_type_id: number
@@ -553,6 +566,7 @@ export type Database = {
           witness_id: string
           witnessed_at: string
         }
+        ComputedFields: never
         Insert: {
           fish_id: string
           profile_id: string
@@ -600,6 +614,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contact_email?: string | null
           contact_phone?: string | null
@@ -637,6 +652,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           created_at?: string
@@ -725,6 +741,7 @@ export type Database = {
           weather_wind_speed: number | null
           would_return: boolean | null
         }
+        ComputedFields: never
         Insert: {
           angler_location?: string | null
           angler_name?: string | null
@@ -873,6 +890,7 @@ export type Database = {
           tiers: Json | null
           weights: Json | null
         }
+        ComputedFields: never
         Insert: {
           accents?: Json | null
           aliases?: Json | null
@@ -942,6 +960,7 @@ export type Database = {
           water_type: string | null
           weight_buoyancy: string | null
         }
+        ComputedFields: never
         Insert: {
           box_location?: string | null
           confidence_rating?: string | null
@@ -1006,6 +1025,7 @@ export type Database = {
           sink_rate_ips: number | null
           water_types: string[]
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -1044,6 +1064,7 @@ export type Database = {
           source: string | null
           water_type_id: number | null
         }
+        ComputedFields: never
         Insert: {
           id: number
           month: number
@@ -1082,6 +1103,7 @@ export type Database = {
           order_name: string | null
           species_id: number
         }
+        ComputedFields: never
         Insert: {
           common_name: string
           description?: string | null
@@ -1119,6 +1141,7 @@ export type Database = {
           pattern_name: string
           species_id: number | null
         }
+        ComputedFields: never
         Insert: {
           id: number
           is_primary?: number | null
@@ -1153,6 +1176,7 @@ export type Database = {
           suitability: string
           water_type_id: number
         }
+        ComputedFields: never
         Insert: {
           fly_name: string
           generated_at?: string | null
@@ -1181,6 +1205,7 @@ export type Database = {
           source: string
           title_matched: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: number
@@ -1211,6 +1236,7 @@ export type Database = {
           fly_type: string
           fly_type_id: number
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           fly_type: string
@@ -1233,6 +1259,7 @@ export type Database = {
           suitability: string
           water_type_id: number
         }
+        ComputedFields: never
         Insert: {
           evidence_count?: number | null
           id?: number
@@ -1262,6 +1289,7 @@ export type Database = {
           suitability: string
           water_type_id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1300,6 +1328,7 @@ export type Database = {
           role: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           group_id: string
           invited_at?: string | null
@@ -1378,6 +1407,7 @@ export type Database = {
           venue_name: string
           venue_name_raw: string | null
         }
+        ComputedFields: never
         Insert: {
           areas_json?: Json | null
           catch_form_json?: Json | null
@@ -1420,6 +1450,7 @@ export type Database = {
           hook_size: string | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           hook_size?: string | null
@@ -1451,6 +1482,7 @@ export type Database = {
           weight_kg: number | null
           weight_lb: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entry_id?: string
@@ -1543,6 +1575,7 @@ export type Database = {
           typical_use: string | null
           water_types: string[]
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           brand?: string | null
@@ -1594,6 +1627,7 @@ export type Database = {
           typical_weight_max_wt: string | null
           typical_weight_min_wt: string | null
         }
+        ComputedFields: never
         Insert: {
           buoyancy?: string | null
           created_at?: string | null
@@ -1633,6 +1667,7 @@ export type Database = {
           sink_rate: string | null
           your_notes: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: number
@@ -1657,6 +1692,7 @@ export type Database = {
           category: string
           raw: string
         }
+        ComputedFields: never
         Insert: {
           canonical: string
           category: string
@@ -1683,6 +1719,7 @@ export type Database = {
           category: string
           mentions: number
         }
+        ComputedFields: never
         Insert: {
           canonical: string
           category: string
@@ -1735,6 +1772,7 @@ export type Database = {
           weight_kg: number | null
           weight_lb: number | null
         }
+        ComputedFields: never
         Insert: {
           check_edit_clean?: boolean | null
           check_location_pass?: boolean | null
@@ -1855,6 +1893,7 @@ export type Database = {
           push_success: boolean | null
           reference_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           log_id?: string
@@ -1907,6 +1946,7 @@ export type Database = {
           script_version: string | null
           significance_level: number | null
         }
+        ComputedFields: never
         Insert: {
           min_confidence?: number | null
           min_samples?: number | null
@@ -1953,6 +1993,7 @@ export type Database = {
           rank_in_condition: number | null
           water_type_id: number | null
         }
+        ComputedFields: never
         Insert: {
           condition_type: string
           condition_value: string
@@ -2008,6 +2049,7 @@ export type Database = {
           temp_band: string | null
           water_type_id: number | null
         }
+        ComputedFields: never
         Insert: {
           confidence: number
           created_at?: string
@@ -2067,6 +2109,7 @@ export type Database = {
           variable: string
           water_type_id: number | null
         }
+        ComputedFields: never
         Insert: {
           baseline_catch: number
           ci_lower?: number | null
@@ -2134,6 +2177,7 @@ export type Database = {
           week_window: number
           year_decay: number
         }
+        ComputedFields: never
         Insert: {
           last_validated?: string | null
           source?: string
@@ -2182,6 +2226,7 @@ export type Database = {
           venue: string
           weather_data: Json | null
         }
+        ComputedFields: never
         Insert: {
           advice_text?: string | null
           created_at?: string | null
@@ -2222,6 +2267,7 @@ export type Database = {
           weather_signature: string | null
           week_num: number | null
         }
+        ComputedFields: never
         Insert: {
           advice_text?: string | null
           cache_key: string
@@ -2254,6 +2300,7 @@ export type Database = {
           value: string
           venue: string | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           id?: string
@@ -2278,6 +2325,7 @@ export type Database = {
           region_name: string
           sort_order: number | null
         }
+        ComputedFields: never
         Insert: {
           country?: string | null
           essential_fly_mapping?: string | null
@@ -2303,6 +2351,7 @@ export type Database = {
           pct_weather: number | null
           venue_name: string
         }
+        ComputedFields: never
         Insert: {
           confidence_score?: number | null
           date_span_years?: number | null
@@ -2332,6 +2381,7 @@ export type Database = {
           rank: number | null
           venue_name: string
         }
+        ComputedFields: never
         Insert: {
           condition_type: string
           condition_value: string
@@ -2362,6 +2412,7 @@ export type Database = {
           rank: number | null
           venue_name: string
         }
+        ComputedFields: never
         Insert: {
           mention_count?: number | null
           method: string
@@ -2389,6 +2440,7 @@ export type Database = {
           rank: number | null
           venue_name: string
         }
+        ComputedFields: never
         Insert: {
           fly_name: string
           mention_count?: number | null
@@ -2431,6 +2483,7 @@ export type Database = {
           split_strategy: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           check_interval_days?: number
           created_at?: string
@@ -2484,6 +2537,7 @@ export type Database = {
           pct_weather: number | null
           venue_name: string
         }
+        ComputedFields: never
         Insert: {
           date_end?: string | null
           date_start?: string | null
@@ -2565,6 +2619,7 @@ export type Database = {
           wind_speed_std: number | null
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           best_spots?: string[] | null
           content?: string | null
@@ -2689,6 +2744,7 @@ export type Database = {
           water_type: string | null
           when_to_use: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           depth_zone?: string | null
@@ -2734,6 +2790,7 @@ export type Database = {
           typical_point_flies: string | null
           water_type: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           depth_zone?: string | null
@@ -2781,6 +2838,7 @@ export type Database = {
           temporal_coverage_score: number | null
           weather_coverage_score: number | null
         }
+        ComputedFields: never
         Insert: {
           confidence_tier?: string | null
           data_volume_score?: number | null
@@ -2815,6 +2873,7 @@ export type Database = {
           section_id: string
           source: string | null
         }
+        ComputedFields: never
         Insert: {
           catch_rate_modifier?: number | null
           condition: string
@@ -2849,6 +2908,7 @@ export type Database = {
           style: string | null
           temp_band: string | null
         }
+        ComputedFields: never
         Insert: {
           confidence_n?: number | null
           fly_1?: string | null
@@ -2900,6 +2960,7 @@ export type Database = {
           species: string | null
           temp_band: string | null
         }
+        ComputedFields: never
         Insert: {
           confidence_n?: number | null
           fly_1?: string | null
@@ -2955,6 +3016,7 @@ export type Database = {
           style_pct_wet: number | null
           warm_modifier: number | null
         }
+        ComputedFields: never
         Insert: {
           baseline_catch_rate?: number | null
           cold_modifier?: number | null
@@ -3018,6 +3080,7 @@ export type Database = {
           section_name: string | null
           total_fish: number | null
         }
+        ComputedFields: never
         Insert: {
           blank_rate?: number | null
           catch_rate?: number | null
@@ -3053,6 +3116,7 @@ export type Database = {
           rank: number
           region_id: string
         }
+        ComputedFields: never
         Insert: {
           catch_count?: number | null
           fly_canonical?: string | null
@@ -3096,6 +3160,7 @@ export type Database = {
           water_station_dist_km: number | null
           weather_station_dist_km: number | null
         }
+        ComputedFields: never
         Insert: {
           blank_rate?: number | null
           catchment_group?: string | null
@@ -3156,6 +3221,7 @@ export type Database = {
           species_group: string
           total_catches: number | null
         }
+        ComputedFields: never
         Insert: {
           catch_count?: number | null
           pct?: number | null
@@ -3191,6 +3257,7 @@ export type Database = {
           primary_use: string | null
           water_type: string | null
         }
+        ComputedFields: never
         Insert: {
           action?: string | null
           created_at?: string | null
@@ -3283,6 +3350,7 @@ export type Database = {
           weight_lb: number | null
           weight_oz: number | null
         }
+        ComputedFields: never
         Insert: {
           blank_confidence?: string | null
           blank_reason?: string | null
@@ -3438,6 +3506,7 @@ export type Database = {
           tippet_strength: number | null
           tippet_unit: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dropper_count?: number | null
@@ -3504,13 +3573,14 @@ export type Database = {
           session_date: string
           session_hours: number | null
           session_id: string
-          setup_change_log: Json
+          setup_change_log: NonNullable<Json>
           setup_changes_count: number
           total_fish: number
           user_id: string
           venue_id: string
-          weather_periods: Json
+          weather_periods: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           blank_confidence?: string | null
           blanked?: boolean
@@ -3522,12 +3592,12 @@ export type Database = {
           session_date: string
           session_hours?: number | null
           session_id: string
-          setup_change_log?: Json
+          setup_change_log?: NonNullable<Json>
           setup_changes_count?: number
           total_fish?: number
           user_id: string
           venue_id: string
-          weather_periods?: Json
+          weather_periods?: NonNullable<Json>
         }
         Update: {
           blank_confidence?: string | null
@@ -3540,12 +3610,12 @@ export type Database = {
           session_date?: string
           session_hours?: number | null
           session_id?: string
-          setup_change_log?: Json
+          setup_change_log?: NonNullable<Json>
           setup_changes_count?: number
           total_fish?: number
           user_id?: string
           venue_id?: string
-          weather_periods?: Json
+          weather_periods?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -3571,6 +3641,7 @@ export type Database = {
           sort_order: number
           timestamp: string
         }
+        ComputedFields: never
         Insert: {
           accuracy?: number | null
           altitude?: number | null
@@ -3615,6 +3686,7 @@ export type Database = {
           session_venue_name: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           match_method: string
@@ -3656,6 +3728,7 @@ export type Database = {
           wind_gusts_kmh: number | null
           wind_speed_kmh: number | null
         }
+        ComputedFields: never
         Insert: {
           cloud_cover_pct?: number | null
           id?: string
@@ -3700,7 +3773,7 @@ export type Database = {
       }
       share_links: {
         Row: {
-          card_snapshot: Json
+          card_snapshot: NonNullable<Json>
           created_at: string
           expires_at: string | null
           group_id: string | null
@@ -3711,8 +3784,9 @@ export type Database = {
           type: string
           view_count: number
         }
+        ComputedFields: never
         Insert: {
-          card_snapshot: Json
+          card_snapshot: NonNullable<Json>
           created_at?: string
           expires_at?: string | null
           group_id?: string | null
@@ -3724,7 +3798,7 @@ export type Database = {
           view_count?: number
         }
         Update: {
-          card_snapshot?: Json
+          card_snapshot?: NonNullable<Json>
           created_at?: string
           expires_at?: string | null
           group_id?: string | null
@@ -3765,6 +3839,7 @@ export type Database = {
           shared_report_id: string
           viewed_at: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           shared_report_id: string
@@ -3796,6 +3871,7 @@ export type Database = {
           short_url: string | null
           view_count: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           created_by: string
@@ -3850,6 +3926,7 @@ export type Database = {
           venue_id: string | null
           venue_name: string
         }
+        ComputedFields: never
         Insert: {
           card_id?: string
           conditions_temp_c?: number | null
@@ -3944,6 +4021,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by_profile_id: string
@@ -3987,6 +4065,7 @@ export type Database = {
           venue_name: string
           venue_pattern: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           is_primary?: boolean
@@ -4023,6 +4102,7 @@ export type Database = {
           species_id: number | null
           water_type_id: number | null
         }
+        ComputedFields: never
         Insert: {
           hatch_intensity?: string | null
           hatch_time_of_day?: string | null
@@ -4098,6 +4178,7 @@ export type Database = {
           typical_weight_min_kg: number | null
           typical_weight_min_lb: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           lw_coefficient_a: number
@@ -4177,6 +4258,7 @@ export type Database = {
           station_name: string | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           data_end_date?: string | null
           data_start_date?: string | null
@@ -4232,6 +4314,7 @@ export type Database = {
           venue_name: string
           weather_coverage_score: number | null
         }
+        ComputedFields: never
         Insert: {
           confidence_tier?: string | null
           data_volume_score?: number | null
@@ -4270,6 +4353,7 @@ export type Database = {
           venue_name: string
           venue_type: string | null
         }
+        ComputedFields: never
         Insert: {
           baseline?: number | null
           catch_rate?: number | null
@@ -4306,6 +4390,7 @@ export type Database = {
           venue_id: string
           venue_name: string | null
         }
+        ComputedFields: never
         Insert: {
           catch_per_event?: number | null
           fly_canonical: string
@@ -4342,6 +4427,7 @@ export type Database = {
           venue_id: string
           venue_name: string
         }
+        ComputedFields: never
         Insert: {
           confidence_n?: number | null
           fly_1?: string | null
@@ -4375,6 +4461,7 @@ export type Database = {
           venue_id: string
           venue_name: string
         }
+        ComputedFields: never
         Insert: {
           blank_rate?: number | null
           mean_fish?: number | null
@@ -4410,6 +4497,7 @@ export type Database = {
           venue_type: string | null
           weather_coverage_pct: number | null
         }
+        ComputedFields: never
         Insert: {
           area?: string | null
           blank_rate?: number | null
@@ -4466,6 +4554,7 @@ export type Database = {
           updated_at: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           avg_weight_lb: number
           cost_estimate?: number | null
@@ -4479,7 +4568,7 @@ export type Database = {
           id?: string
           notes?: string | null
           quantity: number
-          size_band?: string | null
+          size_band?: never
           species: string
           supplier_id?: string | null
           supplier_name?: string | null
@@ -4500,7 +4589,7 @@ export type Database = {
           id?: string
           notes?: string | null
           quantity?: number
-          size_band?: string | null
+          size_band?: never
           species?: string
           supplier_id?: string | null
           supplier_name?: string | null
@@ -4543,6 +4632,7 @@ export type Database = {
           venue_id: string | null
           venue_name: string
         }
+        ComputedFields: never
         Insert: {
           avg_weight_lb?: number | null
           confidence?: number | null
@@ -4597,6 +4687,7 @@ export type Database = {
           unit: string | null
           x_rating: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           brand?: string | null
@@ -4640,6 +4731,7 @@ export type Database = {
           blocker_profile_id: string
           created_at: string
         }
+        ComputedFields: never
         Insert: {
           block_id?: string
           blocked_profile_id: string
@@ -4695,6 +4787,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           confirm_mode?: string
           default_outcome?: string
@@ -4726,18 +4819,19 @@ export type Database = {
           include_flies: boolean
           last_used_at: string
           name: string
-          rod: Json
+          rod: NonNullable<Json>
           updated_at: string
           user_id: string
           water_type: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
           include_flies?: boolean
           last_used_at?: string
           name: string
-          rod: Json
+          rod: NonNullable<Json>
           updated_at?: string
           user_id: string
           water_type?: string | null
@@ -4748,7 +4842,7 @@ export type Database = {
           include_flies?: boolean
           last_used_at?: string
           name?: string
-          rod?: Json
+          rod?: NonNullable<Json>
           updated_at?: string
           user_id?: string
           water_type?: string | null
@@ -4794,6 +4888,7 @@ export type Database = {
           two_factor_enabled: boolean | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           angler_id?: string | null
           avatar_url?: string | null
@@ -4907,6 +5002,7 @@ export type Database = {
           venue_name: string | null
           weather_snapshot: Json | null
         }
+        ComputedFields: never
         Insert: {
           answer_chips?: Json | null
           answer_narrative?: string | null
@@ -4972,6 +5068,7 @@ export type Database = {
           usage_count: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           default_flies?: Json | null
@@ -5013,6 +5110,7 @@ export type Database = {
           user_id: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -5043,6 +5141,7 @@ export type Database = {
           user_id: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           action?: string
           created_at?: string
@@ -5083,6 +5182,7 @@ export type Database = {
           user_id: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           created_at?: string
@@ -5135,6 +5235,7 @@ export type Database = {
           status: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           affiliation_id?: string
           is_welcome_back_pending?: boolean
@@ -5193,6 +5294,7 @@ export type Database = {
           parent_master_venue_id: string | null
           region: string | null
         }
+        ComputedFields: never
         Insert: {
           archetype?: string | null
           atoms?: number | null
@@ -5227,6 +5329,7 @@ export type Database = {
           venue_a: string
           venue_b: string
         }
+        ComputedFields: never
         Insert: {
           correlation?: number | null
           fly_overlap_jaccard?: number | null
@@ -5271,6 +5374,7 @@ export type Database = {
           top_fly_3: string | null
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           best_fish_length_cm?: number | null
           best_fish_length_in?: number | null
@@ -5338,6 +5442,7 @@ export type Database = {
           status: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           email_found?: string | null
@@ -5377,6 +5482,7 @@ export type Database = {
           longitude: number
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -5408,6 +5514,7 @@ export type Database = {
           user_id: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email_source: string
@@ -5446,16 +5553,17 @@ export type Database = {
         Row: {
           created_at: string
           pref_id: string
-          prefs: Json
+          prefs: NonNullable<Json>
           updated_at: string
           user_id: string
           venue_id: string | null
           venue_name: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           pref_id?: string
-          prefs?: Json
+          prefs?: NonNullable<Json>
           updated_at?: string
           user_id: string
           venue_id?: string | null
@@ -5464,7 +5572,7 @@ export type Database = {
         Update: {
           created_at?: string
           pref_id?: string
-          prefs?: Json
+          prefs?: NonNullable<Json>
           updated_at?: string
           user_id?: string
           venue_id?: string | null
@@ -5497,6 +5605,7 @@ export type Database = {
           temp_correlation: number | null
           venue: string
         }
+        ComputedFields: never
         Insert: {
           character_notes?: string | null
           cross_venue_rule?: string
@@ -5549,19 +5658,20 @@ export type Database = {
       }
       venue_slices: {
         Row: {
-          slice: Json
+          slice: NonNullable<Json>
           slice_built_at: string | null
           updated_at: string | null
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
-          slice: Json
+          slice: NonNullable<Json>
           slice_built_at?: string | null
           updated_at?: string | null
           venue_id: string
         }
         Update: {
-          slice?: Json
+          slice?: NonNullable<Json>
           slice_built_at?: string | null
           updated_at?: string | null
           venue_id?: string
@@ -5574,18 +5684,19 @@ export type Database = {
           atom_count: number | null
           generated_at: string
           id: number
-          slice_json: Json
+          slice_json: NonNullable<Json>
           slice_text: string | null
           venue_id: string | null
           venue_name: string
           water_type: string | null
         }
+        ComputedFields: never
         Insert: {
           archetype?: string | null
           atom_count?: number | null
           generated_at: string
           id?: number
-          slice_json: Json
+          slice_json: NonNullable<Json>
           slice_text?: string | null
           venue_id?: string | null
           venue_name: string
@@ -5596,7 +5707,7 @@ export type Database = {
           atom_count?: number | null
           generated_at?: string
           id?: number
-          slice_json?: Json
+          slice_json?: NonNullable<Json>
           slice_text?: string | null
           venue_id?: string | null
           venue_name?: string
@@ -5614,6 +5725,7 @@ export type Database = {
           spot_name: string
           venue_name: string
         }
+        ComputedFields: never
         Insert: {
           access_type?: string | null
           latitude?: number | null
@@ -5642,6 +5754,7 @@ export type Database = {
           station_id: string
           venue_name: string
         }
+        ComputedFields: never
         Insert: {
           data_type: string
           distance_km?: number | null
@@ -5671,6 +5784,7 @@ export type Database = {
           updated_at: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           diary_date_range?: string | null
           mean_catch_rate?: number | null
@@ -5704,6 +5818,7 @@ export type Database = {
           location: string | null
           longitude: number | null
         }
+        ComputedFields: never
         Insert: {
           id?: never
           latitude?: number | null
@@ -5775,6 +5890,7 @@ export type Database = {
           water_type_id: number
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           acreage?: number | null
           address?: string | null
@@ -5922,6 +6038,7 @@ export type Database = {
           user_id: string
           verified: boolean | null
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           code_hash?: string | null
@@ -5959,6 +6076,7 @@ export type Database = {
           score_id: string
           total_score: number
         }
+        ComputedFields: never
         Insert: {
           computed_at?: string
           fish_id: string
@@ -6011,6 +6129,7 @@ export type Database = {
           station_id: string
           station_name: string | null
         }
+        ComputedFields: never
         Insert: {
           date: string
           flow_max_m3s?: number | null
@@ -6058,6 +6177,7 @@ export type Database = {
           turbidity_mean_ntu: number | null
           turbidity_min_ntu: number | null
         }
+        ComputedFields: never
         Insert: {
           date: string
           do_max_pct?: number | null
@@ -6102,6 +6222,7 @@ export type Database = {
           water_type: string
           water_type_id: number
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           water_type: string
@@ -6128,6 +6249,7 @@ export type Database = {
           wind_dir_deg: number | null
           wind_speed_mps: number | null
         }
+        ComputedFields: never
         Insert: {
           date: string
           granularity?: string | null
@@ -6173,6 +6295,7 @@ export type Database = {
           wind_dir_dominant_deg: number | null
           wind_speed_max_ms: number | null
         }
+        ComputedFields: never
         Insert: {
           cloud_cover_mean_pct?: number | null
           date?: string | null
@@ -6221,6 +6344,7 @@ export type Database = {
           water_type_id: number
           web_coverage_score: number | null
         }
+        ComputedFields: never
         Insert: {
           confidence_score?: number | null
           cross_validation_score?: number | null
@@ -6261,6 +6385,7 @@ export type Database = {
           water_type_name: string
           web_sources: number | null
         }
+        ComputedFields: never
         Insert: {
           confidence_score?: number | null
           generated_at: string
@@ -6297,6 +6422,7 @@ export type Database = {
           source: string
           water_type_id: number
         }
+        ComputedFields: never
         Insert: {
           catch_modifier?: number | null
           condition_type: string
@@ -6334,6 +6460,7 @@ export type Database = {
           source: string
           water_type_id: number
         }
+        ComputedFields: never
         Insert: {
           confidence?: number | null
           fly_name: string
@@ -6372,6 +6499,7 @@ export type Database = {
           source: string
           water_type_id: number
         }
+        ComputedFields: never
         Insert: {
           confidence?: number | null
           importance?: string | null
@@ -6405,6 +6533,7 @@ export type Database = {
           water_type_id: number
           word_count: number | null
         }
+        ComputedFields: never
         Insert: {
           generated_at: string
           month: number
@@ -6435,6 +6564,7 @@ export type Database = {
           source: string
           water_type_id: number
         }
+        ComputedFields: never
         Insert: {
           avg_rod_average?: number | null
           key_flies?: string | null
@@ -6466,6 +6596,7 @@ export type Database = {
           topic: string
           water_type_id: number
         }
+        ComputedFields: never
         Insert: {
           advice_text: string
           source: string
@@ -6508,6 +6639,7 @@ export type Database = {
           water_type: string | null
           weather_mentioned: string | null
         }
+        ComputedFields: never
         Insert: {
           atom_archetype?: string | null
           conditions?: string | null
@@ -6585,6 +6717,7 @@ export type Database = {
           wind_speed_mean_week: number | null
           year: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       model_inputs_ready: {
@@ -6603,6 +6736,7 @@ export type Database = {
           wind_speed_mean_week: number | null
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           best_spots?: string[] | null
           date?: string | null
@@ -6641,6 +6775,7 @@ export type Database = {
           display_name: string | null
           profile_id: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           display_name?: string | null
@@ -6675,6 +6810,7 @@ export type Database = {
           wind_speed_ms: number | null
           year: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -6689,10 +6825,16 @@ export type Database = {
         }[]
       }
       clear_table: { Args: { target_table: string }; Returns: undefined }
-      current_user_managed_venue_ids: { Args: never; Returns: string[] }
-      current_user_writable_venue_ids: { Args: never; Returns: string[] }
-      get_my_group_ids: { Args: never; Returns: string[] }
-      get_my_profile_id: { Args: never; Returns: string }
+      current_user_managed_venue_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      current_user_writable_venue_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      get_my_group_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      get_my_profile_id: { Args: Record<PropertyKey, never>; Returns: string }
       increment_notable_fish_witnesses: {
         Args: { p_fish_id: string }
         Returns: {
@@ -6703,8 +6845,11 @@ export type Database = {
       }
       increment_share_view: { Args: { p_token: string }; Returns: undefined }
       is_group_admin: { Args: { target_group_id: string }; Returns: boolean }
-      purge_expired_verification_codes: { Args: never; Returns: number }
-      show_limit: { Args: never; Returns: number }
+      purge_expired_verification_codes: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       suggest_venues: {
         Args: { lim?: number; q: string }
