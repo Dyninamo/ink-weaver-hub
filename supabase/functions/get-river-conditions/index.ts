@@ -11,6 +11,7 @@ import { requireUser } from "../_shared/user_auth.ts";
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_CANDIDATES = 3;
 const MAX_DISTANCE_KM = 30;
+const MAX_MEASURES_PER_PARAM = 3;
 
 type Json = Record<string, unknown>;
 
@@ -82,60 +83,69 @@ async function fetchEASeries(hydrologyId: string): Promise<SeriesResult> {
     return out;
   }
 
-  const pick = (param: "level" | "flow"): EAMeasure | null => {
+  // Measures for one parameter, freshest first (prompt 251). EA's daily series
+  // are "qualified" data published weeks late, so for the last 14 days they are
+  // usually empty; the 15-minute instantaneous series is current. Daily max/min
+  // are not a level or flow to trend on, so they are never used.
+  const ordered = (param: "level" | "flow"): EAMeasure[] => {
     const candidates = measures.filter((m) => {
       if ((m.parameter ?? "").toLowerCase() !== param) return false;
       const id = (m["@id"] ?? "").toLowerCase();
       if (param === "level" && /gw|dipped|borehole|tidal/.test(id)) return false;
+      if (/-(max|min)-86400-/.test(id)) return false;
       return true;
     });
-    if (candidates.length === 0) return null;
-    const daily = candidates.find((m) => (m["@id"] ?? "").includes("-m-86400-"));
-    if (daily) return daily;
-    const p86400 = candidates.find((m) => m.period === 86400);
-    return p86400 ?? candidates[0];
+    const rank = (m: EAMeasure): number => {
+      const id = (m["@id"] ?? "").toLowerCase();
+      if (id.includes("-i-900-") || m.period === 900) return 0;
+      if (id.includes("-m-86400-")) return 1;
+      if (m.period === 86400) return 2;
+      return 3;
+    };
+    return [...candidates].sort((a, b) => rank(a) - rank(b)).slice(0, MAX_MEASURES_PER_PARAM);
   };
 
   const minDate = daysAgo(14);
   for (const param of ["level", "flow"] as const) {
-    const m = pick(param);
-    if (!m) continue;
-    try {
-      const url = `${m["@id"]}/readings.json?_limit=2000&min-date=${minDate}`;
-      const r = await fetchWithTimeout(url);
-      if (!r.ok) {
-        console.warn("EA readings HTTP", r.status, m["@id"]);
+    for (const m of ordered(param)) {
+      try {
+        const url = `${m["@id"]}/readings.json?_limit=2000&min-date=${minDate}`;
+        const r = await fetchWithTimeout(url);
+        if (!r.ok) {
+          console.warn("EA readings HTTP", r.status, m["@id"]);
+          out.errored = true;
+          continue; // next measure for this parameter
+        }
+        const j = await r.json();
+        const items: { dateTime: string; value: number }[] = (j.items ?? [])
+          .filter((it: { value: unknown }) => typeof it.value === "number");
+        // bucket to daily mean
+        const byDay = new Map<string, { sum: number; n: number }>();
+        for (const it of items) {
+          const day = it.dateTime.slice(0, 10);
+          const cur = byDay.get(day) ?? { sum: 0, n: 0 };
+          cur.sum += it.value;
+          cur.n += 1;
+          byDay.set(day, cur);
+        }
+        const series = [...byDay.entries()]
+          .map(([d, v]) => ({ d, v: v.sum / v.n }))
+          .sort((a, b) => (a.d < b.d ? -1 : 1));
+        if (series.length === 0) continue; // empty is not an error: next measure
+        const latest = series[series.length - 1];
+        const sevenBack = series.length >= 8 ? series[series.length - 8].v : null;
+        out[param] = {
+          latest_value: latest.v,
+          latest_date: latest.d,
+          delta_7d: sevenBack !== null ? latest.v - sevenBack : null,
+          n_days: series.length,
+          unit: m.unitName ?? (param === "level" ? "m" : "m³/s"),
+        };
+        break; // this parameter is done
+      } catch (e) {
+        console.warn("EA readings fetch failed", m["@id"], String(e));
         out.errored = true;
-        continue;
       }
-      const j = await r.json();
-      const items: { dateTime: string; value: number }[] = (j.items ?? [])
-        .filter((it: { value: unknown }) => typeof it.value === "number");
-      // bucket to daily mean
-      const byDay = new Map<string, { sum: number; n: number }>();
-      for (const it of items) {
-        const day = it.dateTime.slice(0, 10);
-        const cur = byDay.get(day) ?? { sum: 0, n: 0 };
-        cur.sum += it.value;
-        cur.n += 1;
-        byDay.set(day, cur);
-      }
-      const series = [...byDay.entries()]
-        .map(([d, v]) => ({ d, v: v.sum / v.n }))
-        .sort((a, b) => (a.d < b.d ? -1 : 1));
-      if (series.length === 0) continue;
-      const latest = series[series.length - 1];
-      const sevenBack = series.length >= 8 ? series[series.length - 8].v : null;
-      out[param] = {
-        latest_value: latest.v,
-        latest_date: latest.d,
-        delta_7d: sevenBack !== null ? latest.v - sevenBack : null,
-        n_days: series.length,
-        unit: m.unitName ?? (param === "level" ? "m" : "m³/s"),
-      };
-    } catch (e) {
-      console.warn("EA readings fetch failed", m["@id"], String(e));
-      out.errored = true;
     }
   }
   return out;
@@ -277,12 +287,22 @@ function trendOf(delta7d: number | null, latest: number | null, kind: "level" | 
 
 // With no forecast figure there is nothing to project from: the gauge's own
 // trend stands. A missing 7-day figure is likewise not a dry week.
-function project(current: Trend, ahead: number | null, recent: number | null): Trend | "spate risk" {
+// horizonDays = whole days from today to the target day (prompt 251). At 0 the
+// forecast total is 0 by construction, not a dry forecast: the gauge is the
+// answer. A rise with nothing more forecast passes its peak, so over a period
+// ahead it projects recession, not "steady".
+function project(
+  current: Trend,
+  ahead: number | null,
+  recent: number | null,
+  horizonDays: number,
+): Trend | "spate risk" {
+  if (horizonDays <= 0) return current;
   if (ahead === null) return current;
   if (ahead >= 25) return "spate risk";
   if (ahead >= 10) return "rising";
   if (ahead < 3) {
-    if (current === "falling" || (recent !== null && recent < 5)) return "falling";
+    if (current === "falling" || current === "rising" || (recent !== null && recent < 5)) return "falling";
     return "steady";
   }
   return current;
@@ -547,7 +567,11 @@ serve(async (req) => {
     const current = driver
       ? trendOf(driver.delta_7d, driver.latest_value, driverKind)
       : "steady";
-    const projected = project(current, precip.forecast_rain_mm_ahead, precip.recent_rain_mm_7d);
+    const todayIso = isoDate(new Date());
+    const horizonDays = date > todayIso
+      ? Math.round((Date.parse(date) - Date.parse(todayIso)) / 86_400_000)
+      : 0;
+    const projected = project(current, precip.forecast_rain_mm_ahead, precip.recent_rain_mm_7d, horizonDays);
     const label = stateLabel(projected, precip.recent_rain_mm_7d, precip.days_since_rain);
     const advice = adviceFor(projected, precip.recent_rain_mm_7d);
 
