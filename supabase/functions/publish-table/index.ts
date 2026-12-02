@@ -14,6 +14,7 @@ const MAX_ROWS = 1000;
 const Table = z.string().regex(/^[a-z_][a-z0-9_]*$/);
 const RunId = z.string().uuid();
 const RowObject = z.record(z.unknown());
+const VenueId = z.string().min(1).max(120);
 
 const Body = z.discriminatedUnion("action", [
   z.object({
@@ -38,6 +39,17 @@ const Body = z.discriminatedUnion("action", [
     allow_mass_delete: z.boolean().default(false),
   }),
   z.object({ action: z.literal("status"), table: Table }),
+  z.object({
+    action: z.literal("merge_venue"),
+    from_venue_id: VenueId,
+    to_venue_id: VenueId,
+    dry_run: z.boolean().default(true),
+  }),
+  z.object({
+    action: z.literal("retire_venue"),
+    venue_id: VenueId,
+    dry_run: z.boolean().default(true),
+  }),
 ]);
 
 function json(status: number, payload: unknown): Response {
@@ -127,6 +139,20 @@ serve(async (req) => {
           .limit(5);
         if (error) throw new Error(`sync_runs read failed: ${error.message}`);
         return json(200, { runs: data ?? [] });
+      }
+      case "merge_venue": {
+        const { data, error } = await supabase.rpc("merge_venue", {
+          p_from: body.from_venue_id, p_to: body.to_venue_id, p_dry_run: body.dry_run,
+        });
+        if (error) return json(422, { error: error.message });
+        return json(200, data);
+      }
+      case "retire_venue": {
+        const { data, error } = await supabase.rpc("retire_venue", {
+          p_venue: body.venue_id, p_dry_run: body.dry_run,
+        });
+        if (error) return json(422, { error: error.message });
+        return json(200, data);
       }
     }
   } catch (e) {

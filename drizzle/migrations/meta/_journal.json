@@ -50,6 +50,13 @@
       "when": 1796222499660,
       "tag": "0006_sync_probe",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796224088422,
+      "tag": "0007_merge_retire_venue",
+      "breakpoints": true
     }
   ]
 }

@@ -5688,6 +5688,37 @@ export type Database = {
           },
         ]
       }
+      venue_merge_log: {
+        Row: {
+          action: string
+          details: NonNullable<Json>
+          done_at: string
+          from_name: string | null
+          from_venue_id: string
+          id: number
+          to_venue_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          details: NonNullable<Json>
+          done_at?: string
+          from_name?: string | null
+          from_venue_id: string
+          id?: never
+          to_venue_id?: string | null
+        }
+        Update: {
+          action?: string
+          details?: NonNullable<Json>
+          done_at?: string
+          from_name?: string | null
+          from_venue_id?: string
+          id?: never
+          to_venue_id?: string | null
+        }
+        Relationships: []
+      }
       venue_metadata: {
         Row: {
           created_at: string | null
@@ -7030,6 +7061,7 @@ export type Database = {
       }
     }
     Functions: {
+      _venue_repoint: { Args: { p_from: string; p_to: string }; Returns: Json }
       auto_end_stale_diary_sessions: {
         Args: { p_max_age_hours?: number }
         Returns: {
@@ -7085,6 +7117,10 @@ export type Database = {
       }
       increment_share_view: { Args: { p_token: string }; Returns: undefined }
       is_group_admin: { Args: { target_group_id: string }; Returns: boolean }
+      merge_venue: {
+        Args: { p_dry_run?: boolean; p_from: string; p_to: string }
+        Returns: Json
+      }
       purge_expired_verification_codes: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -7092,6 +7128,10 @@ export type Database = {
       record_reference_value: {
         Args: { p_category: string; p_value: string; p_venue?: string }
         Returns: undefined
+      }
+      retire_venue: {
+        Args: { p_dry_run?: boolean; p_venue: string }
+        Returns: Json
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
@@ -7124,6 +7164,14 @@ export type Database = {
       sync_stage: {
         Args: { p_op: string; p_rows: Json; p_run: string }
         Returns: number
+      }
+      venue_reference_columns: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          col: string
+          has_fk: boolean
+          tbl: string
+        }[]
       }
     }
     Enums: {
