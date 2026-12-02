@@ -23,11 +23,17 @@ interface SeriesSummary {
   unit?: string;
 }
 
+// The Environment Agency API answers 403 to the Edge Runtime's default
+// "Deno/2.1.4" user agent (prompt 254). Name ourselves on every request.
+const USER_AGENT = "itscatching-river-conditions/1.0 (+https://itscatching.uk)";
+
 async function fetchWithTimeout(url: string, init?: RequestInit): Promise<Response> {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), FETCH_TIMEOUT_MS);
   try {
-    return await fetch(url, { ...init, signal: ctl.signal });
+    const headers = new Headers(init?.headers);
+    if (!headers.has("User-Agent")) headers.set("User-Agent", USER_AGENT);
+    return await fetch(url, { ...init, headers, signal: ctl.signal });
   } finally {
     clearTimeout(t);
   }
@@ -430,12 +436,21 @@ serve(async (req) => {
 
     // 1b. If nothing (or to add fallbacks), pull nearest from registry.
     // We always load nearby candidates so we can fall through dormant gauges.
-    const { data: registry } = await supabase
+    // Only gauges inside a box around the venue (prompt 254). Without it the
+    // query returned an arbitrary 1,000 of ~6,700 gauges (the PostgREST row
+    // cap), so many venues never saw their nearest one. The exact 30 km test
+    // below still applies; the box only has to contain the circle.
+    const latPad = MAX_DISTANCE_KM / 111;
+    const lonPad = MAX_DISTANCE_KM / (111 * Math.max(Math.cos(lat * Math.PI / 180), 0.2));
+    const { data: registry, error: registryErr } = await supabase
       .from("station_registry")
       .select("station_id, source, hydrology_id, nrw_station_id, nrw_parameter_ids, river_name, latitude, longitude, has_level, has_flow, station_name, status")
       .or("has_level.eq.true,has_flow.eq.true")
-      .not("latitude", "is", null)
-      .not("longitude", "is", null);
+      .gte("latitude", lat - latPad)
+      .lte("latitude", lat + latPad)
+      .gte("longitude", lon - lonPad)
+      .lte("longitude", lon + lonPad);
+    if (registryErr) console.warn("station_registry lookup failed", registryErr.message);
 
     const ranked = (registry ?? [])
       .filter((s: Json) => (s.status ?? "") !== "closed")
@@ -451,14 +466,26 @@ serve(async (req) => {
         return a._dist - b._dist;
       });
 
+    // The registry lists some gauges twice under different station_ids
+    // (prompt 254). One candidate slot per physical gauge.
+    const gaugeKey = (s: Json) =>
+      `${s.source}:${s.hydrology_id ?? s.nrw_station_id ?? s.station_id}`;
+    const seenGauges = new Set<string>();
+    const rankedUnique = ranked.filter((s) => {
+      const k = gaugeKey(s);
+      if (seenGauges.has(k)) return false;
+      seenGauges.add(k);
+      return true;
+    });
+
     if (candidates.length === 0) {
-      if (ranked.length === 0) {
+      if (rankedUnique.length === 0) {
         return new Response(
           JSON.stringify({ river_conditions: null, unavailable_reason: "no_gauge" }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
-      const top = ranked[0];
+      const top = rankedUnique[0];
       const sameRiver = river_hint && top.river_name &&
         String(top.river_name).toLowerCase().includes(river_hint.toLowerCase());
       candidates.push({
@@ -468,7 +495,7 @@ serve(async (req) => {
         persist: true,
       });
       // append fallbacks
-      for (const s of ranked.slice(1, MAX_CANDIDATES)) {
+      for (const s of rankedUnique.slice(1, MAX_CANDIDATES)) {
         candidates.push({
           station_id: s.station_id as string,
           distance_km: s._dist,
@@ -478,9 +505,16 @@ serve(async (req) => {
       }
     } else {
       // mapped + add up to 2 nearby fallbacks (skip already-included id)
-      for (const s of ranked) {
+      const usedGauges = new Set(
+        candidates.map((c) => {
+          const r = (registry ?? []).find((x: Json) => x.station_id === c.station_id);
+          return r ? gaugeKey(r) : `id:${c.station_id}`;
+        }),
+      );
+      for (const s of rankedUnique) {
         if (candidates.length >= MAX_CANDIDATES) break;
-        if (candidates.some((c) => c.station_id === s.station_id)) continue;
+        if (candidates.some((c) => c.station_id === s.station_id) || usedGauges.has(gaugeKey(s))) continue;
+        usedGauges.add(gaugeKey(s));
         candidates.push({
           station_id: s.station_id as string,
           distance_km: s._dist,
