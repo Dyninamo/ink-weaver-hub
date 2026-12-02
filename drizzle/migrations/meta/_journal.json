@@ -36,6 +36,13 @@
       "when": 1796217782445,
       "tag": "0004_security_tighten_access_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796221964531,
+      "tag": "0005_publish_table",
+      "breakpoints": true
     }
   ]
 }

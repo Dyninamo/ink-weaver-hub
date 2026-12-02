@@ -67,3 +67,6 @@ verify_jwt = false
 verify_jwt = false
 [functions.backfill-session-summaries]
 verify_jwt = false
+
+[functions.publish-table]
+verify_jwt = false

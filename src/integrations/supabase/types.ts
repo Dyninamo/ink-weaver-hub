@@ -4750,6 +4750,121 @@ export type Database = {
         }
         Relationships: []
       }
+      sync_runs: {
+        Row: {
+          deleted: number | null
+          error: string | null
+          expected_rows: number | null
+          finished_at: string | null
+          inserted: number | null
+          run_id: string
+          staged_deletes: number | null
+          staged_upserts: number | null
+          started_at: string
+          status: string
+          table_name: string
+          updated: number | null
+          would_delete: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          deleted?: number | null
+          error?: string | null
+          expected_rows?: number | null
+          finished_at?: string | null
+          inserted?: number | null
+          run_id?: string
+          staged_deletes?: number | null
+          staged_upserts?: number | null
+          started_at?: string
+          status?: string
+          table_name: string
+          updated?: number | null
+          would_delete?: number | null
+        }
+        Update: {
+          deleted?: number | null
+          error?: string | null
+          expected_rows?: number | null
+          finished_at?: string | null
+          inserted?: number | null
+          run_id?: string
+          staged_deletes?: number | null
+          staged_upserts?: number | null
+          started_at?: string
+          status?: string
+          table_name?: string
+          updated?: number | null
+          would_delete?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_runs_table_name_fkey"
+            columns: ["table_name"]
+            isOneToOne: false
+            referencedRelation: "sync_targets"
+            referencedColumns: ["table_name"]
+          },
+        ]
+      }
+      sync_staging: {
+        Row: {
+          op: string
+          row: NonNullable<Json>
+          run_id: string
+          seq: number
+        }
+        ComputedFields: never
+        Insert: {
+          op: string
+          row: NonNullable<Json>
+          run_id: string
+          seq?: never
+        }
+        Update: {
+          op?: string
+          row?: NonNullable<Json>
+          run_id?: string
+          seq?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_staging_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "sync_runs"
+            referencedColumns: ["run_id"]
+          },
+        ]
+      }
+      sync_targets: {
+        Row: {
+          allow_delete: boolean
+          key_columns: string[]
+          mode: string
+          registered_at: string
+          scope: Json | null
+          table_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          allow_delete?: boolean
+          key_columns: string[]
+          mode: string
+          registered_at?: string
+          scope?: Json | null
+          table_name: string
+        }
+        Update: {
+          allow_delete?: boolean
+          key_columns?: string[]
+          mode?: string
+          registered_at?: string
+          scope?: Json | null
+          table_name?: string
+        }
+        Relationships: []
+      }
       tippets: {
         Row: {
           active: boolean
@@ -6967,6 +7082,29 @@ export type Database = {
           name: string
           venue_id: string
         }[]
+      }
+      sync_begin: { Args: { p_table: string }; Returns: string }
+      sync_finish: {
+        Args: {
+          p_allow_mass_delete?: boolean
+          p_expected: number
+          p_run: string
+        }
+        Returns: Json
+      }
+      sync_register: {
+        Args: {
+          p_allow_delete: boolean
+          p_key: string[]
+          p_mode: string
+          p_scope: Json
+          p_table: string
+        }
+        Returns: undefined
+      }
+      sync_stage: {
+        Args: { p_op: string; p_rows: Json; p_run: string }
+        Returns: number
       }
     }
     Enums: {
