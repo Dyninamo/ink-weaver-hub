@@ -157,6 +157,90 @@ async function fetchEASeries(hydrologyId: string): Promise<SeriesResult> {
   return out;
 }
 
+// ---------- EA flood monitoring (live) ----------
+// Prompt 256. Only river stage counts as a level: downstream stage, tidal level
+// and groundwater are different things. Readings are bucketed to daily means,
+// the same way fetchEASeries does it.
+async function fetchFloodMonSeries(floodMonId: string): Promise<SeriesResult> {
+  const out: SeriesResult = { errored: false };
+  const since = `${daysAgo(14)}T00:00:00Z`;
+  let items: { dateTime: string; value: unknown; measure: string }[] = [];
+  try {
+    const r = await fetchWithTimeout(
+      `https://environment.data.gov.uk/flood-monitoring/id/stations/${encodeURIComponent(floodMonId)}/readings?_sorted&since=${since}&_limit=10000`,
+    );
+    if (!r.ok) {
+      console.warn("EA flood-monitoring HTTP", r.status, floodMonId);
+      out.errored = true;
+      return out;
+    }
+    items = ((await r.json()).items ?? []);
+  } catch (e) {
+    console.warn("EA flood-monitoring fetch failed", floodMonId, String(e));
+    out.errored = true;
+    return out;
+  }
+  for (const param of ["level", "flow"] as const) {
+    const isParam = (m: string) => param === "level"
+      ? /-level-stage-/.test(m)
+      : /-flow-/.test(m);
+    // Prefer instantaneous ("-i-") readings over means when a station has both.
+    const measures = [...new Set(items.map((it) => it.measure).filter(isParam))]
+      .sort((a, b) => Number(!/-i-/.test(a)) - Number(!/-i-/.test(b)));
+    const m = measures[0];
+    if (!m) continue;
+    const byDay = new Map<string, { sum: number; n: number }>();
+    for (const it of items) {
+      if (it.measure !== m || typeof it.value !== "number") continue;
+      const day = it.dateTime.slice(0, 10);
+      const cur = byDay.get(day) ?? { sum: 0, n: 0 };
+      cur.sum += it.value;
+      cur.n += 1;
+      byDay.set(day, cur);
+    }
+    const series = [...byDay.entries()]
+      .map(([d, v]) => ({ d, v: v.sum / v.n }))
+      .sort((a, b) => (a.d < b.d ? -1 : 1));
+    if (series.length === 0) continue;
+    const latest = series[series.length - 1];
+    const sevenBack = series.length >= 8 ? series[series.length - 8].v : null;
+    out[param] = {
+      latest_value: latest.v,
+      latest_date: latest.d,
+      delta_7d: sevenBack !== null ? latest.v - sevenBack : null,
+      n_days: series.length,
+      unit: param === "level" ? "m" : "m³/s",
+    };
+  }
+  return out;
+}
+
+// Prompt 256: hydrology first; the live API fills a parameter that is missing or stale.
+async function fetchEAWithLiveFallback(
+  hydrologyId: string | null,
+  floodMonId: string | null,
+): Promise<SeriesResult & { feed: "ea_hydrology" | "ea_flood_monitoring" }> {
+  const hyd = hydrologyId ? await fetchEASeries(hydrologyId) : { errored: false } as SeriesResult;
+  const yesterday = daysAgo(1);
+  const stale = (s?: SeriesSummary) => !s || !s.latest_date || s.latest_date < yesterday;
+  if (!floodMonId || (!stale(hyd.level) && !stale(hyd.flow))) {
+    return { ...hyd, feed: "ea_hydrology" };
+  }
+  const live = await fetchFloodMonSeries(floodMonId);
+  const newer = (a?: SeriesSummary, b?: SeriesSummary) =>
+    b && (!a || (b.latest_date ?? "") > (a.latest_date ?? "")) ? b : a;
+  const level = newer(hyd.level, live.level);
+  const flow = newer(hyd.flow, live.flow);
+  const usedLive = (level && level === live.level) || (flow && flow === live.flow);
+  return {
+    level,
+    flow,
+    // Errored only if nothing came back from either API.
+    errored: !(level || flow) && (hyd.errored || live.errored),
+    feed: usedLive ? "ea_flood_monitoring" : "ea_hydrology",
+  };
+}
+
 // ---------- NRW ----------
 async function fetchNRWSeries(
   parameterIds: Record<string, number | string> | null,
@@ -444,7 +528,7 @@ serve(async (req) => {
     const lonPad = MAX_DISTANCE_KM / (111 * Math.max(Math.cos(lat * Math.PI / 180), 0.2));
     const { data: registry, error: registryErr } = await supabase
       .from("station_registry")
-      .select("station_id, source, hydrology_id, nrw_station_id, nrw_parameter_ids, river_name, latitude, longitude, has_level, has_flow, station_name, status")
+      .select("station_id, source, hydrology_id, flood_mon_id, nrw_station_id, nrw_parameter_ids, river_name, latitude, longitude, has_level, has_flow, station_name, status")
       .or("has_level.eq.true,has_flow.eq.true")
       .gte("latitude", lat - latPad)
       .lte("latitude", lat + latPad)
@@ -529,6 +613,7 @@ serve(async (req) => {
       station_id: string;
       source: string;
       hydrology_id: string | null;
+      flood_mon_id: string | null;
       nrw_station_id: string | null;
       nrw_parameter_ids: Record<string, number | string> | null;
       river_name: string | null;
@@ -537,7 +622,7 @@ serve(async (req) => {
       station_name: string | null;
     };
 
-    let chosen: { reg: RegistryRow; dist: number; match: string; persist: boolean; level?: SeriesSummary; flow?: SeriesSummary } | null = null;
+    let chosen: { reg: RegistryRow; dist: number; match: string; persist: boolean; feed: "ea_hydrology" | "ea_flood_monitoring" | "nrw"; level?: SeriesSummary; flow?: SeriesSummary } | null = null;
     let anyErrored = false;
 
     for (const c of candidates.slice(0, MAX_CANDIDATES)) {
@@ -546,27 +631,27 @@ serve(async (req) => {
         // fetch lazily if mapped to one not in our cached registry list (e.g. closed)
         const { data: one } = await supabase
           .from("station_registry")
-          .select("station_id, source, hydrology_id, nrw_station_id, nrw_parameter_ids, river_name, latitude, longitude, station_name")
+          .select("station_id, source, hydrology_id, flood_mon_id, nrw_station_id, nrw_parameter_ids, river_name, latitude, longitude, station_name")
           .eq("station_id", c.station_id)
           .maybeSingle();
         if (!one) continue;
         const dist = dKm(lat, lon, one.latitude as number, one.longitude as number);
         const series = one.source === "NRW"
-          ? await fetchNRWSeries(one.nrw_parameter_ids)
-          : await fetchEASeries(one.hydrology_id ?? "");
+          ? { ...(await fetchNRWSeries(one.nrw_parameter_ids)), feed: "nrw" as const }
+          : await fetchEAWithLiveFallback(one.hydrology_id, one.flood_mon_id);
         anyErrored = anyErrored || series.errored;
         if (series.level || series.flow) {
-          chosen = { reg: one as RegistryRow, dist, match: c.match_type, persist: c.persist, level: series.level, flow: series.flow };
+          chosen = { reg: one as RegistryRow, dist, match: c.match_type, persist: c.persist, feed: series.feed, level: series.level, flow: series.flow };
           break;
         }
         continue;
       }
       const series = reg.source === "NRW"
-        ? await fetchNRWSeries(reg.nrw_parameter_ids)
-        : await fetchEASeries(reg.hydrology_id ?? "");
+        ? { ...(await fetchNRWSeries(reg.nrw_parameter_ids)), feed: "nrw" as const }
+        : await fetchEAWithLiveFallback(reg.hydrology_id, reg.flood_mon_id);
       anyErrored = anyErrored || series.errored;
       if (series.level || series.flow) {
-        chosen = { reg, dist: c.distance_km, match: c.match_type, persist: c.persist, level: series.level, flow: series.flow };
+        chosen = { reg, dist: c.distance_km, match: c.match_type, persist: c.persist, feed: series.feed, level: series.level, flow: series.flow };
         break;
       }
     }
@@ -615,6 +700,7 @@ serve(async (req) => {
         river: chosen.reg.river_name,
         distance_km: Number(chosen.dist.toFixed(2)),
         source: chosen.reg.source,
+        feed: chosen.feed, // prompt 256
       },
       ...(chosen.level && {
         level: {
