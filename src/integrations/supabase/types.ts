@@ -6955,6 +6955,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      record_reference_value: {
+        Args: { p_category: string; p_value: string; p_venue?: string }
+        Returns: undefined
+      }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       suggest_venues: {

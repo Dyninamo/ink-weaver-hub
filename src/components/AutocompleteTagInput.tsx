@@ -96,37 +96,17 @@ const AutocompleteTagInput = ({
     setInput("");
     setHighlightIndex(-1);
 
-    const isExisting = suggestions.includes(trimmed);
-
-    if (isExisting) {
-      // Increment usage_count for existing suggestions so popular choices rise to the top
-      supabase
-        .from("reference_data")
-        .select("id, usage_count")
-        .eq("category", category)
-        .eq("value", trimmed)
-        .then(({ data: rows, error }) => {
-          if (error || !rows?.length) return;
-          supabase
-            .from("reference_data")
-            .update({ usage_count: (rows[0].usage_count ?? 0) + 1 })
-            .eq("id", rows[0].id)
-            .then(({ error: updateErr }) => {
-              if (updateErr) console.warn("reference_data usage update failed:", updateErr.message);
-            });
-        });
-    } else {
-      // Upsert new custom value with usage_count=1, or bump if conflict
-      supabase
-        .from("reference_data")
-        .upsert(
-          { category, value: trimmed, venue: category === "spot" ? venue || null : null, usage_count: 1 } as never,
-          { onConflict: "category,value,venue" }
-        )
-        .then(({ error: upsertErr }) => {
-          if (upsertErr) console.warn("reference_data upsert failed:", upsertErr.message);
-        });
-    }
+    // Record the pick: adds a new suggestion or bumps its popularity by one.
+    // Goes through a narrow backend action; users cannot edit the list directly.
+    supabase
+      .rpc("record_reference_value", {
+        p_category: category,
+        p_value: trimmed,
+        p_venue: (category === "spot" ? venue || null : null) as string,
+      })
+      .then(({ error }) => {
+        if (error) console.warn("reference_data record failed:", error.message);
+      });
 
     if (singleSelect) {
       setShowSuggestions(false);

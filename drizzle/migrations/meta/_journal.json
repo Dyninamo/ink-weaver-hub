@@ -29,6 +29,13 @@
       "when": 1796213626752,
       "tag": "0003_session_events_weight_under_1lb",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796217782445,
+      "tag": "0004_security_tighten_access_rules",
+      "breakpoints": true
     }
   ]
 }
