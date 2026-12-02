@@ -1,6 +1,7 @@
 import { corsHeaders } from "../_shared/cors.ts";
 import { callAnthropic } from "../_shared/anthropic.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
+import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 interface AskBody {
@@ -61,6 +62,42 @@ Deno.serve(async (req) => {
       requireEnv("SUPABASE_URL"),
       requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
     );
+
+    // ─── Cache (prompt 247): same user, same normalised question, same
+    // venue_id (or both null), same surface, still inside cached_until.
+    // A hit costs no quota, no Anthropic call and inserts no row.
+    {
+      const norm = (q: unknown) => String(q ?? "").trim().toLowerCase();
+      let cacheQuery = adminClient
+        .from("user_queries")
+        .select("query_id, question, answer_narrative, answer_chips, confidence, model, created_at")
+        .eq("user_id", user.id)
+        .eq("surface", surface)
+        .neq("model", "fallback")
+        .gt("cached_until", new Date().toISOString())
+        .order("created_at", { ascending: false })
+        .limit(100);
+      cacheQuery = body.venue_id
+        ? cacheQuery.eq("venue_id", body.venue_id)
+        : cacheQuery.is("venue_id", null);
+      const { data: cachedRows, error: cacheErr } = await cacheQuery;
+      if (cacheErr) {
+        console.error("ask-ghillie cache lookup failed", cacheErr);
+      } else {
+        const hit = (cachedRows ?? []).find((r: any) => norm(r.question) === norm(question));
+        if (hit) {
+          return jsonResponse({
+            query_id: (hit as any).query_id,
+            narrative: (hit as any).answer_narrative,
+            chips: (hit as any).answer_chips ?? [],
+            confidence: (hit as any).confidence,
+            model: (hit as any).model,
+            created_at: (hit as any).created_at,
+            cached: true,
+          });
+        }
+      }
+    }
 
     let waterTypeId: number | null = null;
     let waterTypeLabel: string | null = null;
@@ -169,6 +206,11 @@ Output ONLY this exact JSON shape (no markdown):
 {"narrative": "...", "chips": [...], "confidence": "high"|"medium"|"low"}`;
 
     const userPrompt = `${ctxLines.join("\n")}\n\nQuestion: ${question}`;
+
+    // Quota (prompt 247): consumed immediately before the paid call.
+    if (!(await consumeAiQuota(adminClient, user.id, "ask-ghillie", 30))) {
+      return jsonResponse({ error: AI_QUOTA_EXCEEDED_MESSAGE }, 429);
+    }
 
     let narrative = "I can't reach the guide right now — try again shortly.";
     let chips: ChipAction[] = [];
@@ -279,7 +321,7 @@ Output ONLY this exact JSON shape (no markdown):
     const envResp = envErrorResponse(err, corsHeaders);
     if (envResp) return envResp;
     console.error("ask-ghillie error", err);
-    return jsonResponse({ error: (err as Error).message }, 500);
+    return jsonResponse({ error: "Internal error" }, 500);
   }
 });
 

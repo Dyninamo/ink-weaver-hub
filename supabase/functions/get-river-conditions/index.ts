@@ -58,8 +58,12 @@ interface EAMeasure {
   notation?: string;
 }
 
-async function fetchEASeries(hydrologyId: string): Promise<{ level?: SeriesSummary; flow?: SeriesSummary }> {
-  const out: { level?: SeriesSummary; flow?: SeriesSummary } = {};
+// errored = a gauge request failed (non-OK HTTP or exception). A gauge that
+// answers with no readings is NOT an error.
+type SeriesResult = { level?: SeriesSummary; flow?: SeriesSummary; errored: boolean };
+
+async function fetchEASeries(hydrologyId: string): Promise<SeriesResult> {
+  const out: SeriesResult = { errored: false };
   let measures: EAMeasure[] = [];
   try {
     const r = await fetchWithTimeout(
@@ -67,12 +71,14 @@ async function fetchEASeries(hydrologyId: string): Promise<{ level?: SeriesSumma
     );
     if (!r.ok) {
       console.warn("EA measures HTTP", r.status, hydrologyId);
+      out.errored = true;
       return out;
     }
     const j = await r.json();
     measures = (j.items ?? []) as EAMeasure[];
   } catch (e) {
     console.warn("EA measures fetch failed", hydrologyId, String(e));
+    out.errored = true;
     return out;
   }
 
@@ -99,6 +105,7 @@ async function fetchEASeries(hydrologyId: string): Promise<{ level?: SeriesSumma
       const r = await fetchWithTimeout(url);
       if (!r.ok) {
         console.warn("EA readings HTTP", r.status, m["@id"]);
+        out.errored = true;
         continue;
       }
       const j = await r.json();
@@ -128,6 +135,7 @@ async function fetchEASeries(hydrologyId: string): Promise<{ level?: SeriesSumma
       };
     } catch (e) {
       console.warn("EA readings fetch failed", m["@id"], String(e));
+      out.errored = true;
     }
   }
   return out;
@@ -136,8 +144,8 @@ async function fetchEASeries(hydrologyId: string): Promise<{ level?: SeriesSumma
 // ---------- NRW ----------
 async function fetchNRWSeries(
   parameterIds: Record<string, number | string> | null,
-): Promise<{ level?: SeriesSummary; flow?: SeriesSummary }> {
-  const out: { level?: SeriesSummary; flow?: SeriesSummary } = {};
+): Promise<SeriesResult> {
+  const out: SeriesResult = { errored: false };
   if (!parameterIds) return out;
   const from = daysAgo(14);
   const to = daysAgo(0);
@@ -149,6 +157,7 @@ async function fetchNRWSeries(
       const r = await fetchWithTimeout(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
       if (!r.ok) {
         console.warn("NRW HTTP", r.status, pid);
+        out.errored = true;
         continue;
       }
       const j = await r.json();
@@ -188,6 +197,7 @@ async function fetchNRWSeries(
       };
     } catch (e) {
       console.warn("NRW fetch failed", pid, String(e));
+      out.errored = true;
     }
   }
   return out;
@@ -238,10 +248,26 @@ async function fetchPrecip(
 }
 
 // ---------- Inference ----------
+// Mirrors FishingDiary/src/lib/riverInference.ts in the fishing-intelligence
+// repo; its tests (__tests__/river_inference.test.ts) are the spec of record.
 type Trend = "rising" | "falling" | "steady";
+// Height/colour band: a PROXY from the last 7 days' rain, not a measurement.
+// "unknown" when there is no rainfall figure — a missing figure is not a dry week.
+type Band = "low" | "normal" | "high" | "unknown";
 
-function trendOf(delta7d: number | null, latest: number | null): Trend {
+// A week's change in stage smaller than this (metres) is "steady".
+const LEVEL_MOVE_M = 0.05;
+
+// Flow is a ratio scale: a move is >10% of the current flow, above a small
+// floor for sensor jitter. Level is NOT: stage is measured from an arbitrary
+// datum (local gauge zero or mAOD), so it gets an absolute threshold.
+function trendOf(delta7d: number | null, latest: number | null, kind: "level" | "flow"): Trend {
   if (delta7d === null || latest === null) return "steady";
+  if (kind === "level") {
+    if (delta7d > LEVEL_MOVE_M) return "rising";
+    if (delta7d < -LEVEL_MOVE_M) return "falling";
+    return "steady";
+  }
   const scale = Math.max(Math.abs(latest), 0.05);
   const rel = delta7d / scale;
   if (delta7d > 0.02 && rel > 0.10) return "rising";
@@ -249,24 +275,38 @@ function trendOf(delta7d: number | null, latest: number | null): Trend {
   return "steady";
 }
 
+// With no forecast figure there is nothing to project from: the gauge's own
+// trend stands. A missing 7-day figure is likewise not a dry week.
 function project(current: Trend, ahead: number | null, recent: number | null): Trend | "spate risk" {
-  const a = ahead ?? 0;
-  if (a >= 25) return "spate risk";
-  if (a >= 10) return "rising";
-  if (a < 3) {
+  if (ahead === null) return current;
+  if (ahead >= 25) return "spate risk";
+  if (ahead >= 10) return "rising";
+  if (ahead < 3) {
     if (current === "falling" || (recent !== null && recent < 5)) return "falling";
     return "steady";
   }
   return current;
 }
 
+function bandOf(recent: number | null): Band {
+  if (recent === null) return "unknown";
+  if (recent < 5) return "low";
+  if (recent < 20) return "normal";
+  return "high";
+}
+
+const BAND_TEXT: Record<Band, string> = {
+  low: "likely low and clear",
+  normal: "likely near normal, carrying some colour",
+  high: "likely up and coloured",
+  unknown: "height and colour unknown (no rainfall data)",
+};
+
 function stateLabel(
   projected: Trend | "spate risk",
   recent: number | null,
   daysSinceRain: number | null,
 ): string {
-  const r = recent ?? 0;
-  const band = r < 5 ? "low and clear" : r < 20 ? "normal, carrying some colour" : "up and coloured";
   const motion = projected === "spate risk"
     ? "heavy rain forecast — spate likely"
     : projected === "rising"
@@ -274,25 +314,51 @@ function stateLabel(
       : projected === "falling"
         ? "continued recession"
         : "holding steady";
-  let s = `${band}, ${motion}`;
+  let s = `${BAND_TEXT[bandOf(recent)]}, ${motion}`;
   if (projected === "falling" && daysSinceRain !== null && daysSinceRain >= 5) {
     s += " (no significant rain in 5+ days)";
   }
   return s;
 }
 
-function adviceFor(projected: Trend | "spate risk"): string {
-  switch (projected) {
-    case "spate risk":
-      return "Spate likely — fish heavier/weighted nymphs and bright streamers tight to the margins and slacker water. Hold off the main flow until levels stabilise.";
-    case "rising":
-      return "Water rising — go up a hook size and add weight. Bigger, darker patterns work; target inside of bends and crease lines.";
-    case "falling":
-      return "Low, dropping water — fish will be spooky. Drop tippet, fish longer leaders and smaller dries/nymphs, careful upstream approach. Best at dawn/dusk and in broken water.";
-    case "steady":
-    default:
-      return "Conditions steady — standard tactics. Match the hatch and read the water.";
+// Keyed on the band AND the projected motion together.
+function adviceFor(projected: Trend | "spate risk", recent: number | null): string {
+  const band = bandOf(recent);
+  if (projected === "spate risk") {
+    return "Expect rising, coloured water. Fish heavier/weighted nymphs and bright streamers tight to the margins and slacker water; hold off the main flow until it drops and clears. Watch a gauge before travelling.";
   }
+  if (projected === "rising") {
+    if (band === "low") {
+      return "A lift on low water. The first of a rise often switches fish on — fish it as it starts, then go up a hook size and add weight as colour comes in, working the inside of bends and crease lines.";
+    }
+    if (band === "high") {
+      return "Already up and still rising. Fish the margins, slacks and the inside of bends with weighted, bigger/darker patterns, or wait for it to turn; watch a gauge before travelling.";
+    }
+    return "Water lifting and colouring. Go up a hook size or add weight, fish bigger/darker patterns and the inside of bends and crease lines where fish hold out of the push.";
+  }
+  if (projected === "falling") {
+    if (band === "low") {
+      return "Low, clear, dropping water — fish will be spooky. Drop tippet diameter, lengthen leaders, fish smaller dries/nymphs and a careful upstream approach; best at dawn/dusk and in broken/oxygenated water.";
+    }
+    if (band === "high") {
+      return "Up and coloured but dropping — a river fining down, often the best of the fishing. Start with larger/darker patterns and stouter tippet in the edges, tails and slacker water, and scale down as it clears.";
+    }
+    if (band === "normal") {
+      return "Dropping back and clearing from a modest rise — good conditions. Standard tactics, scaling fly size and tippet down as the colour goes.";
+    }
+    return "Level dropping, but with no rainfall figure the height and colour are a guess — judge it on the bank: if it is thin and clear, go fine and far off; if it is still carrying colour, bigger/darker patterns in the edges.";
+  }
+  // steady
+  if (band === "low") {
+    return "Low, clear and holding — fish will be spooky. Drop tippet diameter, lengthen leaders, fish smaller dries/nymphs and a careful upstream approach; best at dawn/dusk and in broken/oxygenated water.";
+  }
+  if (band === "high") {
+    return "Holding up and coloured. Weighted nymphs and bigger/darker patterns in the margins, slacks and inside bends until it starts to drop.";
+  }
+  if (band === "unknown") {
+    return "Level steady. No rainfall figure, so judge the colour on the bank; otherwise standard tactics — match the hatch with dries when fish are looking up, a light nymph through the runs when they are not.";
+  }
+  return "Settled, near-normal levels. Standard tactics — match the hatch with dries when fish are looking up, otherwise a light nymph through the runs.";
 }
 
 // ---------- Handler ----------
@@ -368,7 +434,7 @@ serve(async (req) => {
     if (candidates.length === 0) {
       if (ranked.length === 0) {
         return new Response(
-          JSON.stringify({ river_conditions: null }),
+          JSON.stringify({ river_conditions: null, unavailable_reason: "no_gauge" }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
@@ -418,6 +484,7 @@ serve(async (req) => {
     };
 
     let chosen: { reg: RegistryRow; dist: number; match: string; persist: boolean; level?: SeriesSummary; flow?: SeriesSummary } | null = null;
+    let anyErrored = false;
 
     for (const c of candidates.slice(0, MAX_CANDIDATES)) {
       const reg = (registry ?? []).find((r: Json) => r.station_id === c.station_id) as RegistryRow | undefined;
@@ -433,8 +500,9 @@ serve(async (req) => {
         const series = one.source === "NRW"
           ? await fetchNRWSeries(one.nrw_parameter_ids)
           : await fetchEASeries(one.hydrology_id ?? "");
+        anyErrored = anyErrored || series.errored;
         if (series.level || series.flow) {
-          chosen = { reg: one as RegistryRow, dist, match: c.match_type, persist: c.persist, ...series };
+          chosen = { reg: one as RegistryRow, dist, match: c.match_type, persist: c.persist, level: series.level, flow: series.flow };
           break;
         }
         continue;
@@ -442,15 +510,16 @@ serve(async (req) => {
       const series = reg.source === "NRW"
         ? await fetchNRWSeries(reg.nrw_parameter_ids)
         : await fetchEASeries(reg.hydrology_id ?? "");
+      anyErrored = anyErrored || series.errored;
       if (series.level || series.flow) {
-        chosen = { reg, dist: c.distance_km, match: c.match_type, persist: c.persist, ...series };
+        chosen = { reg, dist: c.distance_km, match: c.match_type, persist: c.persist, level: series.level, flow: series.flow };
         break;
       }
     }
 
     if (!chosen) {
       return new Response(
-        JSON.stringify({ river_conditions: null }),
+        JSON.stringify({ river_conditions: null, unavailable_reason: anyErrored ? "gauge_unreachable" : "no_gauge" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
@@ -474,12 +543,13 @@ serve(async (req) => {
 
     // 4. Inference — driver = flow if present else level
     const driver = chosen.flow ?? chosen.level ?? null;
+    const driverKind: "level" | "flow" = chosen.flow ? "flow" : "level";
     const current = driver
-      ? trendOf(driver.delta_7d, driver.latest_value)
+      ? trendOf(driver.delta_7d, driver.latest_value, driverKind)
       : "steady";
     const projected = project(current, precip.forecast_rain_mm_ahead, precip.recent_rain_mm_7d);
     const label = stateLabel(projected, precip.recent_rain_mm_7d, precip.days_since_rain);
-    const advice = adviceFor(projected);
+    const advice = adviceFor(projected, precip.recent_rain_mm_7d);
 
     const out: Json = {
       station: {
@@ -493,7 +563,7 @@ serve(async (req) => {
           latest: chosen.level.latest_value,
           unit: chosen.level.unit ?? "m",
           delta_7d: chosen.level.delta_7d,
-          trend: trendOf(chosen.level.delta_7d, chosen.level.latest_value),
+          trend: trendOf(chosen.level.delta_7d, chosen.level.latest_value, "level"),
         },
       }),
       ...(chosen.flow && {
@@ -501,7 +571,7 @@ serve(async (req) => {
           latest: chosen.flow.latest_value,
           unit: chosen.flow.unit ?? "m³/s",
           delta_7d: chosen.flow.delta_7d,
-          trend: trendOf(chosen.flow.delta_7d, chosen.flow.latest_value),
+          trend: trendOf(chosen.flow.delta_7d, chosen.flow.latest_value, "flow"),
         },
       }),
       recent_rain_mm_7d: precip.recent_rain_mm_7d,

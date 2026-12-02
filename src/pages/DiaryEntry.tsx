@@ -45,6 +45,15 @@ import { displayNote } from "@/lib/displayNote";
 
 type ViewTab = "timeline" | "fish" | "stats";
 
+// Prompt 249 — a catch on an interior dropper has rig_position NULL and
+// dropper_position 'd1'..'d4'; show that as "dropper 1".."dropper 4".
+function positionLabel(event: { rig_position?: string | null }): string | null {
+  if (event.rig_position) return event.rig_position;
+  const dropper = (event as { dropper_position?: string | null }).dropper_position;
+  const m = typeof dropper === "string" ? /^d([1-4])$/.exec(dropper) : null;
+  return m ? `dropper ${m[1]}` : null;
+}
+
 export default function DiaryEntry() {
   const { id } = useParams<{ id: string }>();
   const { user, profile } = useAuth();
@@ -647,7 +656,7 @@ export default function DiaryEntry() {
                       {event.retrieve && <p>Retrieve: {event.retrieve}</p>}
                       {event.spot && <p><MapPin className="h-3 w-3 inline" /> {event.spot}</p>}
                       {event.depth_zone && <p>Depth: {event.depth_zone}</p>}
-                      {event.rig_position && <p>Position: {event.rig_position}</p>}
+                      {positionLabel(event) && <p>Position: {positionLabel(event)}</p>}
                       {event.blank_reason && <p>Reason: {event.blank_reason}</p>}
                       {event.change_reason && <p>Reason: {event.change_reason}</p>}
                       {(() => {
@@ -708,7 +717,7 @@ export default function DiaryEntry() {
                             {event.fly_pattern} #{event.fly_size}
                           </p>
                           <p className={cn("text-xs", mutedClass)}>
-                            {[event.rig_position, event.retrieve, event.line_type]
+                            {[positionLabel(event), event.retrieve, event.line_type]
                               .filter(Boolean)
                               .join(" · ")}
                           </p>

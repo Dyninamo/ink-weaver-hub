@@ -14,6 +14,28 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_usage_daily: {
+        Row: {
+          calls: number
+          day: string
+          function_name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          calls?: number
+          day?: string
+          function_name: string
+          user_id: string
+        }
+        Update: {
+          calls?: number
+          day?: string
+          function_name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       angler_profiles: {
         Row: {
           angler_location: string | null
@@ -1011,6 +1033,40 @@ export type Database = {
           },
         ]
       }
+      fly_colour_requests: {
+        Row: {
+          colour: string
+          colour_raw: string | null
+          created_at: string
+          fly_id: number
+          id: number
+          pattern_name: string
+          request_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          colour: string
+          colour_raw?: string | null
+          created_at?: string
+          fly_id: number
+          id?: never
+          pattern_name: string
+          request_id: string
+          user_id?: string
+        }
+        Update: {
+          colour?: string
+          colour_raw?: string | null
+          created_at?: string
+          fly_id?: number
+          id?: never
+          pattern_name?: string
+          request_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       fly_lines: {
         Row: {
           active: boolean
@@ -1930,6 +1986,31 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
         ]
+      }
+      outbound_email_log: {
+        Row: {
+          function_name: string
+          id: number
+          recipient: string
+          sent_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          function_name: string
+          id?: never
+          recipient: string
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          function_name?: string
+          id?: never
+          recipient?: string
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       pattern_discovery_meta: {
         Row: {
@@ -6825,6 +6906,10 @@ export type Database = {
         }[]
       }
       clear_table: { Args: { target_table: string }; Returns: undefined }
+      consume_ai_quota: {
+        Args: { p_function: string; p_limit: number; p_user: string }
+        Returns: boolean
+      }
       current_user_managed_venue_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -6835,6 +6920,27 @@ export type Database = {
       }
       get_my_group_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       get_my_profile_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_share_link: {
+        Args: { p_token: string }
+        Returns: {
+          card_snapshot: NonNullable<Json>
+          created_at: string
+          expires_at: string | null
+          group_id: string | null
+          link_id: string
+          profile_id: string | null
+          session_id: string | null
+          token: string
+          type: string
+          view_count: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "share_links"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       increment_notable_fish_witnesses: {
         Args: { p_fish_id: string }
         Returns: {

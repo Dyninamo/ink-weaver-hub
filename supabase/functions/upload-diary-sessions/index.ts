@@ -1,20 +1,50 @@
+// Prompt 246 — two-path gate (X-Admin-Secret, or any signed-in user with
+// ownership checks). Prompt 249 — write only what was sent; name the rule a
+// row broke.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
-import { requireAdmin } from "../_shared/admin_auth.ts";
+import { requireUser } from "../_shared/user_auth.ts";
+import { groupBySameKeys, chunk } from "../_shared/group_rows.ts";
+
+type GateOk =
+  | { ok: true; via: "secret" }
+  | { ok: true; via: "user"; userId: string };
+type GateErr = { ok: false; status: number; error: string };
+
+async function gate(req: Request): Promise<GateOk | GateErr> {
+  // Admin-secret path
+  const secret = req.headers.get("x-admin-secret");
+  if (secret) {
+    const expected = Deno.env.get("ADMIN_API_SECRET");
+    if (!expected) return { ok: false, status: 401, error: "ADMIN_API_SECRET not configured" };
+    if (secret !== expected) return { ok: false, status: 401, error: "Invalid admin secret" };
+    return { ok: true, via: "secret" };
+  }
+  // User-JWT path — any authenticated user
+  const auth = await requireUser(req, corsHeaders);
+  if (auth.error) {
+    return { ok: false, status: 401, error: "Unauthorized" };
+  }
+  return { ok: true, via: "user", userId: auth.user.id };
+}
+
+const MAX_SESSIONS = 50;
+
+function json(body: unknown, status: number): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  const auth = await requireAdmin(req);
-  if (!auth.ok) {
-    return new Response(JSON.stringify({ error: auth.error }), {
-      status: auth.status,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
+  const g = await gate(req);
+  if (!g.ok) return json({ error: g.error }, g.status);
 
   try {
     const supabaseAdmin = createClient(
@@ -26,45 +56,68 @@ Deno.serve(async (req) => {
     const { sessions } = await req.json();
 
     if (!Array.isArray(sessions)) {
-      return new Response(JSON.stringify({ error: "sessions must be an array" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return json({ error: "sessions must be an array" }, 400);
     }
 
-    // Explicitly pass through all known fields, including the new ones
-    // (venue_id, end_latitude, end_longitude, gps_altitude) added in prompt 110.
-    const rows = sessions.map((session: any) => ({
-      ...session,
-      venue_id: session.venue_id ?? null,
-      end_latitude: session.end_latitude ?? null,
-      end_longitude: session.end_longitude ?? null,
-      gps_altitude: session.gps_altitude ?? null,
-    }));
+    // A key the client did not send must not be in the row.
+    let rows: Record<string, unknown>[] = sessions.map((session: any) => ({ ...session }));
 
-    const { error } = await supabaseAdmin
-      .from("fishing_sessions")
-      .upsert(rows, { onConflict: "id" });
+    if (g.via === "user") {
+      if (sessions.length < 1 || sessions.length > MAX_SESSIONS) {
+        return json({ error: `sessions must contain 1-${MAX_SESSIONS} items` }, 400);
+      }
+      if (!sessions.every((s: any) => s && typeof s === "object" && typeof s.id === "string" && s.id.length > 0)) {
+        return json({ error: "every session must have a string id" }, 400);
+      }
 
-    if (error) {
-      console.error("Upsert error:", error);
-      return new Response(JSON.stringify({ error: error.message, inserted: 0, failed: sessions.length }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      rows = rows.map((row) => {
+        const r = { ...row, user_id: g.userId };
+        // created_at has DEFAULT now(); a client must not set or move it.
+        delete (r as Record<string, unknown>).created_at;
+        return r;
       });
+
+      const ids = rows.map((r) => r.id as string);
+      for (const part of chunk(ids, 200)) {
+        const { data: existing, error: lookupErr } = await supabaseAdmin
+          .from("fishing_sessions")
+          .select("id, user_id")
+          .in("id", part);
+        if (lookupErr) {
+          console.error("Ownership lookup error:", lookupErr);
+          return json({ error: "upload failed", inserted: 0, failed: sessions.length }, 500);
+        }
+        if ((existing ?? []).some((e: any) => e.user_id !== g.userId)) {
+          return json({ error: "not your session" }, 403);
+        }
+      }
     }
 
-    return new Response(
-      JSON.stringify({ inserted: sessions.length, failed: 0 }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    for (const group of groupBySameKeys(rows)) {
+      const { error } = await supabaseAdmin
+        .from("fishing_sessions")
+        .upsert(group, { onConflict: "id" });
+
+      if (error) {
+        console.error("Upsert error:", error);
+        if (typeof error.code === "string" && error.code.startsWith("23")) {
+          const m = /constraint "([^"]+)"/.exec(error.message ?? "");
+          return json({
+            error: `row rejected: ${m ? m[1] : error.code}`,
+            code: error.code,
+            inserted: 0,
+            failed: sessions.length,
+          }, 422);
+        }
+        return json({ error: "upload failed", inserted: 0, failed: sessions.length }, 500);
+      }
+    }
+
+    return json({ inserted: sessions.length, failed: 0 }, 200);
   } catch (err) {
     const envResp = envErrorResponse(err, corsHeaders);
     if (envResp) return envResp;
     console.error("Unexpected error:", err);
-    return new Response(JSON.stringify({ error: String(err) }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return json({ error: "upload failed" }, 500);
   }
 });

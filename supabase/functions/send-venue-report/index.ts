@@ -45,23 +45,58 @@ Deno.serve(async (req) => {
       return json({ error: "Invalid email format" }, 400);
     }
 
-    // 1. Determine email
-    let emailTo: string | null = email_override || null;
-    let emailSource: string = email_override ? "user_submitted" : "scraped";
+    // Prompt 246 — owner check BEFORE any write or email.
+    const { data: session, error: sessionErr } = await supabase
+      .from("fishing_sessions")
+      .select("venue_name, session_date, duration_minutes, user_id")
+      .eq("id", session_id)
+      .maybeSingle();
+    if (sessionErr) {
+      console.error("send-venue-report session lookup error:", sessionErr);
+      return json({ error: "Internal error" }, 500);
+    }
+    if (!session) return json({ error: "Session not found" }, 404);
+    if (session.user_id !== user.id) return json({ error: "not your session" }, 403);
 
-    if (email_override) {
-      // Save user-submitted email to venue
-      await supabase
+    // Prompt 246 — per-user rate limit: 5 sent reports per 24 hours.
+    const dayAgo = new Date(Date.now() - 86400000).toISOString();
+    const { count: sentToday, error: countErr } = await supabase
+      .from("venue_outreach")
+      .select("outreach_id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("status", "sent")
+      .gte("sent_at", dayAgo);
+    if (countErr) {
+      console.error("send-venue-report rate-limit lookup error:", countErr);
+      return json({ error: "Internal error" }, 500);
+    }
+    if ((sentToday ?? 0) >= 5) return json({ error: "daily limit reached" }, 429);
+
+    // 1. Determine email. An existing venue address always wins; an override
+    //    only ever fills a NULL contact_email and never overwrites one.
+    const { data: venue, error: venueErr } = await supabase
+      .from("venues_new")
+      .select("contact_email, contact_email_source")
+      .eq("venue_id", venue_id)
+      .maybeSingle();
+    if (venueErr) {
+      console.error("send-venue-report venue lookup error:", venueErr);
+      return json({ error: "Internal error" }, 500);
+    }
+
+    let emailTo: string | null = venue?.contact_email || null;
+    let emailSource: string =
+      venue?.contact_email_source === "user_submitted" ? "user_submitted" : "scraped";
+
+    if (!emailTo && email_override) {
+      emailTo = email_override;
+      emailSource = "user_submitted";
+      const { error: saveErr } = await supabase
         .from("venues_new")
         .update({ contact_email: email_override, contact_email_source: "user_submitted" })
-        .eq("venue_id", venue_id);
-    } else {
-      const { data: venue } = await supabase
-        .from("venues_new")
-        .select("contact_email")
         .eq("venue_id", venue_id)
-        .single();
-      emailTo = venue?.contact_email || null;
+        .is("contact_email", null);
+      if (saveErr) console.error("send-venue-report contact_email save error:", saveErr);
     }
 
     if (!emailTo) return json({ status: "no_email" });
@@ -89,15 +124,6 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (recentSend) return json({ status: "cooldown" });
-
-    // 5. Fetch session data
-    const { data: session } = await supabase
-      .from("fishing_sessions")
-      .select("venue_name, session_date, duration_minutes")
-      .eq("id", session_id)
-      .single();
-
-    if (!session) return json({ error: "Session not found" }, 404);
 
     // 6. Fetch events
     const { data: events } = await supabase

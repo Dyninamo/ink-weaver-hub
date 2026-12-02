@@ -4,6 +4,7 @@ import { getPredictionParams, getVenueProfile } from "../_shared/prediction-para
 import type { PredictionParams } from "../_shared/prediction-params.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
+import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -207,6 +208,20 @@ Based on ${totalReports} historical reports (${personalCount} personal diary ent
 ${characterContext}${dataQualityNote}
 
 Write 3-4 paragraphs of practical advice. Reference the weather conditions and how they affect fly/method selection. Be specific about fly sizes, line choices, and retrieve styles. Keep it conversational but expert.`;
+
+    // Quota (prompt 247): consumed immediately before the paid call.
+    {
+      const quotaClient = createClient(
+        requireEnv('SUPABASE_URL'),
+        requireEnv('SUPABASE_SERVICE_ROLE_KEY'),
+      );
+      if (!(await consumeAiQuota(quotaClient, user.id, "get-fishing-advice", 20))) {
+        return new Response(JSON.stringify({ error: AI_QUOTA_EXCEEDED_MESSAGE }), {
+        status: 429,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+      }
+    }
 
     let adviceText = '';
     try {

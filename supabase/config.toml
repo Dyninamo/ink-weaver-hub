@@ -1,8 +1,5 @@
 project_id = "zprlfecbvdltfpneidte"
 
-[functions.get-fishing-advice-mock]
-verify_jwt = false
-
 [functions.get-basic-advice]
 verify_jwt = false
 

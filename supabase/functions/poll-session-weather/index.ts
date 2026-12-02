@@ -57,7 +57,7 @@ serve(async (req) => {
       );
     }
 
-    if ((session as any).user_id && (session as any).user_id !== user.id) {
+    if ((session as any).user_id !== user.id) {
       return forbiddenResponse("Forbidden — session not yours", corsHeaders);
     }
     if (!session.is_active) {
@@ -125,8 +125,9 @@ serve(async (req) => {
     const owm = await owmRes.json();
 
     if (!owmRes.ok) {
+      console.error("poll-session-weather OpenWeather error:", owmRes.status, owm?.message);
       return new Response(
-        JSON.stringify({ error: "Weather API error", details: owm.message }),
+        JSON.stringify({ error: "Weather API error" }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -161,8 +162,9 @@ serve(async (req) => {
       .eq("id", session_id);
 
     if (updateErr) {
+      console.error("poll-session-weather weather_log update error:", updateErr);
       return new Response(
-        JSON.stringify({ error: "Failed to update weather_log", details: updateErr.message }),
+        JSON.stringify({ error: "Failed to update weather_log" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }

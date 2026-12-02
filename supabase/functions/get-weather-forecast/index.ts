@@ -1,4 +1,5 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { requireUser } from '../_shared/user_auth.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -56,6 +57,10 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+
+  // Prompt 247 — signed-in users only.
+  const auth = await requireUser(req, corsHeaders);
+  if (auth.error) return auth.error;
 
   try {
     const { venue, date } = await req.json();
@@ -204,9 +209,8 @@ serve(async (req) => {
     
   } catch (error) {
     console.error('Unexpected error in get-weather-forecast:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     return new Response(
-      JSON.stringify({ error: 'Internal server error', details: errorMessage }),
+      JSON.stringify({ error: 'Internal server error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

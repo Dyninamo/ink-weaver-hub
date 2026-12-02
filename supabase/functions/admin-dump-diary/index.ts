@@ -10,7 +10,7 @@ import { requireAdmin } from "../_shared/admin_auth.ts";
 const ALLOWED_TABLES = new Set([
   "fishing_sessions",
   "session_events",
-  "session_trails",
+  "session_trails", "fly_colour_requests",
 ]);
 
 const MAX_LIMIT = 5000;

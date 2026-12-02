@@ -32,11 +32,11 @@ export default function SessionShareView() {
 
   const fetchShareLink = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("share_links")
-      .select("*")
-      .eq("token", shareToken!)
-      .single();
+    // Prompt 247 — lookup by token through the RPC (enforces expiry).
+    const { data: rows, error } = await supabase.rpc("get_share_link", {
+      p_token: shareToken!,
+    });
+    const data = Array.isArray(rows) ? rows[0] ?? null : null;
 
     if (error || !data) {
       setNotFound(true);

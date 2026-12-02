@@ -9,6 +9,7 @@ import type { PredictionParams } from "../_shared/prediction-params.ts";
 import { callAnthropic } from "../_shared/anthropic.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
+import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -276,6 +277,25 @@ serve(async (req) => {
     if (auth.error) return auth.error;
     const user = auth.user;
 
+    // Quota (prompt 247): one unit per request, consumed immediately before
+    // the first paid Anthropic call. Never consumed when skip_ai is true.
+    let aiQuotaResult: boolean | null = null;
+    const ensureAiQuota = async (): Promise<boolean> => {
+      if (aiQuotaResult === null) {
+        const quotaClient = createClient(
+          requireEnv("SUPABASE_URL"),
+          requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
+        );
+        aiQuotaResult = await consumeAiQuota(quotaClient, user.id, "get-ai-advice-v2", 20);
+      }
+      return aiQuotaResult;
+    };
+    const quotaExceededResponse = () =>
+      new Response(JSON.stringify({ error: AI_QUOTA_EXCEEDED_MESSAGE }), {
+        status: 429,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+
     const { venue_name, target_date, user_id, debug, forecast_override, skip_ai, water_type_override } = await req.json();
 
     if (!venue_name || !target_date) {
@@ -429,6 +449,9 @@ Tactical advice grounded in the top flies and methods above. Suggest sizes, lead
 Encourage the angler to pick a real venue once they're at the bank for tactical, weather-matched advice.
 
 Use UK fly fishing terminology. Be conversational but concrete. Don't invent venue-specific detail.`;
+
+      // The archetype path always calls Anthropic (it ignores skip_ai), so it always consumes.
+      if (!(await ensureAiQuota())) return quotaExceededResponse();
 
       let archAdvice = "";
       let archAiSuccess = false;
@@ -1171,6 +1194,7 @@ ${terminologyHint} Be conversational but authoritative. Reference specific data 
       adviceText += `Top flies: ${rankedFlies.slice(0, 3).map((f) => f.name).join(", ") || "none recorded"}.\n\n`;
       adviceText += `[AI generation skipped — test mode]`;
     } else {
+      if (!(await ensureAiQuota())) return quotaExceededResponse();
       try {
         const result = await callAnthropic({
           messages: [{ role: "user", content: aiPrompt }],

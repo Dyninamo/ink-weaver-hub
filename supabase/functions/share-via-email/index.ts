@@ -26,6 +26,20 @@ interface ReportData {
   token: string;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const MAX_TOKENS = 10;
+const MAX_MESSAGE_CHARS = 500;
+const DAILY_EMAIL_LIMIT = 20;
+const FUNCTION_NAME = 'share-via-email';
+
 function buildEmailHtml(reports: ReportData[], customMessage?: string): string {
   const baseUrl = Deno.env.get('PUBLIC_SITE_URL') ?? 'https://app.itscatching.uk';
 
@@ -161,10 +175,14 @@ serve(async (req) => {
     // Parse request body
     const body: ShareEmailRequest = await req.json();
     
-    if (!body.shareTokens || !Array.isArray(body.shareTokens) || body.shareTokens.length === 0) {
-      console.error('Invalid request: no shareTokens provided');
+    if (
+      !body.shareTokens || !Array.isArray(body.shareTokens) ||
+      body.shareTokens.length === 0 || body.shareTokens.length > MAX_TOKENS ||
+      !body.shareTokens.every((t) => typeof t === 'string' && t.length > 0)
+    ) {
+      console.error('Invalid request: shareTokens missing or out of range');
       return new Response(
-        JSON.stringify({ error: 'shareTokens array is required and must not be empty' }),
+        JSON.stringify({ error: `shareTokens must be an array of 1-${MAX_TOKENS} tokens` }),
         { 
           status: 400, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
@@ -184,7 +202,29 @@ serve(async (req) => {
       );
     }
 
-    console.log('Fetching report details for tokens:', body.shareTokens);
+    // Per-user daily quota (prompt 246).
+    const dayAgo = new Date(Date.now() - 86400000).toISOString();
+    const { count: sentToday, error: quotaErr } = await supabase
+      .from('outbound_email_log')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('function_name', FUNCTION_NAME)
+      .gte('sent_at', dayAgo);
+    if (quotaErr) {
+      console.error('Quota lookup failed:', quotaErr);
+      return new Response(
+        JSON.stringify({ error: 'Internal server error' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    if ((sentToday ?? 0) >= DAILY_EMAIL_LIMIT) {
+      return new Response(
+        JSON.stringify({ error: 'daily limit reached' }),
+        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log('Fetching report details for', body.shareTokens.length, 'tokens');
 
     // Fetch report details for all tokens
     const reports: ReportData[] = [];
@@ -199,6 +239,7 @@ serve(async (req) => {
             share_token,
             query_id,
             queries (
+              user_id,
               venue,
               query_date,
               advice_text,
@@ -214,6 +255,11 @@ serve(async (req) => {
         }
 
         const query = sharedReport.queries as any;
+        // Ownership: only the caller's own reports may be emailed.
+        if (!query || query.user_id !== user.id) {
+          console.error(`Share token ${shareToken} does not belong to the caller`);
+          continue;
+        }
         const weatherData = query.weather_data || {};
 
         reports.push({
@@ -254,7 +300,10 @@ serve(async (req) => {
     console.log(`Building email with ${reports.length} reports`);
 
     // Build email HTML
-    const emailHtml = buildEmailHtml(reports, body.customMessage);
+    const safeMessage = typeof body.customMessage === 'string' && body.customMessage.trim().length > 0
+      ? escapeHtml(body.customMessage.slice(0, MAX_MESSAGE_CHARS))
+      : undefined;
+    const emailHtml = buildEmailHtml(reports, safeMessage);
 
     // Send email via Resend
     const resendApiKey = Deno.env.get('RESEND_API_KEY');
@@ -289,10 +338,7 @@ serve(async (req) => {
       const errorText = await resendResponse.text();
       console.error('Resend API error:', resendResponse.status, errorText);
       return new Response(
-        JSON.stringify({ 
-          error: 'Failed to send email',
-          details: errorText 
-        }),
+        JSON.stringify({ error: 'Failed to send email' }),
         { 
           status: 500, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
@@ -301,6 +347,13 @@ serve(async (req) => {
     }
 
     const resendData = await resendResponse.json();
+
+    const { error: logErr } = await supabase.from('outbound_email_log').insert({
+      user_id: user.id,
+      function_name: FUNCTION_NAME,
+      recipient: body.recipientEmail,
+    });
+    if (logErr) console.error('outbound_email_log insert failed:', logErr);
     console.log('Email sent successfully:', resendData);
 
     return new Response(
@@ -320,12 +373,8 @@ serve(async (req) => {
     const envResp = envErrorResponse(error, corsHeaders);
     if (envResp) return envResp;
     console.error('Unexpected error in share-via-email function:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     return new Response(
-      JSON.stringify({ 
-        error: 'Internal server error',
-        details: errorMessage 
-      }),
+      JSON.stringify({ error: 'Internal server error' }),
       { 
         status: 500, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 

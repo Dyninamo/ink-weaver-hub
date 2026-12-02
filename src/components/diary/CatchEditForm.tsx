@@ -81,12 +81,19 @@ export default function CatchEditForm({
 
   const [measureMode, setMeasureMode] = useState<"weight" | "length">(() => {
     if (initial?.measurement_mode === "length") return "length";
-    if (initial?.length_inches != null && initial?.weight_lb == null) return "length";
+    if (
+      initial?.length_inches != null &&
+      initial?.weight_lb == null &&
+      (initial as any)?.weight_oz == null
+    ) return "length";
     return "weight";
   });
+  // Prompt 249 — the phone stores a fish under 1 lb as weight_lb NULL + weight_oz,
+  // so initialise from either column.
+  const hasWeight = initial?.weight_lb != null || (initial as any)?.weight_oz != null;
   const [weightLb, setWeightLb] = useState<string>(
-    initial?.weight_lb != null
-      ? String(initial.weight_lb + ((initial as any).weight_oz ?? 0) / 16)
+    hasWeight
+      ? String((initial?.weight_lb ?? 0) + (((initial as any)?.weight_oz ?? 0) / 16))
       : ""
   );
   const [lengthIn, setLengthIn] = useState<string>(
