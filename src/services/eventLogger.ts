@@ -22,8 +22,8 @@ const APP_VERSION: string =
   (import.meta as any).env?.PACKAGE_VERSION ??
   "dev";
 
-const SUPABASE_URL = (import.meta as any).env.VITE_SUPABASE_URL as string;
-const SUPABASE_ANON_KEY = (import.meta as any).env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
 
 let queue: AppEvent[] = [];
 let flushing = false;

@@ -164,7 +164,7 @@ export default function VenueDetail() {
       // Top methods
       const { data: methods } = await supabase
         .from('report_method_rankings')
-        .select('method, mention_count')
+        .select('method_name, mention_count')
         .eq('venue_name', venueName)
         .eq('month', month)
         .order('rank', { ascending: true })
@@ -191,7 +191,7 @@ export default function VenueDetail() {
 
       const maxMethod = methods?.length ? Math.max(...methods.map((m) => (m.mention_count as number) ?? 0)) : 0;
       const weighted: MethodWeighted[] = (methods ?? []).slice(0, 6).map((m) => ({
-        name: m.method as string,
+        name: m.method_name as string,
         raw: (m.mention_count as number) ?? 0,
         weight: maxMethod > 0 ? ((m.mention_count as number) ?? 0) / maxMethod : 0,
       }));

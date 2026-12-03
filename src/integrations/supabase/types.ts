@@ -2489,6 +2489,7 @@ export type Database = {
         Row: {
           mention_count: number | null
           method: string
+          method_name: string
           month: number
           rank: number | null
           venue_name: string
@@ -2497,6 +2498,7 @@ export type Database = {
         Insert: {
           mention_count?: number | null
           method: string
+          method_name: string
           month: number
           rank?: number | null
           venue_name: string
@@ -2504,6 +2506,7 @@ export type Database = {
         Update: {
           mention_count?: number | null
           method?: string
+          method_name?: string
           month?: number
           rank?: number | null
           venue_name?: string

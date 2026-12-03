@@ -57,6 +57,20 @@
       "when": 1796224088422,
       "tag": "0007_merge_retire_venue",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796291617950,
+      "tag": "0008_sync_null_keys_method_name_compatible",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796291707436,
+      "tag": "0009_method_name_required_compatibility_checks",
+      "breakpoints": true
     }
   ]
 }
