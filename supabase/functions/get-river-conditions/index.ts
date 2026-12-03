@@ -705,6 +705,7 @@ serve(async (req) => {
       ...(chosen.level && {
         level: {
           latest: chosen.level.latest_value,
+          latest_date: chosen.level.latest_date, // prompt 258: "YYYY-MM-DD", the day of the latest reading
           unit: chosen.level.unit ?? "m",
           delta_7d: chosen.level.delta_7d,
           trend: trendOf(chosen.level.delta_7d, chosen.level.latest_value, "level"),
@@ -713,6 +714,7 @@ serve(async (req) => {
       ...(chosen.flow && {
         flow: {
           latest: chosen.flow.latest_value,
+          latest_date: chosen.flow.latest_date, // prompt 258
           unit: chosen.flow.unit ?? "m³/s",
           delta_7d: chosen.flow.delta_7d,
           trend: trendOf(chosen.flow.delta_7d, chosen.flow.latest_value, "flow"),
