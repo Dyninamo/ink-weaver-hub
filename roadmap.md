@@ -20,6 +20,6 @@
 - [x] Exhaustive diary session run on the owner's account (session 5adf99f6…): report lovable_2 with 13 findings; no code changed.
 - [ ] Test session 5adf99f6… and its Grafham figures: still in the owner's diary — waits on the owner's answer on deleting it (then recompute).
 - [x] 267: diary events carry the right fly shape, rod number, position, species and weather (F1, F4, F7, F8); migration 0014 moved 23 events to rod 0 and renamed 17 Rainbow / 5 Brown; 59 tests pass; response log written.
-- [ ] 267 Verify 3 (browser session on a real venue): not run — waits on the owner saying which account to use.
+- [x] 267 Verify 3: run in the preview on the owner's account at Grafham Water (session c3190ada…, kept): flies shown, no false fly change, catch has rod 0, position, Rainbow Trout and weather.
 - [ ] 267 Verify 4: waits on the owner publishing, then master's tour.
 - [ ] Diary findings F2, F3, F5, F6, F9–F13 in lovable_2: reported, not fixed — waits on the owner's go-ahead.

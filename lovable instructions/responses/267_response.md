@@ -1,8 +1,8 @@
 # 267 — response: diary events carry the right fly, rod, position, species and weather
 
 **Applied:** 2026-12-07 (code in the preview; migration live). **Not published.**
-**Status:** Tasks 1–5 applied. Verify 1 and 2 done. Verify 3 (browser session) **not run** — it
-needs an account the owner agrees to. Verify 4 (publish, then master's tour) is not done.
+**Status:** Tasks 1–5 applied. Verify 1, 2 and 3 done (Verify 3 in the preview, on the owner's
+account, with his agreement). Verify 4 (publish, then master's tour) is not done.
 
 ## What changed
 
@@ -55,16 +55,34 @@ needs an account the owner agrees to. Verify 4 (publish, then master's tour) is 
    - `_bak_267_species`: **Rainbow 17, Brown 5**; Brook, Tiger, Blue 0. Those rows now read
      `Rainbow Trout` (17) and `Brown Trout` (5); no short spelling is left.
    - Both backups: RLS on, no policies; a read with the public key returns 401.
-3. **Browser session: NOT RUN.** It has to be a real-venue session, which counts in that venue's
-   figures, and the owner has not said which account to use. Asked in chat.
+3. **Browser session: run 2026-12-07 22:31–22:33 UTC, in the preview, signed in as the owner**
+   (he chose "My account, keep it"). Grafham Water, session
+   `c3190ada-3845-45ef-8426-95c220e43bfc`, two-fly cast from the rig builder, simulated GPS
+   (accuracy 8 m). The session is ended and stays in his diary and Grafham's figures.
+   - `session_rods.flies_on_cast` stored as
+     `{ point: { pattern: "Brass Black Diawl Bach", size: 12 }, top: { pattern: "Brass Black Buzzer", size: 16 } }`.
+   - Catch form: both positions show their fly; no "No fly set". Species chips start with
+     "Rainbow Trout"; there is no "Rainbow" chip.
+   - The point fly was re-picked as the same fly before saving. The session has **two** events:
+     the catch, and one `change` I made on purpose (retrieve, Figure of eight → Static).
+     **No fly `change` event.**
+   - Catch row: `rod_index 0`, `latitude 52.3016`, `longitude -0.3238`, `gps_accuracy 8`,
+     species `Rainbow Trout`, `event_temp 6.4`. The catch was the first event after a fresh page
+     load; the weather poll on opening returned 200 before it.
+   - The retrieve change row: `rod_index 0`, the same position, `event_temp 6.4`.
+   - Change → Fly lists "Brass Black Diawl Bach", no "(empty)".
+   - End session: final trail upload 200, the stored trail key removed, 3 trail points saved.
+   - Not exercised in the browser: lost fish, blank, venue switch, the catch editor's chips, a fix
+     older than 2 minutes or worse than 50 m (covered by tests only), a cast stored as
+     `{ name, size }` in a live session (covered by tests only).
 4. **Publish and master's tour: not done.**
 
 Other checks: typecheck clean, platform build OK (22:28:42 UTC), 59/59 tests pass.
 
 ## Not checked, and things to know
 
-- No session was run, so none of the five tour checks has been seen in a browser, and the
-  immediate weather poll has not been seen writing `event_temp`.
+- The browser run was in the preview, not the published site; master's tour after publishing is
+  still the check of what anglers get.
 - **Until the app is published, the live site still writes `rod_index 1`, `"Rainbow"` and
   `{ name, size }`.** Rows written between this migration and publishing will need the two
   `UPDATE`s again (the backups use `CREATE TABLE IF NOT EXISTS`, so re-running the drafted SQL
