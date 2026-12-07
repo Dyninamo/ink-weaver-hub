@@ -107,3 +107,19 @@ Revert the code commit. Data, from the backups:
 UPDATE public.session_events e SET rod_index = b.rod_index FROM public._bak_267_rod_index b WHERE e.id = b.id;
 UPDATE public.session_events e SET species  = b.species   FROM public._bak_267_species  b WHERE e.id = b.id;
 ```
+
+## Update 2026-12-07 22:46 UTC — test sessions deleted
+
+The owner asked for the test sessions to be removed. Deleted by id: `5adf99f6-e616-4a12-8590-ec0faa601d88`
+(Home, the exhaustive diary session) and `c3190ada-3845-45ef-8426-95c220e43bfc` (Grafham Water,
+Verify 3 above), with their 20 trail points, 15 events, 2 rod rows, 1 session summary and the one
+`user_queries` row from the ghillie question. Then `compute-angler-stats` and `compute-venue-stats`
+were run for the owner at `AW-GRAFHAM`: 32 sessions, 23 fish, last session 2026-11-26; venue
+`total_diary_sessions` 32. The diary list shows 48 sessions · 37 fish again.
+
+- The rows Verify 3 quotes no longer exist; the evidence is this log.
+- `_bak_267_rod_index` still holds the 13 ids of the deleted Home session's events; the rollback
+  `UPDATE` simply finds no row for them.
+- Not mine, left alone: `angler_venue_stats` at `AW-GRAFHAM` has rows for two other users
+  (`39f78022…` from May, `04730c73…` written 22:44:17 UTC today) that have no session summary there.
+  `venue_stats.total_anglers` now reads 1 because it counts summaries.

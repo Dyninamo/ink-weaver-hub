@@ -18,7 +18,7 @@
 
 - [x] 266: three definer functions closed to anon/authenticated (migration 0013), AGENTS.md rule added, anon probes 401, 22:00 UTC cron run succeeded after the migration; response log written.
 - [x] Exhaustive diary session run on the owner's account (session 5adf99f6…): report lovable_2 with 13 findings; no code changed.
-- [ ] Test session 5adf99f6… and its Grafham figures: still in the owner's diary — waits on the owner's answer on deleting it (then recompute).
+- [x] Test sessions 5adf99f6… (Home) and c3190ada… (Grafham, 267 check) deleted at the owner's request on 2026-12-07, with their tracks, events, rods, summary and the one ghillie question; owner's Grafham figures rebuilt (32 sessions, 23 fish, last 26 Nov); diary back to 48 sessions · 37 fish.
 - [x] 267: diary events carry the right fly shape, rod number, position, species and weather (F1, F4, F7, F8); migration 0014 moved 23 events to rod 0 and renamed 17 Rainbow / 5 Brown; 59 tests pass; response log written.
 - [x] 267 Verify 3: run in the preview on the owner's account at Grafham Water (session c3190ada…, kept): flies shown, no false fly change, catch has rod 0, position, Rainbow Trout and weather.
 - [ ] 267 Verify 4: waits on the owner publishing, then master's tour.
