@@ -4,4 +4,4 @@
 - [x] 258: two reading-date fields deployed; three regression tests passed; signed-in Itchen and Royalty calls verified; response log written.
 - [ ] 258 NRW live verification: blocked — Llandetty has no matching row in venues_new, so coordinates cannot be resolved.
 - [x] 259: venue advice wind banded on daily mean m/s, shown in mph; deployed; band test passed; response log written.
-- [ ] 259 signed-in Grafham Water check: blocked — needs a signed-in user in the preview or a test-account call.
+- [x] 259 signed-in Grafham Water check: passed on the user's side (test account, 2026-12-07): mean 3.3 m/s, max 4.8, band light. mph advice wording not checked live.

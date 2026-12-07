@@ -1,7 +1,7 @@
 # 259 response — `get-venue-advice`: wind banded in m/s, shown in mph
 
 **Date applied:** 2026-12-07
-**Status:** applied and deployed. Signed-in runtime check NOT RUN (no signed-in preview user).
+**Status:** applied and deployed. Signed-in Grafham Water check run by the user's side (Claude, test account) on 2026-12-07 and passed; not run by Lovable. mph advice wording still unverified live.
 
 ## What changed
 
@@ -25,7 +25,9 @@ One addition outside the function: `src/lib/venueAdviceWindBands.test.ts`, a 4-c
 - Open-Meteo called directly with the new URL for 52.3, -0.32 (near Grafham), 2026-12-08: HTTP 200, `daily_units` report `m/s` for both wind fields, `wind_speed_10m_mean = 3.49`, `wind_speed_10m_max = 4.80` (mean below max; would band `light`, text "wind 8 mph, up to 11 mph"). This is the upstream only, not the function.
 - `bunx vitest run src/lib/venueAdviceWindBands.test.ts`: 4 passed.
 - No credentials: `401 {"error":"Missing bearer token"}`.
-- **Runtime, Grafham Water for tomorrow, signed in: NOT RUN.** No user was signed in to the preview, so the call stopped at 401. The weather block, `bands.wind` and the mph advice text from the live function are unverified.
+- **Runtime, Grafham Water for tomorrow, signed in: DONE, by the user's side, not by Lovable.** Reported 2026-12-07 14:27 UTC (Claude, signed-in test account, recorded on their side as commit `e71b9ac`): mean wind 3.3 m/s, max 4.8 m/s, `bands.wind = light`, and a stored wind effect matched. No credentials: 401. Lovable made no signed-in call; these values are recorded as reported.
+- **mph advice wording: NOT CHECKED live.** That text goes only to the AI-written advice and was not exercised. The "wind 8 mph, up to 11 mph" figure above is worked out from the upstream values, not output from the function.
+- **Band test file kept** at the user's instruction: `src/lib/venueAdviceWindBands.test.ts`.
 
 ## Things Claude Code should know
 
