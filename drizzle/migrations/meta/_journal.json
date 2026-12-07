@@ -92,6 +92,13 @@
       "when": 1796678114181,
       "tag": "0012_queries_advice_json",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796679757327,
+      "tag": "0013_revoke_public_definer_rpcs",
+      "breakpoints": true
     }
   ]
 }

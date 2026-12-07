@@ -15,3 +15,5 @@
 - [x] 265: web trail recorder keeps the whole trail in storage, sends all of it on every upload, clears only after a successful final upload, and sends trails left behind; six tests pass; response log written.
 - [ ] 265 browser checks (Verify 2-4): not run — they need a real diary session started and ended in the owner's account; waits on the owner's go-ahead or a test account.
 
+- [x] 266: three definer functions closed to anon/authenticated (migration 0013), AGENTS.md rule added, anon probes 401, 22:00 UTC cron run succeeded after the migration; response log written.
+- [ ] Exhaustive diary session in the browser on the owner's account (requested 2026-12-07 21:51 UTC, after 266): start, every event type, edit/delete, trail (265 Verify 2-4), end, summary; report as lovable_2.
