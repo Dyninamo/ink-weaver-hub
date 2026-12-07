@@ -14,3 +14,4 @@
 - A fly on the cast is stored as `{ pattern, size }` and read only through `normaliseFliesOnCast` (which also accepts the old `{ name, size }`). Why: a second shape made stored flies show as "No fly set" and wrote false change events.
 - Every live `session_events` insert sends `rod_index` (rod rows count from 0; the column default is 1) and `fixFields(lastFix())` from the one trail recorder watch. Why: defaulted rows were counted against the wrong rod and had no position.
 - Catch species lists come from `src/lib/catchSpecies.ts` in the full spelling. Why: a second list with short names rewrote species on edit.
+- `compute-session-summary`'s period and catch maths lives in its `allocation.ts`, with no Deno or network use, and `index.ts` only calls it. Why: the project's tests import that file directly, so the tested code is the deployed code.

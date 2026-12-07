@@ -26,3 +26,5 @@
 - [x] 2026-12-07: both deleted test sessions (5adf99f6… Home, c3190ada… Grafham) recreated from the test notes at the owner's request, approximate; figures rebuilt (Grafham 34 sessions, 25 fish; diary 50 · 40). Open for Claude: Grafham check session's summary counts 0 fish for a session with 1 catch.
 - [x] 268 applied 2026-12-07 (session delete rules; failed-delete message). Open: delete check not run (owner kept the test session) — master's tour; publish for the message.
 - [x] 269 applied 2026-12-07 (Home sessions count nowhere; 13 summaries backed up and removed; owner's Grafham 34→21 sessions, 25→17 fish). Open: master's tour.
+- [x] 270 applied 2026-12-07: all test data deleted (owner confirmed); summaries count every catch on the caught fly; 24 summaries recomputed (3 changed fish, 11 changed fly). Open: master's tour.
+- [ ] 13 stale summaries for sessions named "Unknown" still count at AW-GRAFHAM (one has 0 fish for 1 catch) — waits on the owner's answer (leave / stop counting).
