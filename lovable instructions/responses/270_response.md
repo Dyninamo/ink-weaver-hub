@@ -129,7 +129,7 @@ and style; a summer log in UK local time. All 70 project tests pass; platform bu
    `total_fish 0` with 1 catch. See "Open".
 4. **Master's.**
 
-## Open — 13 stale "Unknown" summaries (needs the owner's decision)
+## 13 stale "Unknown" summaries — left as they are (owner's decision)
 
 13 of the owner's sessions (29 Apr – 16 May) have `venue_name = "Unknown"`. Tier 3 filed them
 under `AW-GRAFHAM`; 269 removed Tier 3 but cleaned up only Home. They now return 204, so their old
@@ -137,8 +137,8 @@ summaries were neither recomputed nor removed: 13 rows, 8 fish by the old count 
 still inside the owner's Grafham figures (20 sessions / 17 fish; without them 7 / 9). Ids:
 `9b2090d3…`, `5998d15f…` (7 fish), `8bb39feb…` (1), `4e1ca4f1…` (0, 1 catch), `20d9c8e8…`,
 `928d139b…`, `c6823e4e…`, `ddd041c2…`, `0b7ebfdb…`, `2aa20a3e…`, `0725eabb…`, `09ff3d53…`,
-`bef76585…`. The owner has been asked whether they should stop counting; nothing is changed until
-he answers. If they are really Grafham sessions, renaming them would be the other fix.
+`bef76585…`. **The owner answered at 23:16 UTC: leave them counting.** Nothing was changed, so
+Verify 3's one exception (`4e1ca4f1…`) stands. If they are really Grafham sessions, renaming them would be the other fix.
 
 ## Things to know
 
