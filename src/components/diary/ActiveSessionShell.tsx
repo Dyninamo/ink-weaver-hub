@@ -110,6 +110,8 @@ export default function ActiveSessionShell({
   // 10 minutes balances freshness vs battery; backgrounded tabs skipped.
   useEffect(() => {
     if (!sessionId) return;
+    // 267 Task 5: once straight away, so the first event after opening has weather.
+    pollSessionWeather(sessionId).then((s) => s && setLatestWeather(s));
     const interval = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
       pollSessionWeather(sessionId).then((s) => s && setLatestWeather(s));
@@ -223,6 +225,8 @@ export default function ActiveSessionShell({
       <VenuePickerOverlay
         sessionId={sessionId}
         currentVenueName={session.venue_name}
+        activeRodIndex={activeRodIndex}
+        lastFix={trailRecorder.lastFix}
         onClose={() => setPhase("ready")}
         onSwitched={() => {
           setPhase("ready");
@@ -246,6 +250,7 @@ export default function ActiveSessionShell({
       <CatchFlow
         sessionId={sessionId}
         rodIndex={activeRodIndex}
+        lastFix={trailRecorder.lastFix}
         venueType={session.venue_type as "stillwater" | "river"}
         venueName={session.venue_name}
         defaultSpecies={lastSpecies}
@@ -264,6 +269,8 @@ export default function ActiveSessionShell({
     body = (
       <BlankFlow
         sessionId={sessionId}
+        activeRodIndex={activeRodIndex}
+        lastFix={trailRecorder.lastFix}
         currentSetup={currentSetup}
         eventCount={events.length}
         latestWeather={latestWeather}
@@ -279,6 +286,8 @@ export default function ActiveSessionShell({
     body = (
       <LostFlow
         sessionId={sessionId}
+        activeRodIndex={activeRodIndex}
+        lastFix={trailRecorder.lastFix}
         currentSetup={currentSetup}
         eventCount={events.length}
         latestWeather={latestWeather}
@@ -294,6 +303,8 @@ export default function ActiveSessionShell({
     body = (
       <ChangeFlow
         sessionId={sessionId}
+        activeRodIndex={activeRodIndex}
+        lastFix={trailRecorder.lastFix}
         venueType={session.venue_type as "stillwater" | "river"}
         venueName={session.venue_name}
         currentSetup={currentSetup}

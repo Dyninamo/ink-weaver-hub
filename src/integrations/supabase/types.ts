@@ -14,6 +14,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      _bak_267_rod_index: {
+        Row: {
+          id: string | null
+          rod_index: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string | null
+          rod_index?: number | null
+        }
+        Update: {
+          id?: string | null
+          rod_index?: number | null
+        }
+        Relationships: []
+      }
+      _bak_267_species: {
+        Row: {
+          id: string | null
+          species: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string | null
+          species?: string | null
+        }
+        Update: {
+          id?: string | null
+          species?: string | null
+        }
+        Relationships: []
+      }
       advice_tactical_plans: {
         Row: {
           flies: string

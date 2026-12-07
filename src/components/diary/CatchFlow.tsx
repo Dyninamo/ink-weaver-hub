@@ -23,17 +23,15 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { logEvent } from "@/services/eventLogger";
 import FlyPicker from "./FlyPicker";
-import { addEvent, type WeatherSnapshot } from "@/services/diaryService";
+import { addEvent, normaliseFliesOnCast, samePattern, type WeatherSnapshot } from "@/services/diaryService";
+import { fixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
+import { SPECIES_BY_VENUE } from "@/lib/catchSpecies";
 import { retrievesForStyle, depthsForStyle } from "@/services/styleRules";
 import { positionsForFlyCount, positionLabel, type FlyPosition } from "@/components/diary/setup/vocabulary";
 import { parseWeight, parseLength } from "@/lib/parseSize";
 import { isOfflineError } from "@/hooks/useOnlineStatus";
 
-// -------- Species vocabulary (prompt 142 §3) --------
-const SPECIES_BY_VENUE: Record<"stillwater" | "river", string[]> = {
-  stillwater: ["Rainbow", "Brown Trout", "Brook Trout", "Tiger Trout", "Blue Trout"],
-  river: ["Brown Trout", "Grayling", "Sea Trout", "Salmon", "Rainbow"],
-};
+// Species vocabulary (prompt 142 §3; canonical spellings per 267) lives in @/lib/catchSpecies.
 
 /** Title-case "brown trout" → "Brown Trout" so prefilled defaults match canonical. */
 function canonicaliseSpecies(s: string | null | undefined): string | null {
@@ -57,6 +55,7 @@ interface SessionRodLite {
 interface CatchFlowProps {
   sessionId: string;
   rodIndex: number;          // 0-based
+  lastFix: () => LastFix | null;   // 267: newest usable GPS fix from the trail recorder
   venueType: "stillwater" | "river";
   venueName: string;
   defaultSpecies?: string | null;   // from user_profiles (may be lowercased)
@@ -68,7 +67,7 @@ interface CatchFlowProps {
 }
 
 export default function CatchFlow({
-  sessionId, rodIndex, venueType, venueName,
+  sessionId, rodIndex, lastFix, venueType, venueName,
   defaultSpecies, carryRetrieve, carryDepth,
   latestWeather, onCancel, onSaved,
 }: CatchFlowProps) {
@@ -85,6 +84,10 @@ export default function CatchFlow({
   // Idempotent retry tracking (prompt 166)
   const [persistedCorrectionIds, setPersistedCorrectionIds] = useState<Set<string>>(new Set());
   const [rodPersisted, setRodPersisted] = useState(false);
+  // 267: the rod's flies as loaded, to tell a real correction from re-picking the same fly.
+  const [rodFlies, setRodFlies] = useState<FliesOnCast>({});
+  // 267: same pattern, new hook size — the rod is updated but no change event is written.
+  const [sizeEdited, setSizeEdited] = useState(false);
 
   // Form state
   const [position, setPosition] = useState<string>("point");
@@ -123,7 +126,9 @@ export default function CatchFlow({
       }
       const r = data as unknown as SessionRodLite;
       setRod(r);
-      const flies = (r.flies_on_cast as FliesOnCast | null) ?? {};
+      // 267: through the one reader, so a cast stored as { name, size } shows its flies.
+      const flies: FliesOnCast = normaliseFliesOnCast(r.flies_on_cast) ?? {};
+      setRodFlies(flies);
       setLocalFlies(flies);
       // Default selected position: 'point' if present, else first available
       const flyCount = (r.dropper_count ?? 0) + 1;
@@ -188,7 +193,17 @@ export default function CatchFlow({
   })();
 
   function handleFlyPicked(pos: string, picked: { pattern: string; size: number | null }) {
-    const prev = localFlies[pos] ?? null;
+    // 267 Task 1.3: compare with the fly the rod holds at this position. The same pattern
+    // (ignoring case) is not a correction and writes no change event.
+    const prev = rodFlies[pos] ?? null;
+    if (prev && samePattern(prev.pattern, picked.pattern)) {
+      const size = picked.size ?? prev.size;
+      setLocalFlies((m) => ({ ...m, [pos]: { pattern: prev.pattern, size } }));
+      setFlyCorrections((arr) => arr.filter((c) => c.position !== pos));
+      if (size !== prev.size) setSizeEdited(true);
+      setPickerForPos(null);
+      return;
+    }
     const newEntry: FlyOnCast = { pattern: picked.pattern, size: picked.size ?? null };
     setLocalFlies((m) => ({ ...m, [pos]: newEntry }));
     setFlyCorrections((arr) => [
@@ -208,6 +223,8 @@ export default function CatchFlow({
   async function handleSave() {
     if (!rod || !canSave) return;
     setSaving(true);
+    // 267 Task 3: one fix for the catch and any change events written with it.
+    const position_fields = fixFields(lastFix());
     try {
       // 1. Build weight/length payload via shared parser (prompt 234).
       let weight_lb: number | null = null;
@@ -229,6 +246,8 @@ export default function CatchFlow({
         session_id: sessionId,
         event_type: "catch",
         event_time: new Date().toISOString(),
+        rod_index: rodIndex,
+        ...position_fields,
         species: speciesEffective,
         weight_lb,
         weight_oz,
@@ -260,6 +279,8 @@ export default function CatchFlow({
             session_id: sessionId,
             event_type: "change",
             event_time: new Date().toISOString(),
+            rod_index: rodIndex,
+            ...position_fields,
             change_from: c.from ? { fly: c.from } : { fly: null },
             change_to: { fly: c.to },
             change_reason: c.reason,
@@ -278,7 +299,7 @@ export default function CatchFlow({
       setPersistedCorrectionIds(newlyPersisted);
 
       // 4. Update session_rods.flies_on_cast LAST. Non-blocking on failure.
-      if (flyCorrections.length > 0 && !rodPersisted) {
+      if ((flyCorrections.length > 0 || sizeEdited) && !rodPersisted) {
         const { error: rodErr } = await supabase
           .from("session_rods" as any)
           .update({ flies_on_cast: localFlies as any })

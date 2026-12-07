@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { logEvent } from "@/services/eventLogger";
+import { fixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
 
 interface VenueOption {
   name: string;
@@ -26,12 +27,14 @@ function classifyWaterType(raw: string | null | undefined): "stillwater" | "rive
 interface Props {
   sessionId: string;
   currentVenueName: string;
+  activeRodIndex: number;
+  lastFix: () => LastFix | null;
   onClose: () => void;
   onSwitched: (newVenueName: string, newVenueType: "stillwater" | "river" | null) => void;
 }
 
 export default function VenuePickerOverlay({
-  sessionId, currentVenueName, onClose, onSwitched,
+  sessionId, currentVenueName, activeRodIndex, lastFix, onClose, onSwitched,
 }: Props) {
   const [search, setSearch] = useState("");
   const [venues, setVenues] = useState<VenueOption[]>([]);
@@ -98,6 +101,8 @@ export default function VenuePickerOverlay({
         session_id: sessionId,
         event_type: "change",
         event_time: nowIso,
+        rod_index: activeRodIndex,
+        ...fixFields(lastFix()),
         change_from: { venue: currentVenueName } as any,
         change_to: { venue: venue.name } as any,
         change_reason: "mid-session venue switch",

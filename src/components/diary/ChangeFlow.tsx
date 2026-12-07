@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { addEvent, type CurrentSetup, type FliesOnCast, type FlyOnCast } from "@/services/diaryService";
+import { addEvent, normaliseFliesOnCast, type CurrentSetup, type FliesOnCast, type FlyOnCast } from "@/services/diaryService";
+import { fixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { logEvent } from "@/services/eventLogger";
@@ -24,6 +25,8 @@ export type ChangeField =
 
 interface Props {
   sessionId: string;
+  activeRodIndex: number;
+  lastFix: () => LastFix | null;
   venueType: "stillwater" | "river";
   venueName: string;
   currentSetup: CurrentSetup;
@@ -47,7 +50,7 @@ const FIELD_CARDS: { value: Exclude<ChangeField, "rod">; label: string; sub: str
 ];
 
 export default function ChangeFlow({
-  sessionId, venueType, venueName, currentSetup, rodWeight, eventCount,
+  sessionId, activeRodIndex, lastFix, venueType, venueName, currentSetup, rodWeight, eventCount,
   latestWeather, onCancel, onSaved, onPickRod,
 }: Props) {
   const [field, setField] = useState<ChangeField | null>(null);
@@ -165,7 +168,7 @@ export default function ChangeFlow({
 
       if (field === "fly") {
         const pos = flyPos!;
-        const fliesObj: FliesOnCast = { ...(currentSetup.flies_on_cast || {}) } as any;
+        const fliesObj: FliesOnCast = { ...(normaliseFliesOnCast(currentSetup.flies_on_cast) ?? {}) };
         const oldFly = fliesObj[pos] ?? null;
         const newFly: FlyOnCast = { pattern: pendingFly!.pattern, size: pendingFly!.size };
         fliesObj[pos] = newFly;
@@ -208,6 +211,8 @@ export default function ChangeFlow({
         event_type: "change",
         event_time: new Date().toISOString(),
         sort_order: eventCount + 1,
+        rod_index: activeRodIndex,
+        ...fixFields(lastFix()),
         change_from: fromBlob,
         change_to: toBlob,
         change_reason: reason || `angler change · ${field}`,
@@ -496,7 +501,8 @@ function FlyChangeEditor({
   pendingFly: { pattern: string; size: number | null } | null;
   setPendingFly: (p: { pattern: string; size: number | null } | null) => void;
 }) {
-  const flies = currentSetup.flies_on_cast as any;
+  // 267: through the one reader, so a cast stored as { name, size } still lists its flies.
+  const flies = normaliseFliesOnCast(currentSetup.flies_on_cast) as any;
   // flyCount = dropper_count + 1; fall back to filled positions, then 1 (prompt 183 §6).
   const droppersFromRod = currentSetup.dropper_count;
   const filledCount = flies ? Object.keys(flies).filter((k) => flies[k]).length : 0;

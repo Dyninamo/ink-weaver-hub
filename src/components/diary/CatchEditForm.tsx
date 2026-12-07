@@ -11,11 +11,11 @@ import { toast } from "sonner";
 import {
   addEvent,
   updateEvent,
-  SPECIES_LIST,
   type FishingSession,
   type SessionEvent,
   type TrailPoint,
 } from "@/services/diaryService";
+import { CATCH_SPECIES, DEFAULT_CATCH_SPECIES } from "@/lib/catchSpecies";
 import { deriveFixFromTrail, type DerivedFix } from "@/lib/deriveFix";
 import { parseWeight, parseLength } from "@/lib/parseSize";
 import { isOfflineError } from "@/hooks/useOnlineStatus";
@@ -74,8 +74,9 @@ export default function CatchEditForm({
   const [usedTrail, setUsedTrail] = useState<boolean>(mode === "add");
 
   // Form state
-  const initialSpecies = initial?.species ?? "Rainbow";
-  const isOtherSpecies = !SPECIES_LIST.includes(initialSpecies);
+  // 267: the same canonical list as the live catch form, so an edit keeps "Rainbow Trout".
+  const initialSpecies = initial?.species ?? DEFAULT_CATCH_SPECIES;
+  const isOtherSpecies = !CATCH_SPECIES.includes(initialSpecies);
   const [speciesPick, setSpeciesPick] = useState<string>(isOtherSpecies ? "Other" : initialSpecies);
   const [speciesOther, setSpeciesOther] = useState<string>(isOtherSpecies ? initialSpecies : "");
 
@@ -254,7 +255,7 @@ export default function CatchEditForm({
       <div className="space-y-2">
         <Label className="text-xs uppercase tracking-wider text-muted-foreground">Species</Label>
         <div className="flex flex-wrap gap-1">
-          {SPECIES_LIST.map((s) => (
+          {CATCH_SPECIES.map((s) => (
             <Button
               key={s}
               type="button"

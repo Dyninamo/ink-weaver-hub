@@ -91,13 +91,55 @@ function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): num
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+export interface LastFix {
+  latitude: number;
+  longitude: number;
+  accuracy: number;
+  timestamp: string;
+}
+
+// 267 Task 3: a fix places an event only when it is recent and accurate enough.
+export const LAST_FIX_MAX_AGE_MS = 2 * 60 * 1000;
+export const LAST_FIX_MAX_ACCURACY_M = 50;
+
+/** The point as a usable fix, or null when it is older than 2 minutes or worse than 50 m. */
+export function usableFix(
+  point: { latitude: number; longitude: number; accuracy: number | null; timestamp: string } | null,
+  nowMs: number,
+): LastFix | null {
+  if (!point) return null;
+  const ts = Date.parse(point.timestamp);
+  if (!Number.isFinite(ts) || nowMs - ts > LAST_FIX_MAX_AGE_MS) return null;
+  if (point.accuracy == null || !Number.isFinite(point.accuracy)) return null;
+  if (point.accuracy > LAST_FIX_MAX_ACCURACY_M) return null;
+  return {
+    latitude: point.latitude,
+    longitude: point.longitude,
+    accuracy: point.accuracy,
+    timestamp: point.timestamp,
+  };
+}
+
+/** The position columns of a session_events row for a fix; empty (columns stay NULL) without one. */
+export function fixFields(fix: LastFix | null): {
+  latitude?: number; longitude?: number; gps_accuracy?: number;
+} {
+  return fix
+    ? { latitude: fix.latitude, longitude: fix.longitude, gps_accuracy: fix.accuracy }
+    : {};
+}
+
 export interface TrailRecorder {
   flush: (opts?: { final?: boolean }) => Promise<void>;
+  /** 267: the newest point the watch has seen (kept on the trail or not), if still usable. */
+  lastFix: () => LastFix | null;
 }
 
 export function useSessionTrailRecorder(sessionId: string | null | undefined): TrailRecorder {
   const bufferRef = useRef<BufferPoint[]>([]);
   const lastKeptRef = useRef<BufferPoint | null>(null);
+  // 267: newest point from the watch, before the trail's throttle. Not stored; one watch only.
+  const lastSeenRef = useRef<BufferPoint | null>(null);
   const watchIdRef = useRef<number | null>(null);
   const sessionIdRef = useRef<string | null | undefined>(sessionId);
 
@@ -161,6 +203,7 @@ export function useSessionTrailRecorder(sessionId: string | null | undefined): T
             accuracy: Number.isFinite(accuracy) ? accuracy : null,
             altitude: Number.isFinite(altitude as number) ? (altitude as number) : null,
           };
+          lastSeenRef.current = candidate;
           const last = lastKeptRef.current;
           if (last) {
             const dt = Date.parse(candidate.timestamp) - Date.parse(last.timestamp);
@@ -185,6 +228,7 @@ export function useSessionTrailRecorder(sessionId: string | null | undefined): T
 
     return () => {
       cancelled = true;
+      lastSeenRef.current = null;
       if (watchIdRef.current != null && navigator.geolocation) {
         try {
           navigator.geolocation.clearWatch(watchIdRef.current);
@@ -198,5 +242,7 @@ export function useSessionTrailRecorder(sessionId: string | null | undefined): T
     };
   }, [sessionId, flush]);
 
-  return { flush };
+  const lastFix = useCallback(() => usableFix(lastSeenRef.current, Date.now()), []);
+
+  return { flush, lastFix };
 }

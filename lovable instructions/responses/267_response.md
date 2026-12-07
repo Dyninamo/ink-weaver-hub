@@ -1,0 +1,91 @@
+# 267 — response: diary events carry the right fly, rod, position, species and weather
+
+**Applied:** 2026-12-07 (code in the preview; migration live). **Not published.**
+**Status:** Tasks 1–5 applied. Verify 1 and 2 done. Verify 3 (browser session) **not run** — it
+needs an account the owner agrees to. Verify 4 (publish, then master's tour) is not done.
+
+## What changed
+
+| Task | File | Change |
+|---|---|---|
+| 1.1 | `src/pages/DiaryNew.tsx` | `validFlies` is written as `{ [pos]: { pattern: f.name, size: f.size ?? null } }`. The wizard's state keeps `name`. The same object goes into a saved preset's `flies`. |
+| 1.2 | `src/services/diaryService.ts` | `normaliseFliesOnCast` reads an object with a non-empty `name` and no `pattern` as `{ pattern: name, size }`. New `samePattern(a, b)` (trimmed, case-insensitive). |
+| 1.2 | `CatchFlow.tsx`, `ChangeFlow.tsx` | Both read the rod's flies through `normaliseFliesOnCast` (CatchFlow on load; the Change screen's position list and its save). |
+| 1.3 | `CatchFlow.tsx` | A pick is compared with the fly the **rod** holds at that position. Same pattern (any case) → no correction, no `change` event, and any earlier correction for that position is dropped. |
+| 2 | `CatchFlow`, `LostFlow`, `BlankFlow`, `ChangeFlow`, `VenuePickerOverlay` | Every `session_events` insert sends `rod_index`. |
+| 3 | `src/lib/useSessionTrailRecorder.ts` | `lastFix()` on the recorder; pure helpers `usableFix(point, nowMs)` and `fixFields(fix)`. The existing watch records every point it sees before the trail's throttle; no second watch. |
+| 3 | the five flows above | Each insert spreads `fixFields(lastFix())`: `latitude`, `longitude`, `gps_accuracy` when there is a fix, nothing (NULL) otherwise. |
+| 4 | new `src/lib/catchSpecies.ts` | `SPECIES_BY_VENUE` (moved out of `CatchFlow.tsx`, `"Rainbow"` → `"Rainbow Trout"` in both lists), `CATCH_SPECIES`, `DEFAULT_CATCH_SPECIES`. |
+| 4 | `CatchEditForm.tsx` | Default and chips come from `CATCH_SPECIES`: Rainbow Trout, Brown Trout, Brook Trout, Tiger Trout, Blue Trout, Grayling, Sea Trout, Salmon, Other. |
+| 5 | `ActiveSessionShell.tsx` | The repoll effect calls `pollSessionWeather(sessionId).then((s) => s && setLatestWeather(s))` once when it starts; the 10-minute interval is unchanged. |
+| — | `drizzle/migrations/0014_diary_events_rod_index_and_species.sql` | The two data corrections and their backups. |
+| — | `src/lib/diaryEventFacts.test.ts` | 11 tests (fly shape, same-fly rule, the 2-minute / 50 m fix rule, species lists). |
+
+## Points where the code differs from the prompt's wording
+
+1. **`rod_index: rodIndex` in `CatchFlow`.** Its prop is already called `rodIndex` (the shell passes
+   `activeRodIndex` into it), so the catch and its correction events read `rod_index: rodIndex`.
+   The other four flows read `rod_index: activeRodIndex`. A grep for `rod_index: activeRodIndex`
+   finds four files, not five.
+2. **`SPECIES_BY_VENUE` is in `src/lib/catchSpecies.ts`,** not `CatchFlow.tsx`, so the editor can
+   share it. Grep that file for `"Rainbow Trout"`.
+3. **Venue switch.** The prompt's list (catch, lost, blank, change, spot, rod switch) does not name
+   it, but `VenuePickerOverlay` writes a `change` row, so it gets `rod_index` and the position too.
+   Spot goes through `ChangeFlow`. **Rod switch writes no `session_events` row** today, so there was
+   nothing to change there.
+4. **Same pattern, different hook size** (my decision, not in the prompt): the catch row and the
+   rod's `flies_on_cast` take the new size, and no `change` event is written. Say if a size change
+   should write one.
+5. **Backup tables:** the migration also revokes all privileges from `PUBLIC`, `anon` and
+   `authenticated` and grants `service_role`, before enabling RLS. Each `UPDATE` runs after its
+   backup exists, as drafted.
+6. **A fix with no accuracy value** is treated as unusable (the browser always supplies one).
+
+## Verify
+
+1. **Grep (preview source):** `pattern: f!.name` in `DiaryNew.tsx:281`; `obj.name` in
+   `normaliseFliesOnCast` (`diaryService.ts:135`); `rod_index: activeRodIndex` in `BlankFlow:60`,
+   `LostFlow:71`, `ChangeFlow:214`, `VenuePickerOverlay:104`, and `rod_index: rodIndex` in
+   `CatchFlow:249` and `:282`; `lastFix` in the recorder and all five flows; `"Rainbow Trout"` in
+   `catchSpecies.ts:5–6`; the immediate poll at `ActiveSessionShell.tsx:113`. This is the preview,
+   not the deployed source: nothing is published.
+2. **Migration counts (queried after applying):**
+   - `_bak_267_rod_index`: **23** rows, all `rod_index 1`; those 23 events are now `rod_index 0`;
+     0 rows still match the condition. The other 163,359 events stay at 1.
+   - `_bak_267_species`: **Rainbow 17, Brown 5**; Brook, Tiger, Blue 0. Those rows now read
+     `Rainbow Trout` (17) and `Brown Trout` (5); no short spelling is left.
+   - Both backups: RLS on, no policies; a read with the public key returns 401.
+3. **Browser session: NOT RUN.** It has to be a real-venue session, which counts in that venue's
+   figures, and the owner has not said which account to use. Asked in chat.
+4. **Publish and master's tour: not done.**
+
+Other checks: typecheck clean, platform build OK (22:28:42 UTC), 59/59 tests pass.
+
+## Not checked, and things to know
+
+- No session was run, so none of the five tour checks has been seen in a browser, and the
+  immediate weather poll has not been seen writing `event_temp`.
+- **Until the app is published, the live site still writes `rod_index 1`, `"Rainbow"` and
+  `{ name, size }`.** Rows written between this migration and publishing will need the two
+  `UPDATE`s again (the backups use `CREATE TABLE IF NOT EXISTS`, so re-running the drafted SQL
+  would not back the new rows up; insert them into the backups first).
+- `lastFix()` returns nothing when the browser has reported no point for 2 minutes. Some browsers
+  report only on movement, so an angler standing still for longer may log a catch with no position.
+  The catch editor's "Re-place from track" still works for those.
+- Adding a catch to a finished session (`CatchEditForm`, add mode) is not a live flow and still
+  takes the column default `rod_index 1`. Not changed (out of scope); say if it should send 0.
+- `SPECIES_LIST` and `DEFAULT_SPECIES` in `diaryService.ts` still hold the short names; nothing
+  imports them now. `convertLengthToWeight` (also unused) compares against `'Brown'`.
+- Existing rows keep `{ name, size }` in `session_rods.flies_on_cast`; they are read correctly now,
+  not rewritten.
+- Home sessions (F2) and the test session `5adf99f6…` are untouched, apart from that session's
+  events being among the 23 moved to `rod_index 0`.
+
+## Rollback
+
+Revert the code commit. Data, from the backups:
+
+```sql
+UPDATE public.session_events e SET rod_index = b.rod_index FROM public._bak_267_rod_index b WHERE e.id = b.id;
+UPDATE public.session_events e SET species  = b.species   FROM public._bak_267_species  b WHERE e.id = b.id;
+```

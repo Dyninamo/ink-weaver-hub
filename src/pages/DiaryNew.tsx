@@ -273,10 +273,12 @@ export default function DiaryNew() {
       createdSessionId = session.id;
 
       // ---- 8b. session_rods ----
+      // 267: the wizard keeps `name`; what is stored is { pattern, size }, the shape every reader expects.
       const validFlies = Object.fromEntries(
         positionsForFlyCount(rod.flyCount)
-          .map((pos) => [pos, rod.flies[pos]])
-          .filter(([, v]) => !!(v as any)?.name)
+          .map((pos) => [pos, rod.flies[pos]] as const)
+          .filter(([, f]) => !!f?.name)
+          .map(([pos, f]) => [pos, { pattern: f!.name, size: f!.size ?? null }])
       );
       const { data: rodRow, error: rodErr } = await supabase
         .from("session_rods" as any)

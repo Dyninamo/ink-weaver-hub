@@ -118,6 +118,8 @@ export interface CurrentSetup {
  * Normalise the polymorphic flies_on_cast JSON loaded from Supabase into
  * the strict {pattern, size} shape. Older sessions stored bare strings;
  * newer sessions store objects. Returns null when nothing is present.
+ * 267: the rig builder stored {name, size} until December 2026; an object with
+ * a name and no pattern is read as {pattern: name, size}.
  */
 export function normaliseFliesOnCast(raw: unknown): FliesOnCast | null {
   if (!raw || typeof raw !== "object") return null;
@@ -127,11 +129,13 @@ export function normaliseFliesOnCast(raw: unknown): FliesOnCast | null {
     if (typeof v === "string") {
       const trimmed = v.trim();
       if (trimmed) out[pos] = { pattern: trimmed, size: null };
-    } else if (typeof v === "object" && "pattern" in v) {
-      const obj = v as { pattern?: unknown; size?: unknown };
-      if (typeof obj.pattern === "string" && obj.pattern.trim()) {
+    } else if (typeof v === "object") {
+      const obj = v as { pattern?: unknown; name?: unknown; size?: unknown };
+      const hasPattern = typeof obj.pattern === "string" && obj.pattern.trim() !== "";
+      const label = hasPattern ? obj.pattern : obj.name;
+      if (typeof label === "string" && label.trim()) {
         out[pos] = {
-          pattern: obj.pattern.trim(),
+          pattern: label.trim(),
           size: typeof obj.size === "number" ? obj.size : null,
         };
       }
@@ -190,6 +194,12 @@ export async function getCurrentSetup(
     depth_zone:    findFirst("depth_zone"),
     dropper_count: rod?.dropper_count ?? null,
   };
+}
+
+/** 267: two flies are the same pattern when their names match, ignoring case and outer spaces. */
+export function samePattern(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return false;
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
 /** Render a FliesOnCast map (or legacy string-shape) as a single line. */

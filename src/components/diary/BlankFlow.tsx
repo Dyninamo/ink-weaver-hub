@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft } from "lucide-react";
 import { addEvent, type CurrentSetup } from "@/services/diaryService";
+import { fixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
 import { toast } from "sonner";
 import { logEvent } from "@/services/eventLogger";
 import { isOfflineError } from "@/hooks/useOnlineStatus";
@@ -26,6 +27,8 @@ const BLANK_REASONS = [
 
 interface Props {
   sessionId: string;
+  activeRodIndex: number;
+  lastFix: () => LastFix | null;
   currentSetup: CurrentSetup;
   eventCount: number;
   latestWeather?: any;
@@ -34,7 +37,7 @@ interface Props {
 }
 
 export default function BlankFlow({
-  sessionId, currentSetup, eventCount, latestWeather, onCancel, onSaved,
+  sessionId, activeRodIndex, lastFix, currentSetup, eventCount, latestWeather, onCancel, onSaved,
 }: Props) {
   const [confidence, setConfidence] = useState<string | null>(null);
   const [reason, setReason] = useState<string | null>(null);
@@ -54,6 +57,8 @@ export default function BlankFlow({
         event_type: "blank",
         event_time: new Date().toISOString(),
         sort_order: eventCount + 1,
+        rod_index: activeRodIndex,
+        ...fixFields(lastFix()),
         blank_confidence: confidence,
         blank_reason: reason,
         notes: notes.trim() || null,
@@ -69,7 +74,7 @@ export default function BlankFlow({
         event_wind_dir: latestWeather?.wind_dir ?? null,
         event_pressure: latestWeather?.pressure ?? null,
         event_conditions: latestWeather?.conditions ?? null,
-      });
+      } as any);
       logEvent("session.blank", { session_id: sessionId, confidence, reason }, sessionId);
       toast.success("Blank period logged");
       onSaved();
