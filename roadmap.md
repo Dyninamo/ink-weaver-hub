@@ -5,3 +5,4 @@
 - [ ] 258 NRW live verification: blocked — Llandetty has no matching row in venues_new, so coordinates cannot be resolved.
 - [x] 259: venue advice wind banded on daily mean m/s, shown in mph; deployed; band test passed; response log written.
 - [x] 259 signed-in Grafham Water check: passed on the user's side (test account, 2026-12-07): mean 3.3 m/s, max 4.8, band light. mph advice wording not checked live.
+- [x] 260: venue advice cache key includes prose/data; failed prose not cached; deployed; signed-in Grafham check passed (no-prose then prose returned 814 chars). Failure path not exercised live.

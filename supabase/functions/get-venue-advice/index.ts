@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
     }
 
     /* ── cache check ── */
-    const cacheKey = `venue-advice-${venueId || venueName}-${date}-${premium}`
+    const cacheKey = `venue-advice-${venueId || venueName}-${date}-${premium}-${includeProse ? 'prose' : 'data'}`
     const { data: cached } = await sb
       .from('query_cache')
       .select('response_data')
@@ -318,12 +318,16 @@ Deno.serve(async (req) => {
     }
 
     /* ── cache the response ── */
-    const expiresAt = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString()
-    await sb.from('query_cache').upsert({
-      cache_key: cacheKey,
-      response_data: structured,
-      expires_at: expiresAt,
-    }, { onConflict: 'cache_key' })
+    // A prose request whose prose failed is returned but not cached, so the next call retries the
+    // AI rather than serving empty advice for 6 hours.
+    if (!includeProse || structured.prose) {
+      const expiresAt = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString()
+      await sb.from('query_cache').upsert({
+        cache_key: cacheKey,
+        response_data: structured,
+        expires_at: expiresAt,
+      }, { onConflict: 'cache_key' })
+    }
 
     return new Response(JSON.stringify(structured), { headers })
 
