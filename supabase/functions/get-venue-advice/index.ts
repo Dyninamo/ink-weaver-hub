@@ -2,10 +2,17 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser } from "../_shared/user_auth.ts";
+import { buildReadText, buildTacticalPlan, filterFliesForMonth, resolveArchetype, seasonBucket, waterKindFor } from "../_shared/advice_templates.ts";
+import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
+import { callAnthropic } from "../_shared/anthropic.ts";
 
 // 261: match advice by condition type with the master's bands. false = the pre-261 behaviour,
 // exactly (the old queries, filters and cache keys). Flip this to roll 261 back.
 const MATCH_V2 = true
+// 262: the single advice service: venue sections, tactical plan, river readings, Claude prose.
+// false = the 261 behaviour, exactly (same queries, response, prose model and cache keys).
+const ADVICE_V3 = true
+const PROSE_SYSTEM = 'You are a concise UK fly fishing advisor. Write 2-3 short paragraphs of practical advice based on the data provided. Be specific about flies, methods, and timing. No disclaimers.'
 
 /* ── helpers ── */
 function classifyTemp(t: number) {
@@ -94,7 +101,7 @@ async function fetchWeather(lat: number, lon: number, date: string) {
   const startDate = MATCH_V2
     ? new Date(new Date(date + 'T12:00:00Z').getTime() - 7 * 86400000).toISOString().slice(0, 10)
     : date
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_speed_10m_mean,surface_pressure_mean,sunrise,sunset${MATCH_V2 ? ',cloud_cover_mean' : ''}&timezone=Europe/London&start_date=${startDate}&end_date=${date}&wind_speed_unit=ms`
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_speed_10m_mean,surface_pressure_mean,sunrise,sunset${MATCH_V2 ? ',cloud_cover_mean' : ''}${ADVICE_V3 ? ',wind_direction_10m_dominant' : ''}&timezone=Europe/London&start_date=${startDate}&end_date=${date}&wind_speed_unit=ms`
   const res = await fetch(url)
   if (!res.ok) return null
   const j = await res.json()
@@ -120,6 +127,8 @@ async function fetchWeather(lat: number, lon: number, date: string) {
     precip_mm: precipMm,
     sunrise: d.sunrise?.[i] ?? null,
     sunset: d.sunset?.[i] ?? null,
+    // 262: the target day's dominant wind direction, degrees
+    ...(ADVICE_V3 ? { wind_direction_deg: (d.wind_direction_10m_dominant?.[i] ?? null) as number | null } : {}),
     bands: {
       temp: classifyTemp(avgTemp),
       wind: windMeanMs == null ? null : classifyWind(windMeanMs),
@@ -138,7 +147,13 @@ async function fetchWeather(lat: number, lon: number, date: string) {
     // 261
     const n = d.time.length - 1
     const londonToday = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' })
-    const airMeans = d.time.map((t: string, i: number) => ({ t, v: (d.temperature_2m_max[i] + d.temperature_2m_min[i]) / 2 }))
+    const airMeans = ADVICE_V3
+      // 262: skip a day unless both temperatures are numbers (null + null = 0 passed the old filter)
+      ? d.time
+      .map((t: string, i: number) => ({ t, hi: d.temperature_2m_max[i], lo: d.temperature_2m_min[i] }))
+      .filter((x: { hi: unknown, lo: unknown }) => typeof x.hi === 'number' && typeof x.lo === 'number')
+      .map((x: { t: string, hi: number, lo: number }) => ({ t: x.t, v: (x.hi + x.lo) / 2 }))
+      : d.time.map((t: string, i: number) => ({ t, v: (d.temperature_2m_max[i] + d.temperature_2m_min[i]) / 2 }))
       .filter((x: { t: string, v: number }) => Number.isFinite(x.v))
     const past = airMeans.filter((x: { t: string }) => x.t <= londonToday).slice(-5)
     const pastMean = past.length ? past.reduce((a: number, x: { v: number }) => a + x.v, 0) / past.length : null
@@ -185,7 +200,7 @@ Deno.serve(async (req) => {
     }
 
     /* ── cache check ── */
-    const cacheKey = `venue-advice-${venueId || venueName}-${date}-${premium}-${includeProse ? 'prose' : 'data'}${MATCH_V2 ? '-m2' : ''}`
+    const cacheKey = `venue-advice-${venueId || venueName}-${date}-${premium}-${includeProse ? 'prose' : 'data'}${MATCH_V2 ? '-m2' : ''}${ADVICE_V3 ? '-v3' : ''}`
     const { data: cached } = await sb
       .from('query_cache')
       .select('response_data')
@@ -211,7 +226,7 @@ Deno.serve(async (req) => {
     const month = new Date(date).getMonth() + 1
 
     /* ── parallel data fetch ── */
-    const [weatherResult, confidenceResult, weatherEffectsResult, flyCondResult, seasonalFliesResult, hatchResult, condAdviceResult, wtFliesResult] = await Promise.all([
+    const [weatherResult, confidenceResult, weatherEffectsResult, flyCondResult, seasonalFliesResult, hatchResult, condAdviceResult, wtFliesResult, sliceResult, riverResult] = await Promise.all([
       // weather
       (venue.latitude && venue.longitude) ? fetchWeather(venue.latitude, venue.longitude, date) : Promise.resolve(null),
       // confidence
@@ -240,6 +255,26 @@ Deno.serve(async (req) => {
       sb.from('wt_condition_advice').select('*').eq('water_type_id', waterTypeId).limit(20),
       // water-type monthly flies
       sb.from('wt_monthly_fly_advice').select('*').eq('water_type_id', waterTypeId).eq('month', month).order('rank', { ascending: true }).limit(10),
+      // 262: the venue's advice sections (projected on master from its slice)
+      ADVICE_V3
+        ? sb.from('venue_slices').select('advice, slice_built_at').eq('venue_id', venue.venue_id).maybeSingle()
+        : Promise.resolve(null),
+      // 262: river readings from get-river-conditions itself (one implementation, not a copy)
+      (ADVICE_V3 && RIVER_TYPES.has(waterTypeId) && venue.latitude && venue.longitude)
+        ? fetch(`${requireEnv('SUPABASE_URL')}/functions/v1/get-river-conditions`, {
+            method: 'POST',
+            headers: {
+              'Authorization': req.headers.get('Authorization') ?? '',
+              'apikey': requireEnv('SUPABASE_ANON_KEY'),
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ venue_name: venue.name, lat: venue.latitude, lon: venue.longitude, date }),
+            signal: AbortSignal.timeout(20000),
+          }).then((r) => {
+            if (!r.ok) console.error('river fetch failed: HTTP', r.status)
+            return r.ok ? r.json() : null
+          }).catch((e) => { console.error('river fetch failed', e); return { failed: true } })
+        : Promise.resolve(null),
     ])
 
     const weather = weatherResult
@@ -392,6 +427,64 @@ Deno.serve(async (req) => {
       })
     }
 
+    // 262
+    const riverConditions = riverResult?.river_conditions ?? null
+    const riverNote = !ADVICE_V3 || !RIVER_TYPES.has(waterTypeId) ? null
+      : riverConditions ? null
+      : riverResult?.unavailable_reason === 'no_gauge' ? 'No river gauge near this venue.'
+      : 'River readings unavailable right now.'
+
+    // 262: the venue's sections, the plan rows for its water kind and season, and the new fields.
+    let v3: Record<string, unknown> & { prose_note?: string | null } = {}
+    if (ADVICE_V3) {
+      if (sliceResult?.error) console.error('venue_slices read failed', sliceResult.error)
+      const advice = sliceResult?.data?.advice ?? null
+      const archetype = resolveArchetype(advice?.v?.a, waterTypeId)
+      const season = seasonBucket(month)
+      let { data: planRows, error: planError } = await sb.from('advice_tactical_plans')
+        .select('slot, label, rig, flies, where_text, why')
+        .eq('water_kind', waterKindFor(archetype)).eq('season', season).limit(10)
+      if (!planRows?.length) {
+        ({ data: planRows, error: planError } = await sb.from('advice_tactical_plans')
+          .select('slot, label, rig, flies, where_text, why')
+          .eq('water_kind', 'stillwater_small').eq('season', season).limit(10))
+      }
+      if (planError) console.error('advice_tactical_plans read failed', planError)
+
+      // 262: the forecast in the units the templates use. Wind is stored in m/s (259);
+      // mph is worked out here, once, with the existing MPH_PER_MS.
+      const daily = weather ? {
+        temp_max_c: weather.temp_max_c, temp_avg_c: weather.temp_avg_c,
+        wind_max_mph: weather.wind_max_ms == null ? null : weather.wind_max_ms * MPH_PER_MS,
+        wind_direction: weather.wind_direction_deg ?? null,
+        cloud_pct: weather.cloud_cover_pct ?? null, precip_mm: weather.precip_mm,
+      } : null
+      const monthData = advice?.m?.[String(month).padStart(2, '0')] ?? null
+
+      v3 = {
+      schema_version: 3,
+      generated_at: new Date().toISOString(),
+      valid_for_date: date,
+      archetype,
+      forecast_available: weather != null,
+      forecast_note: weather ? null
+        : 'No live forecast for this date (more than about 14 days ahead, or the weather service failed). Showing typical guidance for the month.',
+      read_text: daily ? buildReadText(daily, month) : null,
+      tactical_plan: buildTacticalPlan(daily ?? {}, planRows ?? []),
+      venue_flies: advice?.f ? filterFliesForMonth(advice.f, month, 12) : [],
+      monthly_hatches: (monthData?.h ?? []).map((h: Record<string, string>) => ({
+        species: h.sp, family: h.fa || null, time_of_day: h.tod || null, notes: h.no || null })),
+      monthly_narrative: monthData?.wn || null,
+      top_spots: (advice?.sp ?? []).map(([name, mentions]: [string, number]) => ({ name, mentions })),
+      venue_tips: (advice?.t ?? []).map(([title, content]: [string, string]) => ({ title, content })),
+      n_reports: advice?.n ?? null,
+      slice_built_at: sliceResult?.data?.slice_built_at ?? null,
+      river_conditions: riverConditions,
+      river_note: riverNote,
+      prose_note: null as string | null,
+      }
+    }
+
     /* ── assemble structured response ── */
     const structured = {
       venue: {
@@ -439,10 +532,35 @@ Deno.serve(async (req) => {
       sunrise: weather?.sunrise ?? null,
       sunset: weather?.sunset ?? null,
       prose: null as string | null,
+      // 262: the added fields; none when ADVICE_V3 is false
+      ...v3,
     }
 
     /* ── optional prose generation via Lovable AI ── */
-    if (includeProse) {
+    if (includeProse && ADVICE_V3) {
+      // 262: Claude, under the 247 quota. Quota is taken here, right before the paid call, so a
+      // cache hit or a no-prose request costs nothing. A refusal or failure still returns the
+      // structured advice; the cache rule below leaves such a response out.
+      const allowed = await consumeAiQuota(sb, auth.user.id, 'get-venue-advice', 20)
+      if (!allowed) {
+        structured.prose_note = AI_QUOTA_EXCEEDED_MESSAGE
+      } else {
+        try {
+          const result = await callAnthropic({
+            systemPrompt: PROSE_SYSTEM,
+            messages: [{ role: 'user', content: buildProsePrompt(structured) }],
+            maxTokens: 500,
+            temperature: 0.4,
+          })
+          structured.prose = result.text || null
+          if (!structured.prose) structured.prose_note = 'Advice text unavailable right now.'
+        } catch (e) {
+          console.error('Prose generation failed (non-fatal):', e)
+          structured.prose = null
+          structured.prose_note = 'Advice text unavailable right now.'
+        }
+      }
+    } else if (includeProse) {
       try {
         const apiKey = Deno.env.get('LOVABLE_API_KEY')
         if (apiKey) {
@@ -456,7 +574,7 @@ Deno.serve(async (req) => {
             body: JSON.stringify({
               model: 'google/gemini-2.5-flash-lite',
               messages: [
-                { role: 'system', content: 'You are a concise UK fly fishing advisor. Write 2-3 short paragraphs of practical advice based on the data provided. Be specific about flies, methods, and timing. No disclaimers.' },
+                { role: 'system', content: PROSE_SYSTEM },
                 { role: 'user', content: prompt },
               ],
               max_tokens: 500,
@@ -525,6 +643,18 @@ function buildProsePrompt(data: Record<string, unknown>): string {
   const advice = data.condition_advice as Array<{ condition_type: string; fly_adjustments: string; method_adjustments: string }>
   if (advice?.length) {
     prompt += `Condition advice: ${advice.map((a) => `${a.condition_type}: flies→${a.fly_adjustments}, methods→${a.method_adjustments}`).join('; ')}\n`
+  }
+
+  if (ADVICE_V3) {
+    // 262: the read of the day, the first two plan rows and the venue's own flies
+    if (data.read_text) prompt += `Read of the day: ${data.read_text}\n`
+    const plan = ((data.tactical_plan ?? []) as Array<{ label: string; rig: string; flies: string; where: string; why: string }>).slice(0, 2)
+    if (plan.length) {
+      prompt += `Tactical plan: ${plan.map((r) => `${r.label}: rig ${r.rig}; flies ${r.flies}; where ${r.where}; why ${r.why}`).join(' | ')}\n`
+    }
+    const venueFlies = ((data.venue_flies ?? []) as Array<{ n: string }>).slice(0, 6).map((f) => f.n).join(', ')
+    if (venueFlies) prompt += `Venue's own flies this month: ${venueFlies}\n`
+    prompt += `Use only the flies named in the data above; do not name any other fly.\n`
   }
 
   return prompt

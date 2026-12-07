@@ -78,6 +78,13 @@
       "when": 1796653773491,
       "tag": "0010_close_public_reads_on_three_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796675584459,
+      "tag": "0011_venue_advice_one_service",
+      "breakpoints": true
     }
   ]
 }

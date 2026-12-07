@@ -14,6 +14,40 @@ export type Database = {
   }
   public: {
     Tables: {
+      advice_tactical_plans: {
+        Row: {
+          flies: string
+          label: string
+          rig: string
+          season: string
+          slot: number
+          water_kind: string
+          where_text: string
+          why: string
+        }
+        ComputedFields: never
+        Insert: {
+          flies: string
+          label: string
+          rig: string
+          season: string
+          slot: number
+          water_kind: string
+          where_text: string
+          why: string
+        }
+        Update: {
+          flies?: string
+          label?: string
+          rig?: string
+          season?: string
+          slot?: number
+          water_kind?: string
+          where_text?: string
+          why?: string
+        }
+        Relationships: []
+      }
       ai_usage_daily: {
         Row: {
           calls: number
@@ -5907,6 +5941,7 @@ export type Database = {
       }
       venue_slices: {
         Row: {
+          advice: Json | null
           slice: NonNullable<Json>
           slice_built_at: string | null
           updated_at: string | null
@@ -5914,12 +5949,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          advice?: Json | null
           slice: NonNullable<Json>
           slice_built_at?: string | null
           updated_at?: string | null
           venue_id: string
         }
         Update: {
+          advice?: Json | null
           slice?: NonNullable<Json>
           slice_built_at?: string | null
           updated_at?: string | null

@@ -7,3 +7,5 @@
 - [x] 259 signed-in Grafham Water check: passed on the user's side (test account, 2026-12-07): mean 3.3 m/s, max 4.8, band light. mph advice wording not checked live.
 - [x] 260: venue advice cache key includes prose/data; failed prose not cached; deployed; signed-in Grafham check passed (no-prose then prose returned 814 chars). Failure path not exercised live.
 - [x] 261: venue advice matches by condition type with the master's bands behind MATCH_V2; deployed; band tests pass; signed-in Grafham, Itchen and Abbey Dore calls checked. Card comparison is master-side.
+- [x] 262: get-venue-advice is the one advice service behind ADVICE_V3 (migration, shared templates, river readings, Claude prose under quota); deployed; signed-in Grafham and Itchen calls checked; response log written.
+- [ ] 262 venue sections and tactical plan with data: blocked — waits on master pushing venue_slices.advice and publishing advice_tactical_plans.
