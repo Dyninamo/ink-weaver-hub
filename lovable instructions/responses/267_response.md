@@ -71,7 +71,7 @@ account, with his agreement). Verify 4 (publish, then master's tour) is not done
      load; the weather poll on opening returned 200 before it.
    - The retrieve change row: `rod_index 0`, the same position, `event_temp 6.4`.
    - Change → Fly lists "Brass Black Diawl Bach", no "(empty)".
-   - End session: final trail upload 200, the stored trail key removed, 3 trail points saved.
+   - End session: final trail upload 200, the stored trail key removed, 4 trail points saved.
    - Not exercised in the browser: lost fish, blank, venue switch, the catch editor's chips, a fix
      older than 2 minutes or worse than 50 m (covered by tests only), a cast stored as
      `{ name, size }` in a live session (covered by tests only).
