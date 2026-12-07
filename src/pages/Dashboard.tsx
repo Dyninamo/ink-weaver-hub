@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import DebugPanel from "@/components/DebugPanel";
 
 import VenueSearch from "@/components/VenueSearch";
-import { getFishingAdvice, AdviceServiceError, ServiceMisconfiguredError, VenueNotFoundError, type FishingAdviceResponse } from "@/services/adviceService";
+import { getFishingAdvice, getVenueAdviceV5, VENUE_ADVICE_V5, AdviceServiceError, ServiceMisconfiguredError, VenueNotFoundError, type FishingAdviceResponse } from "@/services/adviceService";
 import { displayVenue } from "@/lib/venueLabel";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -108,6 +108,24 @@ const Dashboard = () => {
       }
 
       setLoadingMessage("Analysing conditions and fetching weather...");
+
+      // 264: a real venue's advice comes from get-venue-advice, with the v2 sections alongside.
+      // Home stays on the full v2 path below.
+      if (VENUE_ADVICE_V5 && !isHomeSentinel) {
+        const { venueAdvice, sections } = await getVenueAdviceV5(venueId, venueName, dateString);
+        navigate("/results", {
+          state: {
+            venueAdvice,
+            sections,
+            venue: venueAdvice?.venue?.name ?? venueName,
+            venueId,
+            date: format(new Date(dateString), "PPP"),
+            queryId: venueAdvice?.query_id,
+          },
+        });
+        return;
+      }
+
       const result = await getFishingAdvice(venueName, dateString, undefined, false, waterTypeOverride);
 
       if ('weather' in result && result.weather) {
@@ -185,6 +203,21 @@ const Dashboard = () => {
     try {
       setIsLoadingQuery(true);
       const query = await getQueryById(queryId);
+      // 264: a row saved with the whole answer reopens as the full card (the v2 sections are
+      // not stored, so they are left out). Older rows fall through to the text-only view.
+      const adviceJson = (query as any).advice_json;
+      if (VENUE_ADVICE_V5 && adviceJson && typeof adviceJson === "object") {
+        navigate("/results", {
+          state: {
+            venueAdvice: adviceJson,
+            sections: null,
+            venue: query.venue,
+            date: format(new Date(query.query_date), "PPP"),
+            queryId: query.id,
+          },
+        });
+        return;
+      }
       // Prompt 233 Fix C — Results reads `state.advice_text` (string) and
       // `state.adviceV2` (structured). The queries table only persists
       // `advice_text`, `recommended_locations`, `weather_data` — no structured

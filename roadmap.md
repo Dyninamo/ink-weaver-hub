@@ -10,3 +10,8 @@
 - [x] 262: get-venue-advice is the one advice service behind ADVICE_V3 (migration, shared templates, river readings, Claude prose under quota); deployed; signed-in Grafham and Itchen calls checked; response log written.
 - [ ] 262 venue sections and tactical plan with data: blocked — waits on master pushing venue_slices.advice and publishing advice_tactical_plans.
 - [x] 263: advice text gets rule bands, labelled air/water temperatures and no pressure; daylight, wind-direction and temp+rain engine bands behind PROSE_FACTS_V4; deployed; signed-in Abbey Dore, Craven and Grafham calls and one prose call checked. Master's engine comparison and a matching daylight effect are not checked.
+- [x] 264: PWA venue advice comes from get-venue-advice with the v2 sections alongside, behind VENUE_ADVICE_V5 / SAVE_QUERY_V5; migration, both functions and the client applied and deployed; signed-in service checks and browser checks (Grafham card, reopen, Home (River), did-you-mean) passed; response log written.
+- [ ] 264 unchecked paths: a river venue's River section in the browser, the no-forecast note, the daily-limit note, a failed sections call, and both switches set to false were not run live.
+- [x] 265: web trail recorder keeps the whole trail in storage, sends all of it on every upload, clears only after a successful final upload, and sends trails left behind; six tests pass; response log written.
+- [ ] 265 browser checks (Verify 2-4): not run — they need a real diary session started and ended in the owner's account; waits on the owner's go-ahead or a test account.
+

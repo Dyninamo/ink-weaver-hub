@@ -1,7 +1,8 @@
 // Prompt 216 — capture a passive GPS trail during a live session.
 // Throttle: keep a point only if ≥30s since last kept OR ≥5m moved.
-// Buffer in memory; flush via `upload-diary-trail` edge function on flush()
-// (called on session end) and as a best-effort beacon on unmount.
+// Prompt 265 — the whole trail is kept in localStorage per session and every upload
+// carries all of it (`upload-diary-trail` REPLACES the session's trail). Only the
+// final upload, once it has succeeded, removes the local copy.
 import { useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -16,6 +17,68 @@ interface BufferPoint {
 const MIN_INTERVAL_MS = 30_000;
 const MIN_MOVE_M = 5;
 const MAX_POINTS = 5000;
+const LEFTOVER_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+// 265: the whole trail for the session, kept until the session's final upload succeeds.
+// upload-diary-trail REPLACES the trail, so every upload must carry all of it.
+const STORAGE_PREFIX = "trail:v1:";
+const storageKey = (sid: string) => `trail:v1:${sid}`;
+
+function loadTrail(sid: string): BufferPoint[] {
+  try {
+    const raw = localStorage.getItem(storageKey(sid));
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+}
+function saveTrail(sid: string, pts: BufferPoint[]) {
+  try { localStorage.setItem(storageKey(sid), JSON.stringify(pts)); }
+  catch (e) { console.warn("[trail] could not save the trail locally:", e); }
+}
+
+// 265 Task 4: a trail:v1:* key for another session means that session's final upload never
+// succeeded. Send each one whole, one at a time; remove its key only once the upload succeeded.
+// A trail that still cannot be sent is dropped only when its last point is over 30 days old.
+async function sendLeftoverTrails(currentSid: () => string | null | undefined) {
+  let keys: string[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(STORAGE_PREFIX)) keys.push(k);
+    }
+  } catch { return; }
+
+  for (const key of keys) {
+    const sid = key.slice(STORAGE_PREFIX.length);
+    if (!sid || sid === currentSid()) continue; // never the current session's key
+    const points = loadTrail(sid);
+    if (points.length === 0) {
+      // Nothing recorded under this key: nothing to send, so nothing to keep.
+      try { localStorage.removeItem(key); } catch { /* noop */ }
+      continue;
+    }
+    let failed = false;
+    try {
+      const { error } = await supabase.functions.invoke("upload-diary-trail", {
+        body: { session_id: sid, points: points.slice(0, MAX_POINTS) },
+      });
+      failed = !!error;
+      if (error) console.warn("[trail] leftover trail upload failed; kept for the next try:", sid, error);
+    } catch (e) {
+      failed = true;
+      console.warn("[trail] leftover trail upload failed; kept for the next try:", sid, e);
+    }
+    if (!failed) {
+      try { localStorage.removeItem(key); } catch { /* noop */ }
+      continue;
+    }
+    const lastTs = Date.parse(points[points.length - 1]?.timestamp ?? "");
+    if (Number.isFinite(lastTs) && Date.now() - lastTs > LEFTOVER_MAX_AGE_MS) {
+      console.warn("[trail] dropping an unsent trail whose last point is over 30 days old:", sid);
+      try { localStorage.removeItem(key); } catch { /* noop */ }
+    }
+  }
+}
 
 function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371000;
@@ -29,7 +92,7 @@ function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): num
 }
 
 export interface TrailRecorder {
-  flush: () => Promise<void>;
+  flush: (opts?: { final?: boolean }) => Promise<void>;
 }
 
 export function useSessionTrailRecorder(sessionId: string | null | undefined): TrailRecorder {
@@ -42,28 +105,41 @@ export function useSessionTrailRecorder(sessionId: string | null | undefined): T
     sessionIdRef.current = sessionId;
   }, [sessionId]);
 
-  const flush = useCallback(async () => {
+  // 265: send the WHOLE trail every time (the function replaces it). Never empty the trail on an
+  // upload; only the final upload, once it has succeeded, removes the local copy.
+  const flush = useCallback(async (opts?: { final?: boolean }) => {
     const sid = sessionIdRef.current;
     if (!sid) return;
-    const points = bufferRef.current;
-    // Even an empty buffer is fine — replace-semantics handles "no trail" too,
-    // but skip the call entirely when we never captured anything to avoid wiping
-    // a trail captured elsewhere (e.g. from RN sync).
-    if (!points || points.length === 0) return;
-    const toSend = points.slice(0, MAX_POINTS);
-    try {
-      await supabase.functions.invoke("upload-diary-trail", {
-        body: { session_id: sid, points: toSend },
-      });
-      bufferRef.current = [];
-      lastKeptRef.current = null;
-    } catch (err) {
-      console.warn("[trail] flush failed (will retry on next flush):", err);
+    const points = bufferRef.current.length ? bufferRef.current : loadTrail(sid);
+    // Nothing captured here: send nothing, so a trail recorded elsewhere is not wiped.
+    if (points.length === 0) return;
+    const { error } = await supabase.functions.invoke("upload-diary-trail", {
+      body: { session_id: sid, points: points.slice(0, MAX_POINTS) },
+    });
+    if (error) {
+      console.warn("[trail] upload failed; the trail is kept and goes with the next upload:", error);
+      return;
     }
+    if (opts?.final) {
+      try { localStorage.removeItem(storageKey(sid)); } catch { /* noop */ }
+      // Only this session's memory copy: the hook may have moved on to another session meanwhile.
+      if (sessionIdRef.current === sid) {
+        bufferRef.current = [];
+        lastKeptRef.current = null;
+      }
+    }
+  }, []);
+
+  // 265 Task 4: once per mount, send trails left behind by sessions whose final upload failed.
+  useEffect(() => {
+    void sendLeftoverTrails(() => sessionIdRef.current);
   }, []);
 
   useEffect(() => {
     if (!sessionId) return;
+    // 265: pick the stored trail back up (after an unmount or a reload) before the watch starts.
+    bufferRef.current = loadTrail(sessionId);
+    lastKeptRef.current = bufferRef.current[bufferRef.current.length - 1] ?? null;
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       console.info("[trail] geolocation unavailable; skipping trail capture");
       return;
@@ -93,6 +169,7 @@ export function useSessionTrailRecorder(sessionId: string | null | undefined): T
           }
           if (bufferRef.current.length >= MAX_POINTS) return;
           bufferRef.current.push(candidate);
+          saveTrail(sessionId, bufferRef.current);
           lastKeptRef.current = candidate;
         },
         (err) => {
@@ -114,8 +191,10 @@ export function useSessionTrailRecorder(sessionId: string | null | undefined): T
         } catch { /* noop */ }
       }
       watchIdRef.current = null;
-      // Best-effort flush on unmount (fire-and-forget).
-      void flush();
+      // Best-effort upload on unmount (fire-and-forget). Not final: the local copy stays, so the
+      // next upload after a remount still carries the early points. A thrown network error is
+      // caught here; the trail is in storage either way.
+      void flush().catch((e) => console.warn("[trail] upload failed; the trail is kept and goes with the next upload:", e));
     };
   }, [sessionId, flush]);
 

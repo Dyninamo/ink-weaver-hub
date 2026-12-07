@@ -2329,6 +2329,7 @@ export type Database = {
       }
       queries: {
         Row: {
+          advice_json: Json | null
           advice_text: string | null
           created_at: string | null
           email_sent: boolean | null
@@ -2343,6 +2344,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          advice_json?: Json | null
           advice_text?: string | null
           created_at?: string | null
           email_sent?: boolean | null
@@ -2356,6 +2358,7 @@ export type Database = {
           weather_data?: Json | null
         }
         Update: {
+          advice_json?: Json | null
           advice_text?: string | null
           created_at?: string | null
           email_sent?: boolean | null

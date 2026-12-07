@@ -15,6 +15,9 @@ const ADVICE_V3 = true
 // 263: the advice text gets the rule bands, labelled air and water temperatures and no pressure;
 // engine bands for daylight, wind direction and temperature+rain. false = the 262 behaviour, exactly.
 const PROSE_FACTS_V4 = true
+// 264: "did you mean" suggestions for an unknown venue (422) and saving the query when the caller
+// sends save_query. false = today's behaviour, exactly (404 'Venue not found', nothing saved).
+const SAVE_QUERY_V5 = true
 const PROSE_SYSTEM = 'You are a concise UK fly fishing advisor. Write 2-3 short paragraphs of practical advice based on the data provided. Be specific about flies, methods, and timing. No disclaimers.'
 
 /* ── helpers ── */
@@ -217,6 +220,31 @@ Deno.serve(async (req) => {
     const date = (body.date as string) || tomorrow()
     const includeProse = body.include_prose !== false
     const premium = body.premium === true
+    const saveQuery = SAVE_QUERY_V5 && body.save_query === true
+
+    // 264: the response for this caller. With save_query, one `queries` row per ask, holding the
+    // whole answer; its id goes on this response only. The row and the id are per user, so they
+    // never reach query_cache (the cached object stays the same for everyone).
+    // deno-lint-ignore no-explicit-any
+    const respond = async (structured: any) => {
+      if (!saveQuery) return new Response(JSON.stringify(structured), { headers })
+      let queryId: string | null = null
+      try {
+        const { data: qRow, error: qErr } = await sb.from('queries').insert({
+          user_id: auth.user.id,
+          venue: structured.venue?.name,
+          query_date: structured.date,
+          advice_text: structured.prose ?? structured.read_text ?? '',
+          weather_data: structured.weather,
+          advice_json: structured,
+        }).select('id').single()
+        if (qErr) throw qErr
+        queryId = qRow?.id ?? null
+      } catch (e) {
+        console.error('Failed to save query (advice still returned):', e)
+      }
+      return new Response(JSON.stringify(queryId ? { ...structured, query_id: queryId } : structured), { headers })
+    }
 
     if (!venueId && !venueName) {
       return new Response(JSON.stringify({ error: 'venue_id or venue_name required' }), { status: 400, headers })
@@ -232,7 +260,7 @@ Deno.serve(async (req) => {
       .maybeSingle()
 
     if (cached?.response_data) {
-      return new Response(JSON.stringify(cached.response_data), { headers })
+      return await respond(cached.response_data)
     }
 
     /* ── resolve venue ── */
@@ -242,7 +270,27 @@ Deno.serve(async (req) => {
     const { data: venue } = await venueQuery.limit(1).maybeSingle()
 
     if (!venue) {
-      return new Response(JSON.stringify({ error: 'Venue not found' }), { status: 404, headers })
+      if (!SAVE_QUERY_V5) {
+        return new Response(JSON.stringify({ error: 'Venue not found' }), { status: 404, headers })
+      }
+      // 264: the same RPC and the same 422 shape as get-ai-advice-v2, so the PWA's "did you mean"
+      // works unchanged.
+      const submitted = (venueName || venueId) as string
+      let suggestions: { venue_id: string, name: string }[] = []
+      try {
+        const { data: matches, error: rpcErr } = await sb.rpc('suggest_venues', { q: submitted.trim(), lim: 5 })
+        if (rpcErr) throw rpcErr
+        suggestions = ((matches ?? []) as { venue_id: string, name: string }[])
+          .slice(0, 5).map((m) => ({ venue_id: m.venue_id, name: m.name }))
+      } catch (e) {
+        console.error('suggest_venues failed', e)
+      }
+      return new Response(JSON.stringify({
+        error: 'venue_not_found',
+        message: "We couldn't find that venue. Pick one from search, or choose Home (River) / Home (Stillwater) for archetype advice.",
+        submitted,
+        suggestions,
+      }), { status: 422, headers })
     }
 
     const waterTypeId = venue.water_type_id
@@ -633,7 +681,7 @@ Deno.serve(async (req) => {
       }, { onConflict: 'cache_key' })
     }
 
-    return new Response(JSON.stringify(structured), { headers })
+    return await respond(structured)
 
   } catch (err) {
     const envResp = envErrorResponse(err, corsHeaders);

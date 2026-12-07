@@ -85,6 +85,13 @@
       "when": 1796675584459,
       "tag": "0011_venue_advice_one_service",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796678114181,
+      "tag": "0012_queries_advice_json",
+      "breakpoints": true
     }
   ]
 }

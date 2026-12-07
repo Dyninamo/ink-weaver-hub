@@ -1,6 +1,9 @@
 import { supabase } from '@/integrations/supabase/client'
 import { logEvent } from '@/services/eventLogger'
 
+// 264: venue advice from get-venue-advice (+ v2 sections_only). false = the pre-264 path, exactly.
+export const VENUE_ADVICE_V5 = true
+
 // Legacy types kept for backward compatibility with existing components
 export interface WeatherData {
   temperature: number
@@ -264,4 +267,116 @@ export async function getFishingAdvice(
     })
     return result
   }
+}
+
+// ============================================================
+// 264 — venue advice from get-venue-advice, sections from v2
+// ============================================================
+
+/** The parts of get-venue-advice's answer the Results page reads. Every field may be absent. */
+export interface VenueAdviceResponse {
+  schema_version?: number
+  query_id?: string
+  venue?: { venue_id: string; name: string; water_type_id?: number | null; river_name?: string | null }
+  date?: string
+  weather?: {
+    temp_avg_c?: number | null
+    wind_mean_ms?: number | null
+    precip_mm?: number | null
+    cloud_cover_pct?: number | null
+    water_temp_c?: number | null
+    engine_bands?: Record<string, string | null>
+  } | null
+  forecast_available?: boolean
+  forecast_note?: string | null
+  prose?: string | null
+  prose_note?: string | null
+  read_text?: string | null
+  tactical_plan?: { label: string; rig: string; flies: string; where: string; why: string }[]
+  venue_flies?: { n: string; r?: string }[]
+  top_spots?: { name: string; mentions?: number }[]
+  monthly_hatches?: { species: string; family?: string | null; time_of_day?: string | null; notes?: string | null }[]
+  monthly_narrative?: string | null
+  river_conditions?: {
+    station?: { label?: string; river?: string | null; distance_km?: number }
+    level?: { latest?: number; latest_date?: string; unit?: string; trend?: string }
+    flow?: { latest?: number; latest_date?: string; unit?: string; trend?: string }
+    projected_trend?: string
+    state_label?: string
+    advice?: string
+  } | null
+  river_note?: string | null
+  venue_tips?: { title: string; content: string }[]
+  slice_built_at?: string | null
+}
+
+/** Wind as people read it: mean m/s from the service, shown in whole mph. */
+export const MPH_PER_MS = 2.23694
+export function windMph(ms: number | null | undefined): number | null {
+  return typeof ms === 'number' && Number.isFinite(ms) ? Math.round(ms * MPH_PER_MS) : null
+}
+
+/** The list Order Flies starts from: the venue's own flies, by name. */
+export function orderFliesFromVenueFlies(venueFlies: { n: string }[] | null | undefined): { fly: string }[] {
+  return (venueFlies ?? []).filter((f) => !!f?.n).map((f) => ({ fly: f.n }))
+}
+
+export interface VenueAdviceV5Result {
+  venueAdvice: VenueAdviceResponse
+  /** The v2 sections (rod average, methods, diary network, personal, confidence); null when that call failed. */
+  sections: AdviceV2Response | null
+}
+
+// Both calls go out together. get-venue-advice decides success: a 422 venue_not_found raises
+// VenueNotFoundError, any other failure raises AdviceServiceError. There is no v1 fallback.
+// A failed sections call only leaves `sections` null.
+export async function getVenueAdviceV5(
+  venueId: string,
+  venueName: string,
+  date: string,
+): Promise<VenueAdviceV5Result> {
+  logEvent('advice.request', { venue: venueName, venue_id: venueId, date, path: 'v5' })
+  const { data: { user } } = await supabase.auth.getUser()
+
+  const [adviceRes, sectionsRes] = await Promise.all([
+    supabase.functions.invoke('get-venue-advice', {
+      body: { venue_id: venueId, date, include_prose: true, save_query: true },
+    }),
+    supabase.functions
+      .invoke('get-ai-advice-v2', {
+        body: { venue_name: venueName, target_date: date, user_id: user?.id ?? null, sections_only: true },
+      })
+      .catch((e) => ({ data: null, error: e })),
+  ])
+
+  if (adviceRes.error) {
+    const body = await readFunctionErrorBody(adviceRes.error)
+    if (body?.error === 'service_misconfigured') {
+      logEvent('advice.service_misconfigured', { venue: venueName, date })
+      throw new ServiceMisconfiguredError(body.message)
+    }
+    if (body?.error === 'venue_not_found') {
+      const suggestions = ((body as any).suggestions ?? []) as { venue_id: string; name: string }[]
+      logEvent('advice.venue_not_found', { venue: venueName, date, suggestions: suggestions.length })
+      throw new VenueNotFoundError((body as any).submitted ?? venueName, suggestions, body.message)
+    }
+    logEvent('advice.failed', { venue: venueName, date, path: 'v5', error: adviceRes.error.message })
+    throw new AdviceServiceError(body?.message || body?.error || adviceRes.error.message || 'Failed to get advice')
+  }
+
+  if (sectionsRes.error) {
+    console.warn('[advice] sections unavailable; the card is shown without them:', sectionsRes.error)
+  }
+  const venueAdvice = adviceRes.data as VenueAdviceResponse
+  const sections = sectionsRes.error ? null : (sectionsRes.data as AdviceV2Response | null)
+  logEvent('advice.received', {
+    venue: venueName,
+    date,
+    from: 'v5',
+    had_prose: !!venueAdvice?.prose,
+    had_sections: !!sections,
+    had_weather: !!venueAdvice?.weather,
+    slice_built_at: venueAdvice?.slice_built_at ?? null,
+  })
+  return { venueAdvice, sections }
 }

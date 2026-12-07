@@ -296,7 +296,9 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
 
-    const { venue_name, target_date, user_id, debug, forecast_override, skip_ai, water_type_override } = await req.json();
+    const { venue_name, target_date, user_id, debug, forecast_override, skip_ai, water_type_override, sections_only } = await req.json();
+    // 264: sections_only = the computed sections with no Claude call, no quota and no saved query.
+    const sectionsOnly = sections_only === true;
 
     if (!venue_name || !target_date) {
       return new Response(
@@ -320,6 +322,13 @@ serve(async (req) => {
       venue_name.trim().toLowerCase() === "home";
 
     if (isHomeSentinel) {
+      // 264: Home keeps its full path; it has no sections-only form.
+      if (sectionsOnly) {
+        return new Response(
+          JSON.stringify({ error: "sections_only is not available for the Home pseudo-venue" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
       const wt = (water_type_override === "river" || water_type_override === "stillwater")
         ? water_type_override
         : null;
@@ -1184,10 +1193,13 @@ ${personalOutput.has_personal ? "Personalised adjustments based on their stats. 
 ${terminologyHint} Be conversational but authoritative. Reference specific data points.`;
 
     // ── Step 5: Call AI ────────────────────────────────────────
-    let adviceText = "";
+    let adviceText: string | null = "";
     let aiSuccess = false;
 
-    if (skip_ai) {
+    if (sectionsOnly) {
+      // 264: no Claude call, no quota, no fallback text.
+      adviceText = null;
+    } else if (skip_ai) {
       // Skip AI for testing — return structured fallback only
       adviceText = `## What to Expect\nBased on ${topReports.length} reports for ${venue_name} in ${season}, the predicted rod average is ${rodAvg.predicted} fish (${rodAvg.confidence} confidence).\n\n`;
       adviceText += `Top methods: ${rankedMethods.slice(0, 3).map((m) => m.name).join(", ") || "none recorded"}.\n`;
@@ -1227,7 +1239,7 @@ ${terminologyHint} Be conversational but authoritative. Reference specific data 
 
     // ── Step 6: Save query record ──────────────────────────────
     let queryId = null;
-    if (user_id) {
+    if (user_id && !sectionsOnly) { // 264: sections_only saves nothing
       try {
         const { data: qData } = await supabase
           .from("queries")
