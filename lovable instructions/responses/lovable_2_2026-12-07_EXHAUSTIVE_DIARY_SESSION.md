@@ -165,3 +165,27 @@ Removing the session needs a recompute of the owner's Grafham figures afterwards
 4. F5 and F6 (two dead ends in the Change screen).
 5. F3 once F1 is in, to see whether the wrong attribution remains.
 6. F9–F13 and the cosmetic list.
+
+## 7. Update 2026-12-07 22:59 UTC — session deleted, then recreated
+
+The test session was deleted at 22:46 UTC at the owner's request (see `267_response.md`).
+The owner then asked for the two deleted test sessions back. The original rows could not be restored
+(no copy survived), so both were **recreated from the test notes** on 2026-12-07 22:57 UTC, with their
+original session ids. This is an approximation:
+
+- **Kept from the notes:** venue, date, start and end times, the rod set-up, every event's type, order,
+  fly, species, weight or length, notes and change values, the ghillie question and its answer
+  (same `query_id` `8ce1afa1…`), the track's first and last times and point counts (16 and 4).
+- **Approximate or new:** event ids (all new, so `_bak_267_rod_index` no longer matches them), the
+  seconds of most event times, the track points between the known ones, the weather log (4 entries
+  instead of 11 on Home, none on Grafham), weather text ("conditions") and the answer's fourth chip
+  category (`spot` is a guess). Rows are in their post-267 form (`rod_index 0`, "Rainbow Trout").
+- **Figures rebuilt:** `compute-session-summary` for both, then `compute-angler-stats` and
+  `compute-venue-stats` at `AW-GRAFHAM`: 34 sessions, 25 fish, last session 2026-12-07. The diary
+  list shows 50 sessions · 40 fish. Both session pages open with their timelines (checked signed in).
+- **Seen while rebuilding:** the Grafham check session's summary has `total_fish 0`, `blanked true`,
+  although the session has one catch (22:32:10). Its only weather period runs 22:31–22:32 (1 minute)
+  and the catch is not allocated to it. Whether the original summary had the same fault is not known.
+
+The rebuilt Home summary reproduces F2 and F3 as first reported (2 fish, 0.20 h, 10.00 fish per hour;
+both catches credited to the Diawl Bach; an "Unknown" technique with 1 catch).

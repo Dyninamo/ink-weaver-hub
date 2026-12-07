@@ -23,3 +23,4 @@
 - [x] 267 Verify 3: run in the preview on the owner's account at Grafham Water (session c3190ada…, kept): flies shown, no false fly change, catch has rod 0, position, Rainbow Trout and weather.
 - [ ] 267 Verify 4: waits on the owner publishing, then master's tour.
 - [ ] Diary findings F2, F3, F5, F6, F9–F13 in lovable_2: reported, not fixed — waits on the owner's go-ahead.
+- [x] 2026-12-07: both deleted test sessions (5adf99f6… Home, c3190ada… Grafham) recreated from the test notes at the owner's request, approximate; figures rebuilt (Grafham 34 sessions, 25 fish; diary 50 · 40). Open for Claude: Grafham check session's summary counts 0 fish for a session with 1 catch.
