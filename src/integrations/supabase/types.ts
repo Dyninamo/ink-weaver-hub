@@ -7089,6 +7089,13 @@ export type Database = {
       }
       get_my_group_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       get_my_profile_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_recent_venue_reports: {
+        Args: { p_venue: string }
+        Returns: {
+          raw_text_segment: string
+          report_date: string
+        }[]
+      }
       get_share_link: {
         Args: { p_token: string }
         Returns: {

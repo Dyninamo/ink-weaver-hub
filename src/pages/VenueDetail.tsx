@@ -171,12 +171,9 @@ export default function VenueDetail() {
         .limit(15);
 
       // Recent harvested events as report excerpts (proxy for "recent reports")
-      const { data: recents } = await supabase
-        .from('harvested_events')
-        .select('report_date, raw_text_segment')
-        .eq('venue_name', venueName)
-        .order('report_date', { ascending: false })
-        .limit(3);
+      const { data: recents } = await supabase.rpc('get_recent_venue_reports', {
+        p_venue: venueName,
+      });
 
       if (cancelled) return;
 

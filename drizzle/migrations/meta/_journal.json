@@ -71,6 +71,13 @@
       "when": 1796291707436,
       "tag": "0009_method_name_required_compatibility_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796653773491,
+      "tag": "0010_close_public_reads_on_three_tables",
+      "breakpoints": true
     }
   ]
 }
