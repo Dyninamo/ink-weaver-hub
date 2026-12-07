@@ -3,6 +3,10 @@ import { corsHeaders } from '../_shared/cors.ts'
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser } from "../_shared/user_auth.ts";
 
+// 261: match advice by condition type with the master's bands. false = the pre-261 behaviour,
+// exactly (the old queries, filters and cache keys). Flip this to roll 261 back.
+const MATCH_V2 = true
+
 /* ── helpers ── */
 function classifyTemp(t: number) {
   if (t <= 4) return 'cold'
@@ -31,6 +35,53 @@ function classifyPrecip(mm: number) {
   return 'heavy rain'
 }
 
+// 261: bands as on master (advice_card.py / pattern_discovery.py). Keep them equal.
+function ruleTemp(t: number) {          // daily mean air, °C
+  if (t < 6) return 'cold'
+  if (t < 12) return 'cool'
+  if (t < 16) return 'mild'
+  return 'warm'
+}
+function ruleRain(mm: number) {         // the day's total, mm
+  if (mm < 0.5) return 'dry'
+  if (mm < 5) return 'light rain'
+  if (mm < 15) return 'moderate rain'
+  return 'heavy rain'
+}
+function ruleWaterTemp(c: number | null) {   // gaps between bands carry no rule
+  if (c == null) return null
+  if (c < 4) return 'cold water'
+  if (c >= 10 && c < 16) return 'optimal water'
+  if (c >= 19) return 'hot water'
+  return null
+}
+function ruleLight(cloudPct: number | null) {
+  if (cloudPct == null) return null
+  if (cloudPct < 25) return 'bright'
+  if (cloudPct >= 75) return 'overcast'
+  return null
+}
+// Water temperature: weighted mean of the last 5 days' air (up to today) and the target day,
+// clipped per water type. [past weight, min °C, max °C]; master's _river_advice_engine.py.
+const WATER_TEMP_MODEL: Record<number, [number, number, number]> = {
+  1: [0.55, 4, 22], 2: [0.70, 5, 22], 3: [0.50, 3, 20], 4: [0.60, 7, 16],
+  5: [0.45, 3, 22], 6: [0.55, 5, 17], 7: [0.65, 4, 18],
+}
+const RIVER_TYPES = new Set([3, 4, 5, 6])
+function riverState(precip: number[], month: number) {
+  // precip: the 7 days before the target, oldest first, then the target day (8 values).
+  const today = precip[7] ?? 0
+  const hist = precip.slice(0, 7)
+  const recent = today + (hist[6] ?? 0)
+  const before = (hist[4] ?? 0) + (hist[5] ?? 0)
+  if (recent >= 15) return 'river high'
+  if (before >= 10 && recent < 3) return 'river falling'
+  const week = hist.reduce((a, b) => a + b, 0) + today
+  if (week < 5 && month >= 6 && month <= 9) return 'river low'
+  return null
+}
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
 function tomorrow(): string {
   const d = new Date()
   d.setDate(d.getDate() + 1)
@@ -39,30 +90,36 @@ function tomorrow(): string {
 
 /* ── Open-Meteo weather fetch ── */
 async function fetchWeather(lat: number, lon: number, date: string) {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_speed_10m_mean,surface_pressure_mean,sunrise,sunset&timezone=Europe/London&start_date=${date}&end_date=${date}&wind_speed_unit=ms`
+  // 261: with MATCH_V2 the request starts 7 days before the target and adds cloud cover.
+  const startDate = MATCH_V2
+    ? new Date(new Date(date + 'T12:00:00Z').getTime() - 7 * 86400000).toISOString().slice(0, 10)
+    : date
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_speed_10m_mean,surface_pressure_mean,sunrise,sunset${MATCH_V2 ? ',cloud_cover_mean' : ''}&timezone=Europe/London&start_date=${startDate}&end_date=${date}&wind_speed_unit=ms`
   const res = await fetch(url)
   if (!res.ok) return null
   const j = await res.json()
   const d = j.daily
   if (!d || !d.temperature_2m_max?.length) return null
 
-  const avgTemp = (d.temperature_2m_max[0] + d.temperature_2m_min[0]) / 2
-  const windMeanMs = d.wind_speed_10m_mean?.[0] ?? null
-  const windMaxMs = d.wind_speed_10m_max?.[0] ?? null
-  const pressHpa = d.surface_pressure_mean[0]
-  const precipMm = d.precipitation_sum[0]
+  // 261: the target day is the last entry when the past week is fetched; [0] otherwise.
+  const i = MATCH_V2 ? d.time.length - 1 : 0
+  const avgTemp = (d.temperature_2m_max[i] + d.temperature_2m_min[i]) / 2
+  const windMeanMs = d.wind_speed_10m_mean?.[i] ?? null
+  const windMaxMs = d.wind_speed_10m_max?.[i] ?? null
+  const pressHpa = d.surface_pressure_mean[i]
+  const precipMm = d.precipitation_sum[i]
 
-  return {
+  const base = {
     date,
-    temp_max_c: d.temperature_2m_max[0],
-    temp_min_c: d.temperature_2m_min[0],
+    temp_max_c: d.temperature_2m_max[i],
+    temp_min_c: d.temperature_2m_min[i],
     temp_avg_c: Math.round(avgTemp * 10) / 10,
     wind_mean_ms: windMeanMs == null ? null : Math.round(windMeanMs * 10) / 10,
     wind_max_ms: windMaxMs == null ? null : Math.round(windMaxMs * 10) / 10,
     pressure_hpa: Math.round(pressHpa),
     precip_mm: precipMm,
-    sunrise: d.sunrise?.[0] ?? null,
-    sunset: d.sunset?.[0] ?? null,
+    sunrise: d.sunrise?.[i] ?? null,
+    sunset: d.sunset?.[i] ?? null,
     bands: {
       temp: classifyTemp(avgTemp),
       wind: windMeanMs == null ? null : classifyWind(windMeanMs),
@@ -70,6 +127,33 @@ async function fetchWeather(lat: number, lon: number, date: string) {
       precip: classifyPrecip(precipMm),
     },
   }
+  // Typed as the 261 shape so the handler reads one type; with MATCH_V2 false the extra fields
+  // are absent and nothing reads them.
+  type WeatherV2 = typeof base & {
+    cloud_cover_pct: number | null, past_air_mean_c: number | null,
+    precip_series: number[], target_air_mean_c: number,
+  }
+  if (!MATCH_V2) return base as WeatherV2
+
+    // 261
+    const n = d.time.length - 1
+    const londonToday = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' })
+    const airMeans = d.time.map((t: string, i: number) => ({ t, v: (d.temperature_2m_max[i] + d.temperature_2m_min[i]) / 2 }))
+      .filter((x: { t: string, v: number }) => Number.isFinite(x.v))
+    const past = airMeans.filter((x: { t: string }) => x.t <= londonToday).slice(-5)
+    const pastMean = past.length ? past.reduce((a: number, x: { v: number }) => a + x.v, 0) / past.length : null
+    const targetMean = avgTemp
+    const cloudPct = d.cloud_cover_mean?.[n] ?? null
+    const precipSeries = d.precipitation_sum.map((x: number | null) => x ?? 0)
+
+  const v2: WeatherV2 = {
+    ...base,
+      cloud_cover_pct: cloudPct,
+      past_air_mean_c: pastMean == null ? null : Math.round(pastMean * 10) / 10,
+      precip_series: precipSeries,
+      target_air_mean_c: targetMean,
+  }
+  return v2
 }
 
 /* ── Main handler ── */
@@ -101,7 +185,7 @@ Deno.serve(async (req) => {
     }
 
     /* ── cache check ── */
-    const cacheKey = `venue-advice-${venueId || venueName}-${date}-${premium}-${includeProse ? 'prose' : 'data'}`
+    const cacheKey = `venue-advice-${venueId || venueName}-${date}-${premium}-${includeProse ? 'prose' : 'data'}${MATCH_V2 ? '-m2' : ''}`
     const { data: cached } = await sb
       .from('query_cache')
       .select('response_data')
@@ -133,9 +217,21 @@ Deno.serve(async (req) => {
       // confidence
       sb.from('report_advice_confidence').select('*').eq('venue_name', venue.name).maybeSingle(),
       // weather effects
-      sb.from('pattern_weather_effects').select('*').eq('water_type_id', waterTypeId).order('confidence', { ascending: false }).limit(20),
+      MATCH_V2
+        // 261: this water type's and every-water-type rows, this month's or all-year
+        ? sb.from('pattern_weather_effects').select('*')
+            .or(`water_type_id.eq.${waterTypeId},water_type_id.is.null`)
+            .or(`month.eq.${month},month.is.null`)
+            .order('confidence', { ascending: false }).limit(200)
+        : sb.from('pattern_weather_effects').select('*').eq('water_type_id', waterTypeId).order('confidence', { ascending: false }).limit(20),
       // fly conditions
-      sb.from('pattern_fly_conditions').select('*').eq('water_type_id', waterTypeId).order('confidence', { ascending: false }).limit(30),
+      MATCH_V2
+        // 261: the same
+        ? sb.from('pattern_fly_conditions').select('*')
+            .or(`water_type_id.eq.${waterTypeId},water_type_id.is.null`)
+            .or(`month.eq.${month},month.is.null`)
+            .order('confidence', { ascending: false }).limit(200)
+        : sb.from('pattern_fly_conditions').select('*').eq('water_type_id', waterTypeId).order('confidence', { ascending: false }).limit(30),
       // seasonal fly rankings (venue-specific)
       sb.from('report_seasonal_fly_rankings').select('*').eq('venue_name', venue.name).eq('month', month).order('rank', { ascending: true }).limit(10),
       // hatches
@@ -147,6 +243,42 @@ Deno.serve(async (req) => {
     ])
 
     const weather = weatherResult
+
+    // 261: the day's band for each condition the rules and the engine use.
+    let ruleBands: Record<string, string | null> | null = null
+    let waterTempC: number | null = null
+    if (MATCH_V2 && weather) {
+      const [w, lo, hi] = WATER_TEMP_MODEL[waterTypeId] ?? [0.45, 0, 25]
+      if (weather.past_air_mean_c != null) {
+        const est = weather.past_air_mean_c * w + weather.target_air_mean_c * (1 - w)
+        waterTempC = Math.round(Math.max(lo, Math.min(est, hi)) * 10) / 10
+      }
+      ruleBands = {
+        temperature: ruleTemp(weather.temp_avg_c),
+        wind: weather.wind_mean_ms == null ? null : classifyWind(weather.wind_mean_ms),
+        rainfall: ruleRain(weather.precip_mm),
+        water_temp: ruleWaterTemp(waterTempC),
+        light: ruleLight(weather.cloud_cover_pct),
+        river_state: RIVER_TYPES.has(waterTypeId) ? riverState(weather.precip_series, month) : null,
+      }
+    }
+
+    // 261: engine rows carry the variable name and capitalised bands (pattern_discovery.py).
+    const engineBands: Record<string, string | null> = (MATCH_V2 && ruleBands) ? {
+      temp_band: cap(ruleBands.temperature!),
+      wind_band: ruleBands.wind ? cap(ruleBands.wind) : null,
+      rain_band: cap(ruleBands.rainfall!.replace(' rain', '')),
+      temp_wind: ruleBands.wind ? `${cap(ruleBands.temperature!)}+${cap(ruleBands.wind)}` : null,
+      season: ['Winter', 'Winter', 'Spring', 'Spring', 'Spring', 'Summer', 'Summer', 'Summer',
+               'Autumn', 'Autumn', 'Autumn', 'Winter'][month - 1],
+      day_type: [0, 6].includes(new Date(date + 'T12:00:00Z').getUTCDay()) ? 'Weekend' : 'Weekday',
+    } : {}
+    const engineMatch = (variable: string, value: string | null) =>
+      value != null && engineBands[variable] != null &&
+      engineBands[variable]!.toLowerCase() === value.toLowerCase()
+    // A venue's own water type first, then the all-water rows, each by confidence.
+    const ownFirst = (a: { water_type_id: number | null }, b: { water_type_id: number | null }) =>
+      (a.water_type_id == null ? 1 : 0) - (b.water_type_id == null ? 1 : 0)
     const confidence = confidenceResult.data
     const weatherEffects = weatherEffectsResult.data ?? []
     const flyConditions = flyCondResult.data ?? []
@@ -187,7 +319,10 @@ Deno.serve(async (req) => {
 
     // Tier 2: condition-matched flies (if we have weather)
     if (weather) {
-      const matchedCondFlies = flyConditions.filter((f) => {
+      const matchedCondFlies = (MATCH_V2 && ruleBands)
+        // 261: by condition type and value; own water type first, then all-water rows
+        ? flyConditions.filter((f) => engineMatch(f.condition_type, f.condition_value)).sort(ownFirst)
+        : flyConditions.filter((f) => {
         const cv = f.condition_value?.toLowerCase()
         return (
           cv === weather.bands.temp ||
@@ -216,7 +351,13 @@ Deno.serve(async (req) => {
 
     /* ── filter relevant weather effects ── */
     let relevantEffects = weatherEffects
-    if (weather) {
+    if (MATCH_V2 && ruleBands) {
+      // 261: by variable and value; interaction rows only for temp_wind
+      relevantEffects = weatherEffects.filter((e) =>
+        engineMatch(e.variable, e.condition_value) &&
+        (e.is_interaction !== true || e.variable === 'temp_wind')
+      ).sort(ownFirst)
+    } else if (weather) {
       relevantEffects = weatherEffects.filter((e) => {
         const cv = e.condition_value?.toLowerCase()
         return (
@@ -230,7 +371,16 @@ Deno.serve(async (req) => {
 
     /* ── condition advice matching ── */
     let relevantCondAdvice = condAdvice
-    if (weather) {
+    if (MATCH_V2 && ruleBands) {
+      // 261: by condition type and value, then by how far the rule moves the odds
+      const rb = ruleBands
+      relevantCondAdvice = condAdvice.filter((a) =>
+        rb[a.condition_type] != null && rb[a.condition_type] === a.condition_value?.toLowerCase()
+      )
+      relevantCondAdvice.sort((a, b) =>
+        (b.condition_value === 'hot water' ? 1 : 0) - (a.condition_value === 'hot water' ? 1 : 0) ||
+        Math.abs((b.catch_modifier ?? 1) - 1) - Math.abs((a.catch_modifier ?? 1) - 1))
+    } else if (weather) {
       relevantCondAdvice = condAdvice.filter((a) => {
         const cv = a.condition_value?.toLowerCase()
         return (
@@ -254,7 +404,13 @@ Deno.serve(async (req) => {
         longitude: venue.longitude,
       },
       date,
-      weather,
+      // 261: with MATCH_V2 the weather object also says which bands were used
+      weather: (MATCH_V2 && weather) ? {
+        ...weather,
+      rule_bands: ruleBands,
+      water_temp_c: waterTempC,
+      cloud_cover_pct: weather.cloud_cover_pct,
+      } : weather,
       confidence_tier: confidenceTier,
       confidence_score: confidence?.confidence_score ?? null,
       fly_recommendations: flyRecs.slice(0, 12),
