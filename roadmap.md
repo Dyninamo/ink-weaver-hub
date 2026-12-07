@@ -13,7 +13,10 @@
 - [x] 264: PWA venue advice comes from get-venue-advice with the v2 sections alongside, behind VENUE_ADVICE_V5 / SAVE_QUERY_V5; migration, both functions and the client applied and deployed; signed-in service checks and browser checks (Grafham card, reopen, Home (River), did-you-mean) passed; response log written.
 - [ ] 264 unchecked paths: a river venue's River section in the browser, the no-forecast note, the daily-limit note, a failed sections call, and both switches set to false were not run live.
 - [x] 265: web trail recorder keeps the whole trail in storage, sends all of it on every upload, clears only after a successful final upload, and sends trails left behind; six tests pass; response log written.
-- [ ] 265 browser checks (Verify 2-4): not run — they need a real diary session started and ended in the owner's account; waits on the owner's go-ahead or a test account.
+- [x] 265 browser checks: Verify 2 and 4 passed in the exhaustive diary session (2026-12-07).
+- [ ] 265 Verify 3 (end offline, leftover upload): not run — needs another session, and Home sessions count towards the owner's home venue.
 
 - [x] 266: three definer functions closed to anon/authenticated (migration 0013), AGENTS.md rule added, anon probes 401, 22:00 UTC cron run succeeded after the migration; response log written.
-- [ ] Exhaustive diary session in the browser on the owner's account (requested 2026-12-07 21:51 UTC, after 266): start, every event type, edit/delete, trail (265 Verify 2-4), end, summary; report as lovable_2.
+- [x] Exhaustive diary session run on the owner's account (session 5adf99f6…): report lovable_2 with 13 findings; no code changed.
+- [ ] Test session 5adf99f6… and its Grafham figures: still in the owner's diary — waits on the owner's answer on deleting it (then recompute).
+- [ ] Diary findings F1–F13 in lovable_2: reported, not fixed — waits on the owner's go-ahead.

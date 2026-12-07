@@ -47,3 +47,11 @@ These tests do not show that `session_trails` ends up with both halves, that the
 
 - A trail uploaded on unmount and then again at the end is sent twice in full, by design; the function replaces it each time.
 - A leftover trail for a session that no longer exists, or that the function refuses, is retried on every mount until its last point is 30 days old.
+
+## Update 2026-12-07 22:10 UTC — browser checks from the exhaustive diary session
+
+Run on the owner's account at his request; full record in `lovable_2_2026-12-07_EXHAUSTIVE_DIARY_SESSION.md`.
+
+- **Verify 2: passed.** 16 points recorded across about a dozen reopenings all reached `session_trails` in the final upload; the stored copy was removed afterwards.
+- **Verify 4: passed**, the reload being a new browser page given the stored trail rather than an in-place refresh.
+- **Verify 3 (offline end, leftover upload): still not run.**
