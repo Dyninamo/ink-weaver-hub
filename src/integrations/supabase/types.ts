@@ -46,6 +46,64 @@ export type Database = {
         }
         Relationships: []
       }
+      _bak_269_home_summaries: {
+        Row: {
+          blank_confidence: string | null
+          blanked: boolean | null
+          created_at: string | null
+          fish_per_hour: number | null
+          id: string | null
+          is_private: boolean | null
+          satisfaction_score: number | null
+          session_date: string | null
+          session_hours: number | null
+          session_id: string | null
+          setup_change_log: Json | null
+          setup_changes_count: number | null
+          total_fish: number | null
+          user_id: string | null
+          venue_id: string | null
+          weather_periods: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          blank_confidence?: string | null
+          blanked?: boolean | null
+          created_at?: string | null
+          fish_per_hour?: number | null
+          id?: string | null
+          is_private?: boolean | null
+          satisfaction_score?: number | null
+          session_date?: string | null
+          session_hours?: number | null
+          session_id?: string | null
+          setup_change_log?: Json | null
+          setup_changes_count?: number | null
+          total_fish?: number | null
+          user_id?: string | null
+          venue_id?: string | null
+          weather_periods?: Json | null
+        }
+        Update: {
+          blank_confidence?: string | null
+          blanked?: boolean | null
+          created_at?: string | null
+          fish_per_hour?: number | null
+          id?: string | null
+          is_private?: boolean | null
+          satisfaction_score?: number | null
+          session_date?: string | null
+          session_hours?: number | null
+          session_id?: string | null
+          setup_change_log?: Json | null
+          setup_changes_count?: number | null
+          total_fish?: number | null
+          user_id?: string | null
+          venue_id?: string | null
+          weather_periods?: Json | null
+        }
+        Relationships: []
+      }
       advice_tactical_plans: {
         Row: {
           flies: string

@@ -193,13 +193,16 @@ export default function DiaryEntry() {
     // actual DELETE by 8s. Tapping Undo cancels the timer and returns the
     // user to the timeline (the row is still in the DB, never went away).
     const sessionId = id;
+    // 268: captured now, because the page has moved on by the time the delete runs.
+    const sessionLabel = `${session?.venue_name ?? "diary"} session of ${session?.session_date ? formatDate(session.session_date) : "unknown date"}`;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       if (cancelled) return;
       try {
         await deleteSession(sessionId);
       } catch (err: any) {
-        toast.error(err?.message || "Failed to delete");
+        // 268: a failed delete stays on screen until dismissed.
+        toast.error(`Couldn't delete the ${sessionLabel}: ${err?.message || "unknown error"}`, { duration: Infinity });
       }
     }, 8000);
     setDeleting(false);

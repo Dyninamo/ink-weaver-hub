@@ -24,3 +24,5 @@
 - [ ] 267 Verify 4: waits on the owner publishing, then master's tour.
 - [ ] Diary findings F2, F3, F5, F6, F9–F13 in lovable_2: reported, not fixed — waits on the owner's go-ahead.
 - [x] 2026-12-07: both deleted test sessions (5adf99f6… Home, c3190ada… Grafham) recreated from the test notes at the owner's request, approximate; figures rebuilt (Grafham 34 sessions, 25 fish; diary 50 · 40). Open for Claude: Grafham check session's summary counts 0 fish for a session with 1 catch.
+- [x] 268 applied 2026-12-07 (session delete rules; failed-delete message). Open: delete check not run (owner kept the test session) — master's tour; publish for the message.
+- [x] 269 applied 2026-12-07 (Home sessions count nowhere; 13 summaries backed up and removed; owner's Grafham 34→21 sessions, 25→17 fish). Open: master's tour.

@@ -524,6 +524,12 @@ async function computeVenueStatsInline(supabase: any, venueId: string) {
 
 // ===== MAIN HANDLER =====
 
+// 269: a practice session counts toward no venue.
+function isPracticeVenue(name: string | null | undefined): boolean {
+  const vn = (name ?? '').trim().toLowerCase()
+  return vn === 'home' || vn.startsWith('home (') || vn.startsWith('__home__')
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -591,6 +597,14 @@ Deno.serve(async (req) => {
       )
     }
 
+    // 269: Home is practice (owner, 2026-12-07; as master's pull_diary SKIP_VENUES). It counts toward
+    // no venue, so no venue-relative summary is written for it.
+    const isPractice = isPracticeVenue(session.venue_name)
+    if (isPractice) {
+      console.log(`[compute-session-summary] Practice session ${session_id} (venue_name="${session.venue_name}"); no venue stats`)
+      return new Response(null, { status: 204, headers: corsHeaders })
+    }
+
     // 3. Look up venue_id from session_venue_map, then fallback to venues_new
     const { data: venueMap } = await supabase
       .from('session_venue_map')
@@ -611,16 +625,7 @@ Deno.serve(async (req) => {
       venueId = venueRow?.venue_id || null
     }
 
-    // Tier 3: fall back to the user's configured home venue (handles venue_name="Home").
-    if (!venueId) {
-      const { data: profileRow } = await supabase
-        .from('user_profiles')
-        .select('home_venue_id')
-        .eq('id', session.user_id)
-        .maybeSingle()
-      venueId = profileRow?.home_venue_id || null
-    }
-
+    // 269: no "home water" fallback; a name that matches no venue counts toward no venue.
     if (!venueId) {
       // Genuinely venue-less session — skip venue-relative stats and resolve cleanly.
       console.log(`[compute-session-summary] No venue match for session ${session_id} (venue_name="${session.venue_name}"); skipping venue-relative stats`)
