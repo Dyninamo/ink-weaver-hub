@@ -12,6 +12,9 @@ const MATCH_V2 = true
 // 262: the single advice service: venue sections, tactical plan, river readings, Claude prose.
 // false = the 261 behaviour, exactly (same queries, response, prose model and cache keys).
 const ADVICE_V3 = true
+// 263: the advice text gets the rule bands, labelled air and water temperatures and no pressure;
+// engine bands for daylight, wind direction and temperature+rain. false = the 262 behaviour, exactly.
+const PROSE_FACTS_V4 = true
 const PROSE_SYSTEM = 'You are a concise UK fly fishing advisor. Write 2-3 short paragraphs of practical advice based on the data provided. Be specific about flies, methods, and timing. No disclaimers.'
 
 /* ── helpers ── */
@@ -88,6 +91,26 @@ function riverState(precip: number[], month: number) {
   return null
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+// 263: as analysis/pattern_discovery.py compute_daylight_hours + DAYLIGHT_BANDS. Keep them equal.
+function daylightHours(date: string, lat: number): number {
+  const d = new Date(date + 'T12:00:00Z')
+  const doy = Math.floor((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 0)) / 86400000)
+  const decl = (23.45 * Math.sin((360 / 365 * (doy - 81)) * Math.PI / 180)) * Math.PI / 180
+  const cosHa = -Math.tan(lat * Math.PI / 180) * Math.tan(decl)
+  if (cosHa < -1) return 24
+  if (cosHa > 1) return 0
+  return Math.round(2 * Math.acos(cosHa) * 24 / (2 * Math.PI) * 100) / 100
+}
+function daylightBand(h: number) {        // low <= h < high
+  if (h < 9) return 'Short'
+  if (h < 12) return 'Medium'
+  if (h < 15) return 'Long'
+  return 'Very long'
+}
+// 263: as pattern_discovery._wind_dir_sector (8 sectors).
+function windDirSector(deg: number) {
+  return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.floor((deg + 22.5) / 45) % 8]
+}
 
 function tomorrow(): string {
   const d = new Date()
@@ -200,7 +223,7 @@ Deno.serve(async (req) => {
     }
 
     /* ── cache check ── */
-    const cacheKey = `venue-advice-${venueId || venueName}-${date}-${premium}-${includeProse ? 'prose' : 'data'}${MATCH_V2 ? '-m2' : ''}${ADVICE_V3 ? '-v3' : ''}`
+    const cacheKey = `venue-advice-${venueId || venueName}-${date}-${premium}-${includeProse ? 'prose' : 'data'}${MATCH_V2 ? '-m2' : ''}${ADVICE_V3 ? '-v3' : ''}${PROSE_FACTS_V4 ? '-p4' : ''}`
     const { data: cached } = await sb
       .from('query_cache')
       .select('response_data')
@@ -307,6 +330,12 @@ Deno.serve(async (req) => {
       season: ['Winter', 'Winter', 'Spring', 'Spring', 'Spring', 'Summer', 'Summer', 'Summer',
                'Autumn', 'Autumn', 'Autumn', 'Winter'][month - 1],
       day_type: [0, 6].includes(new Date(date + 'T12:00:00Z').getUTCDay()) ? 'Weekend' : 'Weekday',
+      ...(PROSE_FACTS_V4 ? {
+      // 263
+      daylight_band: venue.latitude != null ? daylightBand(daylightHours(date, venue.latitude)) : null,
+      wind_dir_sector: weather?.wind_direction_deg != null ? windDirSector(weather.wind_direction_deg) : null,
+      temp_rain: `${cap(ruleBands.temperature!)}+${cap(ruleBands.rainfall!.replace(' rain', ''))}`,
+      } : {}),
     } : {}
     const engineMatch = (variable: string, value: string | null) =>
       value != null && engineBands[variable] != null &&
@@ -390,7 +419,7 @@ Deno.serve(async (req) => {
       // 261: by variable and value; interaction rows only for temp_wind
       relevantEffects = weatherEffects.filter((e) =>
         engineMatch(e.variable, e.condition_value) &&
-        (e.is_interaction !== true || e.variable === 'temp_wind')
+        (e.is_interaction !== true || e.variable === 'temp_wind' || (PROSE_FACTS_V4 && e.variable === 'temp_rain'))
       ).sort(ownFirst)
     } else if (weather) {
       relevantEffects = weatherEffects.filter((e) => {
@@ -503,6 +532,7 @@ Deno.serve(async (req) => {
       rule_bands: ruleBands,
       water_temp_c: waterTempC,
       cloud_cover_pct: weather.cloud_cover_pct,
+      ...(PROSE_FACTS_V4 ? { engine_bands: engineBands } : {}), // 263
       } : weather,
       confidence_tier: confidenceTier,
       confidence_score: confidence?.confidence_score ?? null,
@@ -628,7 +658,21 @@ function buildProsePrompt(data: Record<string, unknown>): string {
     const windText = w.wind_mean_ms == null
       ? 'wind unknown'
       : `wind ${mph(w.wind_mean_ms)} mph${w.wind_max_ms == null ? '' : `, up to ${mph(w.wind_max_ms)} mph`} (${bands.wind})`
+    if (PROSE_FACTS_V4) {
+    // 263: rule bands (the ones the advice matched on), air labelled as air, the water estimate
+    // on its own line, no pressure (the sourced rules hold none: no evidence it affects trout).
+    const rb = (w.rule_bands ?? {}) as Record<string, string | null>
+    const dir = w.wind_direction_deg == null ? '' : ` from the ${windDirSector(w.wind_direction_deg as number)}`
+    prompt += `Air temperature (not water): mean ${w.temp_avg_c}°C, ${rb.temperature ?? 'band unknown'}\n`
+    prompt += `Wind: ${w.wind_mean_ms == null ? 'unknown' : `${mph(w.wind_mean_ms)} mph mean`}` +
+      `${w.wind_max_ms == null ? '' : `, up to ${mph(w.wind_max_ms)} mph`}${dir}${rb.wind ? ` (${rb.wind})` : ''}\n`
+    prompt += `Rain: ${w.precip_mm ?? 0} mm (${rb.rainfall ?? 'unknown'})\n`
+    if (w.cloud_cover_pct != null) prompt += `Cloud cover: ${Math.round(w.cloud_cover_pct as number)}%${rb.light ? ` (${rb.light})` : ''}\n`
+    if (w.water_temp_c != null) prompt += `Estimated water temperature: ${w.water_temp_c}°C${rb.water_temp ? ` (${rb.water_temp})` : ''} (estimated from the past days' air, not measured)\n`
+    if (rb.river_state) prompt += `River state: ${rb.river_state}\n`
+    } else {
     prompt += `Weather: ${w.temp_avg_c}°C (${bands.temp}), ${windText}, pressure ${w.pressure_hpa}hPa (${bands.pressure}), ${bands.precip}\n`
+    }
     prompt += `Sunrise: ${w.sunrise}, Sunset: ${w.sunset}\n`
   }
   prompt += `Confidence tier: ${data.confidence_tier}\n`
@@ -640,9 +684,10 @@ function buildProsePrompt(data: Record<string, unknown>): string {
     prompt += `Weather effects on catch: ${effects.map((e) => `${e.variable}=${e.condition} → ${e.effect_size > 0 ? '+' : ''}${(e.effect_size * 100).toFixed(0)}%`).join(', ')}\n`
   }
 
-  const advice = data.condition_advice as Array<{ condition_type: string; fly_adjustments: string; method_adjustments: string }>
+  const advice = data.condition_advice as Array<{ condition_type: string; condition_value?: string | null; fly_adjustments: string; method_adjustments: string }>
   if (advice?.length) {
-    prompt += `Condition advice: ${advice.map((a) => `${a.condition_type}: flies→${a.fly_adjustments}, methods→${a.method_adjustments}`).join('; ')}\n`
+    // 263: each rule is prefixed with its value as well as its type
+    prompt += `Condition advice: ${advice.map((a) => `${a.condition_type}${PROSE_FACTS_V4 && a.condition_value ? ` ${a.condition_value}` : ''}: flies→${a.fly_adjustments}, methods→${a.method_adjustments}`).join('; ')}\n`
   }
 
   if (ADVICE_V3) {
@@ -655,6 +700,9 @@ function buildProsePrompt(data: Record<string, unknown>): string {
     const venueFlies = ((data.venue_flies ?? []) as Array<{ n: string }>).slice(0, 6).map((f) => f.n).join(', ')
     if (venueFlies) prompt += `Venue's own flies this month: ${venueFlies}\n`
     prompt += `Use only the flies named in the data above; do not name any other fly.\n`
+    if (PROSE_FACTS_V4) {
+      prompt += `Air and water temperatures are different: quote a water temperature only from "Estimated water temperature", and say it is an estimate. Do not mention air pressure. Write plain paragraphs: no headings, no bullet points, no markdown.\n`
+    }
   }
 
   return prompt

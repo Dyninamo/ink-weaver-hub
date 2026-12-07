@@ -9,3 +9,4 @@
 - [x] 261: venue advice matches by condition type with the master's bands behind MATCH_V2; deployed; band tests pass; signed-in Grafham, Itchen and Abbey Dore calls checked. Card comparison is master-side.
 - [x] 262: get-venue-advice is the one advice service behind ADVICE_V3 (migration, shared templates, river readings, Claude prose under quota); deployed; signed-in Grafham and Itchen calls checked; response log written.
 - [ ] 262 venue sections and tactical plan with data: blocked — waits on master pushing venue_slices.advice and publishing advice_tactical_plans.
+- [x] 263: advice text gets rule bands, labelled air/water temperatures and no pressure; daylight, wind-direction and temp+rain engine bands behind PROSE_FACTS_V4; deployed; signed-in Abbey Dore, Craven and Grafham calls and one prose call checked. Master's engine comparison and a matching daylight effect are not checked.
