@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
+import { loadTestFixtures, isTestSession } from "../_shared/test_fixtures.ts";
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -418,7 +419,8 @@ Deno.serve(async (req) => {
       leaderboardInserts.push({ ...baseEntry, scope: 'platform_species' })
     }
 
-    if (leaderboardInserts.length > 0) {
+    // 271: a test session (fixture user or fixture venue) enters no leaderboard.
+    if (leaderboardInserts.length > 0 && !isTestSession(await loadTestFixtures(supabase), user_id, venue_id)) {
       await supabase.from('leaderboard_entries').insert(leaderboardInserts)
     }
 

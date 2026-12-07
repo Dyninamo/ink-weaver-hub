@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireAdmin } from "../_shared/admin_auth.ts";
+import { loadTestFixtures, isTestSession } from "../_shared/test_fixtures.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -31,6 +32,15 @@ Deno.serve(async (req) => {
       return new Response(
         JSON.stringify({ success: false, error: 'user_id and venue_id are required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // 271: a fixture user or a fixture venue gets no angler stats row.
+    const fixtures = await loadTestFixtures(supabase)
+    if (isTestSession(fixtures, user_id, venue_id)) {
+      return new Response(
+        JSON.stringify({ success: true, test_fixture: true, total_sessions: 0, catch_rate: 0, general_ability: null, message: 'Test fixture: nothing written' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 

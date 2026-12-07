@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { logEvent } from "@/services/eventLogger";
+import { loadTestFixtures, isTestSession } from "@/lib/testFixtures";
 
 // ============================================================
 // TYPES
@@ -291,7 +292,13 @@ export async function endSession(id: string, wrapUp: {
         .limit(1)
         .maybeSingle();
 
-      if (venue) {
+      // 271: a test session (fixture user or fixture venue) adds no favourite.
+      const testSession = venue
+        ? await loadTestFixtures().then((f) => isTestSession(f, currentUser.id, venue.venue_id)).catch(() => false)
+        : false;
+      if (venue && testSession) {
+        await supabase.from('user_venue_history').insert({ user_id: currentUser.id, venue_id: venue.venue_id, action: 'diary' });
+      } else if (venue) {
         // Upsert favourite — ignore if already exists
         await supabase
           .from('user_venue_favourites')

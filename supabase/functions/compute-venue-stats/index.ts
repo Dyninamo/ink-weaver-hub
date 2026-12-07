@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireAdmin } from "../_shared/admin_auth.ts";
+import { loadTestFixtures, isTestSession } from "../_shared/test_fixtures.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -35,10 +36,20 @@ Deno.serve(async (req) => {
     }
 
     // Count sessions and unique anglers from session_summaries
-    const { data: summaries, error: fetchErr } = await supabase
+    // 271: a fixture venue has no figures, and fixture users' sessions count at no venue.
+    const fixtures = await loadTestFixtures(supabase)
+    if (fixtures.venues.has(venue_id)) {
+      return new Response(
+        JSON.stringify({ success: true, test_fixture: true, message: 'Test fixture: nothing written' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const { data: allSummaries, error: fetchErr } = await supabase
       .from('session_summaries')
       .select('user_id, session_date')
       .eq('venue_id', venue_id)
+    const summaries = (allSummaries || []).filter((s: any) => !fixtures.users.has(s.user_id))
 
     if (fetchErr) {
       return new Response(
@@ -58,15 +69,16 @@ Deno.serve(async (req) => {
       .select('catch_rate, fish_per_hour, user_id')
       .eq('venue_id', venue_id)
       .gte('total_sessions', 3)
+    const realAnglerStats = (anglerStats || []).filter((a: any) => !fixtures.users.has(a.user_id))
 
-    const qualifiedRates = (anglerStats || [])
+    const qualifiedRates = realAnglerStats
       .map((a: any) => a.catch_rate)
       .filter((r: any) => r !== null && r !== undefined)
     const meanCatchRate = qualifiedRates.length > 0
       ? Math.round(qualifiedRates.reduce((a: number, b: number) => a + b, 0) / qualifiedRates.length * 100) / 100
       : null
 
-    const qualifiedFPH = (anglerStats || [])
+    const qualifiedFPH = realAnglerStats
       .map((a: any) => a.fish_per_hour)
       .filter((r: any) => r !== null && r !== undefined)
     const meanFishPerHour = qualifiedFPH.length > 0

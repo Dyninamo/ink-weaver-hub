@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
+import { loadTestFixtures, isTestSession } from "../_shared/test_fixtures.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -31,6 +32,13 @@ Deno.serve(async (req) => {
 
     if (user_id !== user.id) {
       return forbiddenResponse("Forbidden — user_id mismatch", corsHeaders);
+    }
+
+    // 271: a test session (fixture user or fixture venue) joins no venue.
+    if (isTestSession(await loadTestFixtures(supabase), user_id, venue_id)) {
+      return new Response(JSON.stringify({ action: "test_session_skipped", welcome_back: false }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // 1. Get or backfill user_profiles row

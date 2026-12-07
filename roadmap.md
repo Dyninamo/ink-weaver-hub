@@ -28,3 +28,5 @@
 - [x] 269 applied 2026-12-07 (Home sessions count nowhere; 13 summaries backed up and removed; owner's Grafham 34→21 sessions, 25→17 fish). Open: master's tour.
 - [x] 270 applied 2026-12-07: all test data deleted (owner confirmed); summaries count every catch on the caught fly; 24 summaries recomputed (3 changed fish, 11 changed fly). Open: master's tour.
 - [x] 13 stale summaries for sessions named "Unknown" at AW-GRAFHAM: owner chose to leave them counting (2026-12-07); one keeps 0 fish for 1 catch.
+- [x] 271 applied 2026-12-07: test_fixtures table and hidden venue TEST-TOUR; seven functions and the venue lists leave test sessions out; four leftover history rows deleted. Owner's search check passed in the preview.
+- [ ] 271 open: publish (Update) for the hidden venue; master's tour for Verify 2 (fishtest_ci), 3 and 4; coordinates are 4.8 km from Elinor Trout Fishery, not >10 km; one test-account affiliation at AW-GRAFHAM left in place.

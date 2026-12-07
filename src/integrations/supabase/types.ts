@@ -5072,6 +5072,25 @@ export type Database = {
         }
         Relationships: []
       }
+      test_fixtures: {
+        Row: {
+          id: string
+          kind: string
+          note: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          kind: string
+          note?: string | null
+        }
+        Update: {
+          id?: string
+          kind?: string
+          note?: string | null
+        }
+        Relationships: []
+      }
       tippets: {
         Row: {
           active: boolean

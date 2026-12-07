@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireAdmin } from "../_shared/admin_auth.ts";
+import { loadTestFixtures, isTestSession, type TestFixtures } from "../_shared/test_fixtures.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -405,11 +406,14 @@ async function computeAnglerStatsInline(supabase: any, userId: string, venueId: 
 
 // ===== INLINE VENUE STATS =====
 
-async function computeVenueStatsInline(supabase: any, venueId: string) {
-  const { data: summaries } = await supabase
+async function computeVenueStatsInline(supabase: any, venueId: string, fixtures: TestFixtures) {
+  // 271: a fixture venue has no figures, and fixture users' sessions count at no venue.
+  if (fixtures.venues.has(venueId)) return
+  const { data: allSummaries } = await supabase
     .from('session_summaries')
     .select('user_id, session_date')
     .eq('venue_id', venueId)
+  const summaries = (allSummaries || []).filter((s: any) => !fixtures.users.has(s.user_id))
 
   const totalSessions = summaries?.length || 0
   const uniqueAnglers = new Set(summaries?.map((s: any) => s.user_id)).size
@@ -422,12 +426,13 @@ async function computeVenueStatsInline(supabase: any, venueId: string) {
     .eq('venue_id', venueId)
     .gte('total_sessions', 3)
 
-  const qualifiedRates = (anglerStats || []).map((a: any) => a.catch_rate).filter((r: any) => r !== null && r !== undefined)
+  const realAnglerStats = (anglerStats || []).filter((a: any) => !fixtures.users.has(a.user_id))
+  const qualifiedRates = realAnglerStats.map((a: any) => a.catch_rate).filter((r: any) => r !== null && r !== undefined)
   const meanCatchRate = qualifiedRates.length > 0
     ? Math.round(qualifiedRates.reduce((a: number, b: number) => a + b, 0) / qualifiedRates.length * 100) / 100
     : null
 
-  const qualifiedFPH = (anglerStats || []).map((a: any) => a.fish_per_hour).filter((r: any) => r !== null && r !== undefined)
+  const qualifiedFPH = realAnglerStats.map((a: any) => a.fish_per_hour).filter((r: any) => r !== null && r !== undefined)
   const meanFishPerHour = qualifiedFPH.length > 0
     ? Math.round(qualifiedFPH.reduce((a: number, b: number) => a + b, 0) / qualifiedFPH.length * 100) / 100
     : null
@@ -500,15 +505,7 @@ async function computeOneSession(
     venueId = venueRow?.venue_id ?? null
   }
 
-  // 3) home_venue_id fallback (handles venue_name = "Home")
-  if (!venueId && session.user_id) {
-    const { data: profileRow } = await supabase
-      .from('user_profiles')
-      .select('home_venue_id')
-      .eq('id', session.user_id)
-      .maybeSingle()
-    venueId = profileRow?.home_venue_id ?? null
-  }
+  // 269: no "home water" fallback; a session whose name matches no venue counts toward no venue.
 
   if (!venueId) {
     console.log(`[batch-recompute] No venue match for session ${sessionId}, skipping`)
@@ -660,7 +657,7 @@ Deno.serve(async (req) => {
     }
 
     // Per prompt 191: venue resolution moved into computeOneSession
-    // (mirrors compute-session-summary: session_venue_map → venues_new ilike → home_venue_id).
+    // (mirrors compute-session-summary: session_venue_map → venues_new ilike; no home fallback, 269).
     // No upfront venues fetch needed; sessions with unresolvable venues are soft-skipped.
 
     // Process batch
@@ -670,6 +667,8 @@ Deno.serve(async (req) => {
     let skippedNoVenue = 0
     const affectedPairs = new Set<string>()
     const affectedVenues = new Set<string>()
+    // 271: a test session keeps its own summary row but touches no shared figure.
+    const fixtures = await loadTestFixtures(supabase)
 
     for (const sess of batch) {
       try {
@@ -678,6 +677,7 @@ Deno.serve(async (req) => {
           skippedNoVenue++
           continue
         }
+        if (isTestSession(fixtures, result.userId, result.venueId)) continue
         totalFishAll += result.totalFish
         affectedPairs.add(`${result.userId}|${result.venueId}`)
         affectedVenues.add(result.venueId)
@@ -705,7 +705,7 @@ Deno.serve(async (req) => {
     let venueStatsFailed = 0
     for (const venueId of affectedVenues) {
       try {
-        await computeVenueStatsInline(supabase, venueId)
+        await computeVenueStatsInline(supabase, venueId, fixtures)
         venueStatsUpdated++
       } catch (err) {
     const envResp = envErrorResponse(err, corsHeaders);

@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireAdmin } from "../_shared/admin_auth.ts";
+import { loadTestFixtures, isTestSession } from "../_shared/test_fixtures.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -30,7 +31,7 @@ Deno.serve(async (req) => {
     // 1. Find sessions on targetDate
     let query = supabase
       .from("fishing_sessions")
-      .select("id, venue_name, weather_temp, weather_wind_speed, weather_conditions")
+      .select("id, user_id, venue_id, venue_name, weather_temp, weather_wind_speed, weather_conditions")
       .eq("session_date", targetDate);
 
     if (singleVenue) {
@@ -45,7 +46,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    const { data: sessions, error: sessError } = await query;
+    const { data: allSessions, error: sessError } = await query;
+    // 271: test sessions (fixture user or fixture venue) make no venue card.
+    const fixtures = await loadTestFixtures(supabase);
+    const sessions = (allSessions || []).filter((s) => !isTestSession(fixtures, s.user_id, s.venue_id));
     if (sessError) {
       return new Response(JSON.stringify({ error: sessError.message }), {
         status: 500,

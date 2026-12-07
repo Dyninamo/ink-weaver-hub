@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { hiddenTestVenueIds, withoutHidden, loadTestFixtures, isTestSession } from "@/lib/testFixtures";
 import { useActiveSession } from "@/contexts/ActiveSessionContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -94,20 +95,22 @@ export default function DiaryNew() {
     async function loadVenues() {
       const { data } = await supabase
         .from("venues_new")
-        .select("name, water_types(water_type)")
+        .select("venue_id, name, water_types(water_type)")
         .eq("is_active", true)
         .eq("is_searchable", true)
         .order("name")
         .limit(2000);
       if (!data) return;
-      const realVenues: VenueOption[] = data.map((v: any) => ({
+      // 271: the test venue shows only to test accounts.
+      const hidden = await hiddenTestVenueIds(user?.id);
+      const realVenues: VenueOption[] = withoutHidden(data as any[], hidden).map((v: any) => ({
         name: v.name,
         waterType: classifyWaterType(v.water_types?.water_type),
       }));
       setVenues([HOME_OPTION, ...realVenues]);
     }
     loadVenues();
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     const v = searchParams.get("venue");
@@ -333,7 +336,11 @@ export default function DiaryNew() {
       }
 
       // Side-effect calls — reuse matchedVenue resolved before insert (prompt 174).
-      if (matchedVenue?.venue_id) {
+      // 271: a test session (fixture user or fixture venue) triggers none of them.
+      const testSession = await loadTestFixtures()
+        .then((f) => isTestSession(f, user.id, matchedVenue?.venue_id))
+        .catch(() => false);
+      if (matchedVenue?.venue_id && !testSession) {
         supabase.functions.invoke("on-session-logged", {
           body: { user_id: user.id, venue_id: matchedVenue.venue_id, session_date: sessionDate },
         }).catch(() => {});

@@ -3,6 +3,7 @@ import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
 import { requireAdmin } from "../_shared/admin_auth.ts";
 import { summariseSession, fallbackWeatherFromEvents } from "./allocation.ts";
+import { loadTestFixtures, isTestSession, type TestFixtures } from "../_shared/test_fixtures.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -93,11 +94,14 @@ async function computeAnglerStatsInline(supabase: any, userId: string, venueId: 
 
 // ===== INLINE VENUE STATS COMPUTATION =====
 
-async function computeVenueStatsInline(supabase: any, venueId: string) {
-  const { data: summaries } = await supabase
+async function computeVenueStatsInline(supabase: any, venueId: string, fixtures: TestFixtures) {
+  // 271: a fixture venue has no figures, and fixture users' sessions count at no venue.
+  if (fixtures.venues.has(venueId)) return
+  const { data: allSummaries } = await supabase
     .from('session_summaries')
     .select('user_id, session_date')
     .eq('venue_id', venueId)
+  const summaries = (allSummaries || []).filter((s: any) => !fixtures.users.has(s.user_id))
 
   const totalSessions = summaries?.length || 0
   const uniqueAnglers = new Set(summaries?.map((s: any) => s.user_id)).size
@@ -111,12 +115,13 @@ async function computeVenueStatsInline(supabase: any, venueId: string) {
     .eq('venue_id', venueId)
     .gte('total_sessions', 3)
 
-  const qualifiedRates = (anglerStats || []).map((a: any) => a.catch_rate).filter((r: any) => r !== null && r !== undefined)
+  const realAnglerStats = (anglerStats || []).filter((a: any) => !fixtures.users.has(a.user_id))
+  const qualifiedRates = realAnglerStats.map((a: any) => a.catch_rate).filter((r: any) => r !== null && r !== undefined)
   const meanCatchRate = qualifiedRates.length > 0
     ? Math.round(qualifiedRates.reduce((a: number, b: number) => a + b, 0) / qualifiedRates.length * 100) / 100
     : null
 
-  const qualifiedFPH = (anglerStats || []).map((a: any) => a.fish_per_hour).filter((r: any) => r !== null && r !== undefined)
+  const qualifiedFPH = realAnglerStats.map((a: any) => a.fish_per_hour).filter((r: any) => r !== null && r !== undefined)
   const meanFishPerHour = qualifiedFPH.length > 0
     ? Math.round(qualifiedFPH.reduce((a: number, b: number) => a + b, 0) / qualifiedFPH.length * 100) / 100
     : null
@@ -334,10 +339,19 @@ Deno.serve(async (req) => {
     }
 
     // 9. CASCADE: recompute angler stats for this user + venue
+    // 271: a test session keeps its own summary row but touches no shared figure.
+    const fixtures = await loadTestFixtures(supabase)
+    if (isTestSession(fixtures, session.user_id, venue.id)) {
+      console.log(`[compute-session-summary] Test session ${session_id}; angler and venue stats skipped`)
+      return new Response(
+        JSON.stringify({ success: true, summary_id: upserted?.id, weather_periods: weatherPeriods.length, total_fish: totalFish, test_session: true }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
     await computeAnglerStatsInline(supabase, session.user_id, venue.id)
 
     // 10. CASCADE: recompute venue stats
-    await computeVenueStatsInline(supabase, venue.id)
+    await computeVenueStatsInline(supabase, venue.id, fixtures)
 
     return new Response(
       JSON.stringify({
