@@ -11,12 +11,14 @@ function classifyTemp(t: number) {
   if (t <= 22) return 'warm'
   return 'hot'
 }
-function classifyWind(mph: number) {
-  if (mph <= 5) return 'calm'
-  if (mph <= 15) return 'moderate'
-  if (mph <= 25) return 'breezy'
+// Same bands as the master's Database/wind_units.py (daily mean, m/s). Keep them equal.
+function classifyWind(ms: number) {
+  if (ms < 2) return 'calm'
+  if (ms < 5) return 'light'
+  if (ms < 8) return 'moderate'
   return 'strong'
 }
+const MPH_PER_MS = 2.23694
 function classifyPressure(hPa: number) {
   if (hPa < 1005) return 'low'
   if (hPa <= 1020) return 'medium'
@@ -37,7 +39,7 @@ function tomorrow(): string {
 
 /* ── Open-Meteo weather fetch ── */
 async function fetchWeather(lat: number, lon: number, date: string) {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,surface_pressure_mean,sunrise,sunset&timezone=Europe/London&start_date=${date}&end_date=${date}`
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_speed_10m_mean,surface_pressure_mean,sunrise,sunset&timezone=Europe/London&start_date=${date}&end_date=${date}&wind_speed_unit=ms`
   const res = await fetch(url)
   if (!res.ok) return null
   const j = await res.json()
@@ -45,7 +47,8 @@ async function fetchWeather(lat: number, lon: number, date: string) {
   if (!d || !d.temperature_2m_max?.length) return null
 
   const avgTemp = (d.temperature_2m_max[0] + d.temperature_2m_min[0]) / 2
-  const windMph = d.wind_speed_10m_max[0] * 0.621371
+  const windMeanMs = d.wind_speed_10m_mean?.[0] ?? null
+  const windMaxMs = d.wind_speed_10m_max?.[0] ?? null
   const pressHpa = d.surface_pressure_mean[0]
   const precipMm = d.precipitation_sum[0]
 
@@ -54,14 +57,15 @@ async function fetchWeather(lat: number, lon: number, date: string) {
     temp_max_c: d.temperature_2m_max[0],
     temp_min_c: d.temperature_2m_min[0],
     temp_avg_c: Math.round(avgTemp * 10) / 10,
-    wind_max_mph: Math.round(windMph * 10) / 10,
+    wind_mean_ms: windMeanMs == null ? null : Math.round(windMeanMs * 10) / 10,
+    wind_max_ms: windMaxMs == null ? null : Math.round(windMaxMs * 10) / 10,
     pressure_hpa: Math.round(pressHpa),
     precip_mm: precipMm,
     sunrise: d.sunrise?.[0] ?? null,
     sunset: d.sunset?.[0] ?? null,
     bands: {
       temp: classifyTemp(avgTemp),
-      wind: classifyWind(windMph),
+      wind: windMeanMs == null ? null : classifyWind(windMeanMs),
       pressure: classifyPressure(pressHpa),
       precip: classifyPrecip(precipMm),
     },
@@ -341,7 +345,12 @@ function buildProsePrompt(data: Record<string, unknown>): string {
   let prompt = `Venue: ${v.name} (${v.river_name || 'stillwater'})\nDate: ${data.date}\n`
   if (w) {
     const bands = w.bands as Record<string, string>
-    prompt += `Weather: ${w.temp_avg_c}°C (${bands.temp}), wind ${w.wind_max_mph}mph (${bands.wind}), pressure ${w.pressure_hpa}hPa (${bands.pressure}), ${bands.precip}\n`
+    // People read wind in mph; only the banding is m/s (prompt 259).
+    const mph = (ms: unknown) => Math.round((ms as number) * MPH_PER_MS)
+    const windText = w.wind_mean_ms == null
+      ? 'wind unknown'
+      : `wind ${mph(w.wind_mean_ms)} mph${w.wind_max_ms == null ? '' : `, up to ${mph(w.wind_max_ms)} mph`} (${bands.wind})`
+    prompt += `Weather: ${w.temp_avg_c}°C (${bands.temp}), ${windText}, pressure ${w.pressure_hpa}hPa (${bands.pressure}), ${bands.precip}\n`
     prompt += `Sunrise: ${w.sunrise}, Sunset: ${w.sunset}\n`
   }
   prompt += `Confidence tier: ${data.confidence_tier}\n`
