@@ -1,6 +1,7 @@
 import { Fish, Circle, RefreshCw, Clock, ChevronRight, Sparkles } from "lucide-react";
 import { formatEventTime } from "@/lib/eventTime";
 import type { CurrentSetup, FishingSession, SessionEvent } from "@/services/diaryService";
+import LiveTrailMap from "@/components/diary/LiveTrailMap";
 
 interface ReadyViewProps {
   session: FishingSession;
@@ -283,6 +284,9 @@ export default function ReadyView({
           ))}
         </div>
       )}
+
+      {/* 282: the trail so far, read-only while the session runs. */}
+      <LiveTrailMap sessionId={session.id} events={events} />
 
       {/* End-session pill is rendered by ActiveSessionShell at shell level
           so it persists across phase transitions (prompt 143 §1). */}

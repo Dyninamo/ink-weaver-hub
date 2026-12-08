@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft } from "lucide-react";
 import { addEvent, type CurrentSetup } from "@/services/diaryService";
-import { fixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
+import { eventFixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
 import { toast } from "sonner";
 import { logEvent } from "@/services/eventLogger";
 import { isOfflineError } from "@/hooks/useOnlineStatus";
@@ -58,7 +58,7 @@ export default function BlankFlow({
         event_time: new Date().toISOString(),
         sort_order: eventCount + 1,
         rod_index: activeRodIndex,
-        ...fixFields(lastFix()),
+        ...eventFixFields(lastFix()),
         blank_confidence: confidence,
         blank_reason: reason,
         notes: notes.trim() || null,

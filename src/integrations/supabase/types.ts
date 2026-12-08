@@ -4755,6 +4755,7 @@ export type Database = {
           measurement_mode: string | null
           notes: string | null
           photo_url: string | null
+          position_source: string | null
           quantity: number | null
           retrieve: string | null
           rig: string | null
@@ -4818,6 +4819,7 @@ export type Database = {
           measurement_mode?: string | null
           notes?: string | null
           photo_url?: string | null
+          position_source?: string | null
           quantity?: number | null
           retrieve?: string | null
           rig?: string | null
@@ -4880,6 +4882,7 @@ export type Database = {
           measurement_mode?: string | null
           notes?: string | null
           photo_url?: string | null
+          position_source?: string | null
           quantity?: number | null
           retrieve?: string | null
           rig?: string | null

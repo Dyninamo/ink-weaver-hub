@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { addEvent, type CurrentSetup } from "@/services/diaryService";
-import { fixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
+import { eventFixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { logEvent } from "@/services/eventLogger";
@@ -69,7 +69,7 @@ export default function LostFlow({
         event_time: new Date().toISOString(),
         sort_order: eventCount + 1,
         rod_index: activeRodIndex,
-        ...fixFields(lastFix()),
+        ...eventFixFields(lastFix()),
         got_away_stage: stage!,
         fly_pattern: flyPattern,
         notes: notes.trim() || null,

@@ -129,6 +129,13 @@ export function fixFields(fix: LastFix | null): {
     : {};
 }
 
+/** 282: fixFields plus how the position was set: a live fix is 'gps'. Empty without a fix. */
+export function eventFixFields(fix: LastFix | null): {
+  latitude?: number; longitude?: number; gps_accuracy?: number; position_source?: 'gps';
+} {
+  return fix ? { ...fixFields(fix), position_source: 'gps' } : {};
+}
+
 export interface TrailRecorder {
   flush: (opts?: { final?: boolean }) => Promise<void>;
   /** 267: the newest point the watch has seen (kept on the trail or not), if still usable. */

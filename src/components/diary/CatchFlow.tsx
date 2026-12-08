@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { logEvent } from "@/services/eventLogger";
 import FlyPicker from "./FlyPicker";
 import { addEvent, getCurrentSetup, samePattern, type WeatherSnapshot } from "@/services/diaryService";
-import { fixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
+import { eventFixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
 import { SPECIES_BY_VENUE } from "@/lib/catchSpecies";
 import { retrievesForStyle, depthsForStyle } from "@/services/styleRules";
 import { positionsForFlyCount, positionLabel, type FlyPosition } from "@/components/diary/setup/vocabulary";
@@ -220,7 +220,7 @@ export default function CatchFlow({
     if (!rod || !canSave) return;
     setSaving(true);
     // 267 Task 3: one fix for the catch and any change events written with it.
-    const position_fields = fixFields(lastFix());
+    const position_fields = eventFixFields(lastFix());
     try {
       // 1. Build weight/length payload via shared parser (prompt 234).
       let weight_lb: number | null = null;

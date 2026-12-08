@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { addEvent, normaliseFliesOnCast, type CurrentSetup, type FliesOnCast, type FlyOnCast } from "@/services/diaryService";
-import { fixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
+import { eventFixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
 import { toast } from "sonner";
 import { logEvent } from "@/services/eventLogger";
 import { isOfflineError } from "@/hooks/useOnlineStatus";
@@ -211,7 +211,7 @@ export default function ChangeFlow({
         event_time: new Date().toISOString(),
         sort_order: eventCount + 1,
         rod_index: activeRodIndex,
-        ...fixFields(lastFix()),
+        ...eventFixFields(lastFix()),
         change_from: fromBlob,
         change_to: toBlob,
         change_reason: reason || `angler change · ${field}`,

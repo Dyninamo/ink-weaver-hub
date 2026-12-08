@@ -33,6 +33,7 @@ import {
   deleteSession,
   deleteEvent,
   calculateSessionStats,
+  triggerSessionSummary,
   formatFliesOnCast,
   type FishingSession,
   type SessionEvent,
@@ -41,11 +42,14 @@ import {
   type TrailPoint,
 } from "@/services/diaryService";
 import CatchEditForm from "@/components/diary/CatchEditForm";
+import SessionTrailMap from "@/components/diary/SessionTrailMap";
+import { logEvent } from "@/services/eventLogger";
 import { useEditSyncWarning } from "@/components/diary/EditSyncWarning";
 import { Plus, Pencil } from "lucide-react";
 import { displayNote } from "@/lib/displayNote";
 
-type ViewTab = "timeline" | "fish" | "stats";
+type ViewTab = "timeline" | "map" | "fish" | "stats";
+const VIEW_TABS: ViewTab[] = ["timeline", "map", "fish", "stats"];
 
 // Prompt 249 — a catch on an interior dropper has rig_position NULL and
 // dropper_position 'd1'..'d4'; show that as "dropper 1".."dropper 4".
@@ -103,16 +107,32 @@ export default function DiaryEntry() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorMode, setEditorMode] = useState<"add" | "edit">("add");
   const [editorInitial, setEditorInitial] = useState<SessionEvent | undefined>(undefined);
+  // 282: a failed trail read is shown as such, never as "no GPS track".
+  const [trailError, setTrailError] = useState(false);
+  // 282: a catch added from the trail map starts at the tapped time.
+  const [editorTimeMs, setEditorTimeMs] = useState<number | undefined>(undefined);
+
+  const loadTrail = useCallback(async (sessionId: string): Promise<void> => {
+    try {
+      const t = await getSessionTrail(sessionId);
+      setTrail(t);
+      setTrailError(false);
+    } catch (err: any) {
+      setTrail([]);
+      setTrailError(true);
+      logEvent("error", { context: "trail_read", message: err?.message ?? String(err) }, sessionId);
+    }
+  }, []);
 
   // Load session + events
   const loadData = useCallback(async () => {
     if (!id) return;
     setLoading(true);
     try {
-      const [s, e, t] = await Promise.all([
+      const [s, e] = await Promise.all([
         getSession(id),
         getSessionEvents(id),
-        getSessionTrail(id),
+        loadTrail(id),
       ]);
       setSession(s);
       // Keep events ordered by event_time (prompt 218 — back-dated catches must
@@ -120,8 +140,6 @@ export default function DiaryEntry() {
       setEvents(
         [...e].sort(compareEventTime)
       );
-      setTrail(t);
-
       // Resolve venue_id from venues_new
       if (s.venue_name) {
         const { data: venue } = await supabase
@@ -158,7 +176,7 @@ export default function DiaryEntry() {
     } finally {
       setLoading(false);
     }
-  }, [id, activeRodIndex]);
+  }, [id, activeRodIndex, loadTrail]);
 
   useEffect(() => {
     loadData();
@@ -231,7 +249,8 @@ export default function DiaryEntry() {
   }
 
   // ---- Catch add/edit/delete (prompt 218) ----
-  function openAddCatch() {
+  function openAddCatch(atMs?: number) {
+    setEditorTimeMs(atMs);
     setEditorMode("add");
     setEditorInitial(undefined);
     setEditorOpen(true);
@@ -240,6 +259,31 @@ export default function DiaryEntry() {
     setEditorMode("edit");
     setEditorInitial(ev);
     setEditorOpen(true);
+  }
+  // 282: an event moved on the map — the timeline re-sorts and the summary follows.
+  function handleEventMoved() {
+    if (id) void triggerSessionSummary(id);
+    void loadData();
+  }
+  function showInTimeline(eventId: string) {
+    setTab("timeline");
+    setExpandedEvent(eventId);
+    window.setTimeout(() => {
+      document.getElementById(`event-${eventId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
+  }
+  function summariseEvent(ev: SessionEvent): string {
+    if (ev.event_type === "catch") {
+      return [ev.species, ev.weight_display, ev.fly_pattern && `· ${ev.fly_pattern}${ev.fly_size ? ` #${ev.fly_size}` : ""}`]
+        .filter(Boolean).join(" ");
+    }
+    if (ev.event_type === "blank") return ["Blank", ev.blank_confidence && `[${ev.blank_confidence}]`].filter(Boolean).join(" ");
+    if (ev.event_type === "change") return formatChangeTo(ev.change_to);
+    if (ev.event_type === "got_away") {
+      return ["Lost", ev.got_away_stage && `· ${ev.got_away_stage.replace(/_/g, " ")}`, ev.fly_pattern && `· ${ev.fly_pattern}`]
+        .filter(Boolean).join(" ");
+    }
+    return ev.event_type;
   }
   function handleEditorSaved() {
     setEditorOpen(false);
@@ -534,7 +578,7 @@ export default function DiaryEntry() {
 
         {/* Tab bar */}
         <div className="flex gap-1">
-          {(["timeline", "fish", "stats"] as ViewTab[]).map((t) => (
+          {VIEW_TABS.map((t) => (
             <Button
               key={t}
               variant={tab === t ? "default" : "ghost"}
@@ -555,6 +599,14 @@ export default function DiaryEntry() {
           <div className="space-y-2">
             {!isActive && (
               <div className="flex items-center justify-between gap-2">
+                {trailError ? (
+                  <p className="text-[11px] text-muted-foreground flex items-center gap-2">
+                    Couldn't load the GPS track
+                    <Button size="sm" variant="outline" className="h-7" onClick={() => id && void loadTrail(id)}>
+                      Retry
+                    </Button>
+                  </p>
+                ) : (
                 <p className="text-[11px] text-muted-foreground">
                   GPS track: {trail.length} {trail.length === 1 ? "point" : "points"}
                   {trail.length > 0 && (
@@ -565,7 +617,8 @@ export default function DiaryEntry() {
                     </>
                   )}
                 </p>
-                <Button size="sm" variant="outline" onClick={() => void guardEdit(openAddCatch)}>
+                )}
+                <Button size="sm" variant="outline" onClick={() => void guardEdit(() => openAddCatch())}>
                   <Plus className="h-3.5 w-3.5 mr-1" /> Add catch
                 </Button>
               </div>
@@ -583,6 +636,7 @@ export default function DiaryEntry() {
               events.map((event) => (
                 <div
                   key={event.id}
+                  id={`event-${event.id}`}
                   className={cn(
                     "rounded-md p-3 text-sm cursor-pointer transition-colors",
                     isActive ? "bg-shell-active-surface hover:bg-shell-active-surface-hover" : "bg-muted/30 hover:bg-muted/50",
@@ -698,6 +752,21 @@ export default function DiaryEntry() {
               ))
             )}
           </div>
+        )}
+
+        {tab === "map" && id && (
+          <SessionTrailMap
+            sessionId={id}
+            trail={trail}
+            events={events}
+            trailError={trailError}
+            onRetryTrail={() => void loadTrail(id)}
+            onShowInTimeline={showInTimeline}
+            guardEdit={guardEdit}
+            onMoved={handleEventMoved}
+            onAddCatchAt={(ms) => openAddCatch(ms)}
+            summarise={summariseEvent}
+          />
         )}
 
         {tab === "fish" && (
@@ -947,6 +1016,7 @@ export default function DiaryEntry() {
               initial={editorInitial}
               session={session}
               trail={trail}
+              initialTimeMs={editorTimeMs}
               onSaved={handleEditorSaved}
               onCancel={() => setEditorOpen(false)}
             />

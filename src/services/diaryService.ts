@@ -74,6 +74,9 @@ export interface SessionEvent {
   notes: string | null;
   latitude: number | null;
   longitude: number | null;
+  gps_accuracy?: number | null;
+  /** 282: how the position was set; NULL = not recorded. */
+  position_source?: 'gps' | 'trail' | 'manual' | null;
 }
 
 export interface RodSetup {
@@ -582,18 +585,31 @@ export interface TrailPoint {
   accuracy: number | null;
 }
 
+// 282: PostgREST returns at most 1,000 rows per request, so read in pages; an error throws
+// (an empty list would read as "no GPS track").
+export const TRAIL_PAGE_SIZE = 1000;
+export const TRAIL_MAX_PAGES = 20;
+
 export async function getSessionTrail(sessionId: string): Promise<TrailPoint[]> {
-  const { data, error } = await supabase
-    .from('session_trails')
-    .select('timestamp, latitude, longitude, accuracy, sort_order')
-    .eq('session_id', sessionId)
-    .order('sort_order', { ascending: true })
-    .order('timestamp', { ascending: true });
-  if (error) {
-    console.error('getSessionTrail error', error);
-    return [];
+  const rows: any[] = [];
+  for (let page = 0; ; page++) {
+    if (page >= TRAIL_MAX_PAGES) {
+      logEvent('trail.read_capped', { session_id: sessionId, points: rows.length }, sessionId);
+      break;
+    }
+    const from = page * TRAIL_PAGE_SIZE;
+    const { data, error } = await supabase
+      .from('session_trails')
+      .select('timestamp, latitude, longitude, accuracy, sort_order')
+      .eq('session_id', sessionId)
+      .order('sort_order', { ascending: true })
+      .order('timestamp', { ascending: true })
+      .range(from, from + TRAIL_PAGE_SIZE - 1);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < TRAIL_PAGE_SIZE) break;
   }
-  return (data ?? [])
+  return rows
     .filter((r: any) => Number.isFinite(r.latitude) && Number.isFinite(r.longitude) && typeof r.timestamp === 'string')
     .map((r: any) => ({
       timestamp: r.timestamp,

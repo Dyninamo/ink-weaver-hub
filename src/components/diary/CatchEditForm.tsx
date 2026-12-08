@@ -29,6 +29,8 @@ interface Props {
   initial?: SessionEvent;
   session: FishingSession;
   trail: TrailPoint[];
+  /** 282: add mode, a time picked on the trail map (ms). */
+  initialTimeMs?: number;
   onSaved: () => void;
   onCancel: () => void;
 }
@@ -58,6 +60,7 @@ export default function CatchEditForm({
   initial,
   session,
   trail,
+  initialTimeMs,
   onSaved,
   onCancel,
 }: Props) {
@@ -66,6 +69,7 @@ export default function CatchEditForm({
   // Time (ms) — add mode defaults to session end; edit to event_time.
   const [eventMs, setEventMs] = useState<number>(() => {
     if (mode === "edit" && initial?.event_time) return Date.parse(initial.event_time);
+    if (mode === "add" && initialTimeMs != null && Number.isFinite(initialTimeMs)) return initialTimeMs;
     return win.end;
   });
 
@@ -167,6 +171,10 @@ export default function CatchEditForm({
         kept_released: keptReleased,
         measurement_mode: measureMode,
       };
+      // 282: a position taken from the trail says so; a kept position sends nothing.
+      if (usedTrail && fix.latitude != null && fix.longitude != null) {
+        payload.position_source = "trail";
+      }
       if (measureMode === "weight") {
         if (weightParsed.ok) {
           payload.weight_lb = weightParsed.lb;

@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { hiddenTestVenueIds, withoutHidden } from "@/lib/testFixtures";
 import { toast } from "sonner";
 import { logEvent } from "@/services/eventLogger";
-import { fixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
+import { eventFixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
 
 interface VenueOption {
   name: string;
@@ -106,7 +106,7 @@ export default function VenuePickerOverlay({
         event_type: "change",
         event_time: nowIso,
         rod_index: activeRodIndex,
-        ...fixFields(lastFix()),
+        ...eventFixFields(lastFix()),
         change_from: { venue: currentVenueName } as any,
         change_to: { venue: venue.name } as any,
         change_reason: "mid-session venue switch",
