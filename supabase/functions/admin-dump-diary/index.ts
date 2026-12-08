@@ -14,6 +14,8 @@ const ALLOWED_TABLES = new Set([
   "diary_tombstones", // 272: deletes, so master's pull can apply them
   "test_fixtures", // 273: master's pull skips fixture users and venues from this list
   "user_preferences", // 277: master reads share_diary_for_advice (only that; see below)
+  // 280: rod tree migration and pull
+  "user_presets", "user_rod_setups", "angler_lines", "angler_rigs", "session_rods",
 ]);
 
 const MAX_LIMIT = 5000;

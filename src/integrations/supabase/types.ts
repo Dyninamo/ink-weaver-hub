@@ -1168,6 +1168,54 @@ export type Database = {
         }
         Relationships: []
       }
+      angler_lines: {
+        Row: {
+          created_at: string
+          id: string
+          line_catalogue_id: number | null
+          line_profile: string | null
+          name: string
+          retired_at: string | null
+          rod_length_ft: number | null
+          rod_weight: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          line_catalogue_id?: number | null
+          line_profile?: string | null
+          name: string
+          retired_at?: string | null
+          rod_length_ft?: number | null
+          rod_weight?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          line_catalogue_id?: number | null
+          line_profile?: string | null
+          name?: string
+          retired_at?: string | null
+          rod_length_ft?: number | null
+          rod_weight?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "angler_lines_line_catalogue_id_fkey"
+            columns: ["line_catalogue_id"]
+            isOneToOne: false
+            referencedRelation: "lines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       angler_profiles: {
         Row: {
           angler_location: string | null
@@ -1222,6 +1270,79 @@ export type Database = {
           weight_calculated_at?: string | null
         }
         Relationships: []
+      }
+      angler_rigs: {
+        Row: {
+          created_at: string
+          fly_count: number
+          id: string
+          last_flies: Json | null
+          last_flies_at: string | null
+          last_used_at: string | null
+          leader_id: number | null
+          leader_length_ft: number | null
+          leader_material: string | null
+          leader_strength_lb: number | null
+          line_id: string
+          name: string
+          retired_at: string | null
+          style: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          fly_count?: number
+          id?: string
+          last_flies?: Json | null
+          last_flies_at?: string | null
+          last_used_at?: string | null
+          leader_id?: number | null
+          leader_length_ft?: number | null
+          leader_material?: string | null
+          leader_strength_lb?: number | null
+          line_id: string
+          name: string
+          retired_at?: string | null
+          style?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          fly_count?: number
+          id?: string
+          last_flies?: Json | null
+          last_flies_at?: string | null
+          last_used_at?: string | null
+          leader_id?: number | null
+          leader_length_ft?: number | null
+          leader_material?: string | null
+          leader_strength_lb?: number | null
+          line_id?: string
+          name?: string
+          retired_at?: string | null
+          style?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "angler_rigs_leader_id_fkey"
+            columns: ["leader_id"]
+            isOneToOne: false
+            referencedRelation: "leaders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "angler_rigs_line_id_fkey"
+            columns: ["line_id"]
+            isOneToOne: false
+            referencedRelation: "angler_lines"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       angler_type_weights: {
         Row: {
@@ -4489,6 +4610,61 @@ export type Database = {
         }
         Relationships: []
       }
+      rod_tree_migration: {
+        Row: {
+          migrated_at: string
+          old_id: string
+          old_table: string
+          rig_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          migrated_at?: string
+          old_id: string
+          old_table: string
+          rig_id: string
+          user_id: string
+        }
+        Update: {
+          migrated_at?: string
+          old_id?: string
+          old_table?: string
+          rig_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rod_tree_migration_rig_id_fkey"
+            columns: ["rig_id"]
+            isOneToOne: false
+            referencedRelation: "angler_rigs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rod_tree_migration_log: {
+        Row: {
+          applied_at: string
+          id: number
+          result: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string
+          id?: number
+          result: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          applied_at?: string
+          id?: number
+          result?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: []
+      }
       rods: {
         Row: {
           action: string | null
@@ -4735,6 +4911,8 @@ export type Database = {
       }
       session_rods: {
         Row: {
+          angler_line_id: string | null
+          angler_rig_id: string | null
           created_at: string
           dropper_count: number | null
           ended_at: string | null
@@ -4758,6 +4936,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          angler_line_id?: string | null
+          angler_rig_id?: string | null
           created_at?: string
           dropper_count?: number | null
           ended_at?: string | null
@@ -4780,6 +4960,8 @@ export type Database = {
           tippet_unit?: string | null
         }
         Update: {
+          angler_line_id?: string | null
+          angler_rig_id?: string | null
           created_at?: string
           dropper_count?: number | null
           ended_at?: string | null
@@ -4802,6 +4984,20 @@ export type Database = {
           tippet_unit?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "session_rods_angler_line_id_fkey"
+            columns: ["angler_line_id"]
+            isOneToOne: false
+            referencedRelation: "angler_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_rods_angler_rig_id_fkey"
+            columns: ["angler_rig_id"]
+            isOneToOne: false
+            referencedRelation: "angler_rigs"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "session_rods_session_id_fkey"
             columns: ["session_id"]
@@ -8264,6 +8460,10 @@ export type Database = {
       _diary_upload_prepare: { Args: { p_rows: Json }; Returns: Json }
       _js_round: { Args: { x: number }; Returns: number }
       _venue_repoint: { Args: { p_from: string; p_to: string }; Returns: Json }
+      apply_rod_tree: {
+        Args: { p_dry_run?: boolean; p_tree: Json; p_user: string }
+        Returns: Json
+      }
       auto_end_stale_diary_sessions: {
         Args: { p_max_age_hours?: number }
         Returns: {

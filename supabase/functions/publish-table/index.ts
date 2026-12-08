@@ -16,6 +16,37 @@ const RunId = z.string().uuid();
 const RowObject = z.record(z.unknown());
 const VenueId = z.string().min(1).max(120);
 
+// 280: one user's proposed rod set-up tree (lines, rigs, old-set-up map).
+const Uuid = z.string().uuid();
+const RodTree = z.object({
+  lines: z.array(z.object({
+    id: Uuid,
+    rod_weight: z.number().int().min(0).max(15).nullable(),
+    rod_length_ft: z.number().min(4).max(20).nullable(),
+    line_profile: z.string().min(1).max(80).nullable(),
+    name: z.string().min(1).max(80),
+  })).max(500),
+  rigs: z.array(z.object({
+    id: Uuid,
+    line_id: Uuid,
+    name: z.string().min(1).max(80),
+    leader_id: z.number().int().nullable(),
+    leader_material: z.enum(["nylon", "copolymer", "mono", "fluoro", "furled"]).nullable(),
+    leader_length_ft: z.number().min(0).max(40).nullable(),
+    leader_strength_lb: z.number().min(0).max(40).nullable(),
+    fly_count: z.number().int().min(1).max(6),
+    style: z.string().min(1).max(40).nullable(),
+    last_flies: z.record(z.unknown()).nullable(),
+    last_flies_at: z.string().datetime({ offset: true }).nullable(),
+    last_used_at: z.string().datetime({ offset: true }).nullable(),
+  })).max(2000),
+  map: z.array(z.object({
+    old_table: z.enum(["user_presets", "user_rod_setups"]),
+    old_id: Uuid,
+    rig_id: Uuid,
+  })).max(5000),
+});
+
 const Body = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("register"),
@@ -48,6 +79,12 @@ const Body = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("retire_venue"),
     venue_id: VenueId,
+    dry_run: z.boolean().default(true),
+  }),
+  z.object({
+    action: z.literal("apply_rod_tree"),
+    user_id: Uuid,
+    tree: RodTree,
     dry_run: z.boolean().default(true),
   }),
 ]);
@@ -153,6 +190,14 @@ serve(async (req) => {
         });
         if (error) return json(422, { error: error.message });
         return json(200, data);
+      }
+      case "apply_rod_tree": {
+        // 280: dry_run defaults to true, so a call that leaves it out changes nothing.
+        const { data, error } = await supabase.rpc("apply_rod_tree", {
+          p_user: body.user_id, p_tree: body.tree, p_dry_run: body.dry_run,
+        });
+        if (error) return json(422, { error: error.message });
+        return json(200, { ok: true, result: data });
       }
     }
   } catch (e) {
