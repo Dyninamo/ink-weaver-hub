@@ -134,6 +134,20 @@
       "when": 1796685965054,
       "tag": "0018_test_fixtures_and_tour_venue",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796718579025,
+      "tag": "0019_diary_last_edit_wins",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796718638667,
+      "tag": "0020_diary_last_edit_wins_checks",
+      "breakpoints": true
     }
   ]
 }

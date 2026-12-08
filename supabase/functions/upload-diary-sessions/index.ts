@@ -1,11 +1,12 @@
 // Prompt 246 — two-path gate (X-Admin-Secret, or any signed-in user with
 // ownership checks). Prompt 249 — write only what was sent; name the rule a
-// row broke.
+// row broke. Prompt 272 — the last edit wins: diary_upload_sessions compares
+// edited_at and writes in one statement, and skipped rows are reported, not failed.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser } from "../_shared/user_auth.ts";
-import { groupBySameKeys, chunk } from "../_shared/group_rows.ts";
+import { chunk } from "../_shared/group_rows.ts";
 
 type GateOk =
   | { ok: true; via: "secret" }
@@ -93,27 +94,28 @@ Deno.serve(async (req) => {
       }
     }
 
-    for (const group of groupBySameKeys(rows)) {
-      const { error } = await supabaseAdmin
-        .from("fishing_sessions")
-        .upsert(group, { onConflict: "id" });
+    const { data: result, error } = await supabaseAdmin.rpc("diary_upload_sessions", {
+      p_rows: rows,
+      p_user: g.via === "user" ? g.userId : null,
+    });
 
-      if (error) {
-        console.error("Upsert error:", error);
-        if (typeof error.code === "string" && error.code.startsWith("23")) {
-          const m = /constraint "([^"]+)"/.exec(error.message ?? "");
-          return json({
-            error: `row rejected: ${m ? m[1] : error.code}`,
-            code: error.code,
-            inserted: 0,
-            failed: sessions.length,
-          }, 422);
-        }
-        return json({ error: "upload failed", inserted: 0, failed: sessions.length }, 500);
+    if (error) {
+      console.error("Upsert error:", error);
+      if (typeof error.code === "string" && error.code.startsWith("23")) {
+        const m = /constraint "([^"]+)"/.exec(error.message ?? "");
+        return json({
+          error: `row rejected: ${m ? m[1] : error.code}`,
+          code: error.code,
+          inserted: 0,
+          failed: sessions.length,
+        }, 422);
       }
+      return json({ error: "upload failed", inserted: 0, failed: sessions.length }, 500);
     }
 
-    return json({ inserted: sessions.length, failed: 0 }, 200);
+    // A skipped row is not an error: the phone must not retry it.
+    const r = (result ?? {}) as { written?: number; skipped?: unknown[] };
+    return json({ inserted: r.written ?? 0, skipped: r.skipped ?? [], failed: 0 }, 200);
   } catch (err) {
     const envResp = envErrorResponse(err, corsHeaders);
     if (envResp) return envResp;

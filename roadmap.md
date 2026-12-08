@@ -30,3 +30,5 @@
 - [x] 13 stale summaries for sessions named "Unknown" at AW-GRAFHAM: owner chose to leave them counting (2026-12-07); one keeps 0 fish for 1 catch.
 - [x] 271 applied 2026-12-07: test_fixtures table and hidden venue TEST-TOUR; seven functions and the venue lists leave test sessions out; four leftover history rows deleted. Owner's search check passed in the preview.
 - [ ] 271 open: publish (Update) for the hidden venue; master's tour for Verify 2 (fishtest_ci), 3 and 4; coordinates are 4.8 km from Elinor Trout Fishery, not >10 km; one test-account affiliation at AW-GRAFHAM left in place.
+- [x] 272 applied 2026-12-08: last edit wins (edited_at, diary_tombstones, upload functions keep the newer edit, admin-dump-diary reads tombstones, queued writes carry their time, one-time warning on saved sessions). SQL suite and live secret-path checks pass; test rows removed.
+- [ ] 272 open: publish (Update) for the warning and the queue; user-JWT upload path and Verify 9 (dialog in the browser) not run — master's tour / owner. Tombstone ids are uuid, and ownerless (passport) sessions leave no tombstone.

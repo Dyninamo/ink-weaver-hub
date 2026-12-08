@@ -11,6 +11,7 @@ const ALLOWED_TABLES = new Set([
   "fishing_sessions",
   "session_events",
   "session_trails", "fly_colour_requests",
+  "diary_tombstones", // 272: deletes, so master's pull can apply them
 ]);
 
 const MAX_LIMIT = 5000;
@@ -61,11 +62,22 @@ serve(async (req) => {
     requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
   );
 
-  const { data, error } = await supabase
-    .from(table)
-    .select("*")
-    .order("id", { ascending: true })
-    .range(offset, offset + limit - 1);
+  let query = supabase.from(table).select("*").order("id", { ascending: true });
+  if (table === "diary_tombstones") {
+    // 272: (kind, id) is the key, and `since` limits the pull to newer deletes.
+    query = query.order("kind", { ascending: true });
+    const since = param("since");
+    if (since) {
+      if (Number.isNaN(Date.parse(since))) {
+        return new Response(JSON.stringify({ error: "since must be a timestamp" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      query = query.gte("deleted_at", new Date(since).toISOString());
+    }
+  }
+  const { data, error } = await query.range(offset, offset + limit - 1);
 
   if (error) {
     return new Response(JSON.stringify({ error: error.message }), {

@@ -40,6 +40,7 @@ import {
   type TrailPoint,
 } from "@/services/diaryService";
 import CatchEditForm from "@/components/diary/CatchEditForm";
+import { useEditSyncWarning } from "@/components/diary/EditSyncWarning";
 import { Plus, Pencil } from "lucide-react";
 import { displayNote } from "@/lib/displayNote";
 
@@ -168,6 +169,13 @@ export default function DiaryEntry() {
 
   const stats = calculateSessionStats(events);
   const isActive = session?.is_active === true;
+
+  // 272: every change to a saved session goes through this warning first.
+  const { guard: guardEdit, dialog: editSyncDialog } = useEditSyncWarning({
+    userId: user?.id,
+    sessionId: id,
+    isActive,
+  });
 
   // Weather polling moved to ActiveSessionShell (prompt 147 §2).
 
@@ -561,7 +569,7 @@ export default function DiaryEntry() {
                     </>
                   )}
                 </p>
-                <Button size="sm" variant="outline" onClick={openAddCatch}>
+                <Button size="sm" variant="outline" onClick={() => void guardEdit(openAddCatch)}>
                   <Plus className="h-3.5 w-3.5 mr-1" /> Add catch
                 </Button>
               </div>
@@ -680,10 +688,10 @@ export default function DiaryEntry() {
                           completed sessions (live logging stays in CatchFlow). */}
                       {!isActive && event.event_type === "catch" && (
                         <div className="flex gap-2 pt-2" onClick={(e) => e.stopPropagation()}>
-                          <Button size="sm" variant="outline" onClick={() => openEditCatch(event)}>
+                          <Button size="sm" variant="outline" onClick={() => void guardEdit(() => openEditCatch(event))}>
                             <Pencil className="h-3.5 w-3.5 mr-1" /> Edit
                           </Button>
-                          <Button size="sm" variant="ghost" onClick={() => handleDeleteCatch(event)}>
+                          <Button size="sm" variant="ghost" onClick={() => void guardEdit(() => void handleDeleteCatch(event))}>
                             <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete
                           </Button>
                         </div>
@@ -819,7 +827,7 @@ export default function DiaryEntry() {
             variant="ghost"
             size="sm"
             className="text-destructive w-full mt-4"
-            onClick={handleDeleteSession}
+            onClick={() => void guardEdit(handleDeleteSession)}
           >
             <Trash2 className="h-4 w-4 mr-2" /> Delete Session
           </Button>
@@ -926,6 +934,8 @@ export default function DiaryEntry() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {editSyncDialog}
 
       {/* Catch add/edit dialog — prompt 218 */}
       <Dialog open={editorOpen} onOpenChange={setEditorOpen}>

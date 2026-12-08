@@ -720,6 +720,31 @@ export type Database = {
         }
         Relationships: []
       }
+      diary_tombstones: {
+        Row: {
+          deleted_at: string
+          id: string
+          kind: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          deleted_at?: string
+          id: string
+          kind: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          deleted_at?: string
+          id?: string
+          kind?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       fish_species_game: {
         Row: {
           fish_type_id: number
@@ -896,6 +921,7 @@ export type Database = {
           created_at: string | null
           dropper_count: number | null
           duration_minutes: number | null
+          edited_at: string | null
           end_latitude: number | null
           end_longitude: number | null
           end_time: string | null
@@ -954,6 +980,7 @@ export type Database = {
           created_at?: string | null
           dropper_count?: number | null
           duration_minutes?: number | null
+          edited_at?: string | null
           end_latitude?: number | null
           end_longitude?: number | null
           end_time?: string | null
@@ -1011,6 +1038,7 @@ export type Database = {
           created_at?: string | null
           dropper_count?: number | null
           duration_minutes?: number | null
+          edited_at?: string | null
           end_latitude?: number | null
           end_longitude?: number | null
           end_time?: string | null
@@ -3568,6 +3596,7 @@ export type Database = {
           created_at: string | null
           depth_zone: string | null
           dropper_position: string | null
+          edited_at: string | null
           event_cloud_pct: number | null
           event_conditions: string | null
           event_pressure: number | null
@@ -3630,6 +3659,7 @@ export type Database = {
           created_at?: string | null
           depth_zone?: string | null
           dropper_position?: string | null
+          edited_at?: string | null
           event_cloud_pct?: number | null
           event_conditions?: string | null
           event_pressure?: number | null
@@ -3691,6 +3721,7 @@ export type Database = {
           created_at?: string | null
           depth_zone?: string | null
           dropper_position?: string | null
+          edited_at?: string | null
           event_cloud_pct?: number | null
           event_conditions?: string | null
           event_pressure?: number | null
@@ -5204,6 +5235,7 @@ export type Database = {
           default_retrieve: string | null
           default_species_river: string
           default_species_stillwater: string
+          hide_edit_sync_warning: boolean
           size_mode: string
           size_unit: string
           updated_at: string
@@ -5216,6 +5248,7 @@ export type Database = {
           default_retrieve?: string | null
           default_species_river?: string
           default_species_stillwater?: string
+          hide_edit_sync_warning?: boolean
           size_mode?: string
           size_unit?: string
           updated_at?: string
@@ -5227,6 +5260,7 @@ export type Database = {
           default_retrieve?: string | null
           default_species_river?: string
           default_species_stillwater?: string
+          hide_edit_sync_warning?: boolean
           size_mode?: string
           size_unit?: string
           updated_at?: string
@@ -7271,6 +7305,7 @@ export type Database = {
       }
     }
     Functions: {
+      _diary_upload_prepare: { Args: { p_rows: Json }; Returns: Json }
       _venue_repoint: { Args: { p_from: string; p_to: string }; Returns: Json }
       auto_end_stale_diary_sessions: {
         Args: { p_max_age_hours?: number }
@@ -7293,6 +7328,11 @@ export type Database = {
       current_user_writable_venue_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
+      }
+      diary_upload_events: { Args: { p_rows: Json }; Returns: Json }
+      diary_upload_sessions: {
+        Args: { p_rows: Json; p_user?: string }
+        Returns: Json
       }
       get_my_group_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       get_my_profile_id: { Args: Record<PropertyKey, never>; Returns: string }

@@ -14,6 +14,7 @@ export interface PendingEvent {
   session_id: string;
   payload: Record<string, unknown>;
   queued_at: string;        // ISO
+  edited_at?: string;       // ISO — 272: when the user made the write
   attempts: number;
   last_error?: string | null;
   failed?: boolean;         // non-retryable; kept for inspection, skipped on flush
@@ -41,11 +42,20 @@ export function pendingCount(sessionId?: string): number {
   return listPending(sessionId).filter((p) => !p.failed).length;
 }
 
+/**
+ * 272: a queued write is sent with the time the user made it, so that it is
+ * compared as that edit and not as one made when the connection came back.
+ */
+export function payloadToSend(item: Pick<PendingEvent, "payload" | "queued_at" | "edited_at">): Record<string, unknown> {
+  return { ...item.payload, edited_at: item.edited_at ?? item.queued_at };
+}
+
 export function enqueue(p: Omit<PendingEvent, "queued_at" | "attempts">) {
   const items = read();
   // Dedupe by client_event_id.
   if (items.some((it) => it.client_event_id === p.client_event_id)) return;
-  items.push({ ...p, queued_at: new Date().toISOString(), attempts: 0 });
+  const now = new Date().toISOString();
+  items.push({ ...p, queued_at: now, edited_at: p.edited_at ?? now, attempts: 0 });
   write(items);
   notify();
 }
@@ -78,7 +88,7 @@ export async function flushQueue(): Promise<{ ok: number; failed: number }> {
         // Upsert on client_event_id so a partial-success retry can't duplicate.
         const { error } = await supabase
           .from("session_events")
-          .upsert(item.payload as any, { onConflict: "client_event_id" });
+          .upsert(payloadToSend(item) as any, { onConflict: "client_event_id" });
         if (error) throw error;
         remove(item.client_event_id);
         ok += 1;
