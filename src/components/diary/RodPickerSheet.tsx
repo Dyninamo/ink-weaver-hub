@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useIsMobile } from "@/hooks/use-mobile";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import type { SessionEvent } from "@/services/diaryService";
+import { setupFromEvents, type SessionEvent } from "@/services/diaryService";
 
 export interface SessionRod {
   id: string;
@@ -100,10 +100,13 @@ export default function RodPickerSheet({
         {rods.map((rod) => {
           const t = tallies[rod.rod_index] ?? { caught: 0, lost: 0, blank: 0 };
           const isActive = rod.rod_index === activeRodIndex;
+          // 281: line and style as they are now (the rod's events over its starting row);
+          // weight from the row.
+          const now = setupFromEvents(rod, events, rod.rod_index);
           const subtitle = [
-            rod.rod_weight ? `#${rod.rod_weight}` : null,
-            rod.line_name,
-            rod.style,
+            rod.rod_weight != null ? `#${rod.rod_weight}` : null,
+            now.line_type ?? rod.line_name,
+            now.style,
           ]
             .filter(Boolean)
             .join(" · ");

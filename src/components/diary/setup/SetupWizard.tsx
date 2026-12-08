@@ -21,7 +21,11 @@ import {
 import { logEvent } from "@/services/eventLogger";
 import ChooserView from "./ChooserView";
 import SaveRigPromptDialog from "./SaveRigPromptDialog";
-import { readPresetRod, isPresetComplete, isPresetRow, buildCommitPayload, type PresetRow } from "./presetSchema";
+import { isPresetComplete, buildCommitPayload } from "./presetSchema";
+import {
+  loadTree, markRigUsed, rigToSetup, sameLine, sameRig, allLineNodes,
+  type TreeLine, type TreeRig, type WeightNode,
+} from "@/services/rodTree";
 
 type Phase = "rod" | "line" | "leader" | "style" | "droppers" | "flies";
 const PHASES: Phase[] = ["rod", "line", "leader", "style", "droppers", "flies"];
@@ -46,6 +50,9 @@ export interface WizardCommit {
   rod: RodSetupState;
   keepLimit: number | null;
   savePreset: { name: string; includeFlies: boolean } | null;
+  /** 281: the saved line and rig this set-up was picked from; null for a new set-up. */
+  anglerLineId: string | null;
+  anglerRigId: string | null;
 }
 
 export default function SetupWizard({
@@ -75,7 +82,11 @@ export default function SetupWizard({
   const [flyPickerPos, setFlyPickerPos] = useState<FlyPosition | null>(null);
 
   // Chooser state
-  const [presets, setPresets] = useState<PresetRow[]>([]);
+  const [tree, setTree] = useState<WeightNode[]>([]);
+  const rigCount = useMemo(() => allLineNodes(tree).reduce((n, l) => n + l.rigs.length, 0), [tree]);
+  // 281: the saved rig the wizard was filled from. Cleared when the angler changes the rod;
+  // checked again at Start, so a set-up edited away from the rig is treated as a new one.
+  const pickedRef = useRef<{ line: TreeLine; rig: TreeRig } | null>(null);
   const [presetsLoaded, setPresetsLoaded] = useState(false);
   const [presetError, setPresetError] = useState<string | null>(null);
   const [mode, setMode] = useState<"choose" | "wizard">("choose");
@@ -91,42 +102,33 @@ export default function SetupWizard({
   const loadPresets = useCallback(async () => {
     setPresetsLoaded(false);
     setPresetError(null);
-    const PRESET_LIMIT = 25;
-    const { data, error } = await supabase
-      .from("user_presets")
-      .select("id, name, rod, water_type, include_flies, last_used_at")
-      .eq("user_id", userId)
-      .order("last_used_at", { ascending: false })
-      .limit(PRESET_LIMIT);
-    if (error) {
-      setPresetError(error.message || "Failed to load saved rigs");
+    let loaded: WeightNode[];
+    try {
+      loaded = await loadTree(userId);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      setPresetError(message || "Failed to load saved rigs");
+      setTree([]);
       setPresetsLoaded(true);
       setMode("wizard");
       setPath("new");
-      logEvent("wizard.chooser_skipped", { reason: "fetch_error", error: error.message });
+      logEvent("wizard.chooser_skipped", { reason: "fetch_error", error: message });
+      logEvent("error", { context: "rod_tree_load", message });
       toast.error("Couldn't load saved rigs — starting fresh setup");
       return;
     }
-    // 205 §2.3 — strict filter: validate row shape, then normalise rod blob,
-    // then belt-and-braces drop anything still missing rodWeight.
-    const valid = ((data ?? []) as any[])
-      .filter(isPresetRow)
-      .map((row) => ({ ...row, rod: readPresetRod(row.rod) }))
-      .filter((row) => row.rod.rodWeight != null);
-    const filtered = valid.filter((p) => !p.water_type || p.water_type === venueWaterType);
-    setPresets(filtered as PresetRow[]);
+    // 281: every live rig is offered; the tree has no water type.
+    const count = allLineNodes(loaded).reduce((n, l) => n + l.rigs.length, 0);
+    setTree(loaded);
     setPresetsLoaded(true);
-    if ((data ?? []).length === PRESET_LIMIT) {
-      logEvent("wizard.chooser_truncated", { limit: PRESET_LIMIT });
-    }
-    if (filtered.length === 0) {
+    if (count === 0) {
       setMode("wizard");
       setPath("new");
-      logEvent("wizard.chooser_skipped", { reason: "no_presets" });
+      logEvent("wizard.chooser_skipped", { reason: "no_rigs" });
     } else {
-      logEvent("wizard.chooser_shown", { count: filtered.length });
+      logEvent("wizard.chooser_shown", { count });
     }
-  }, [userId, venueWaterType]);
+  }, [userId]);
 
   // 205 §8.1 — renamed from presetFetchOnceRef. Consulted only by the mount
   // effect; goBack() always refetches unconditionally.
@@ -190,6 +192,8 @@ export default function SetupWizard({
   // When weight changes, ensure length is in-range and line is valid
   useEffect(() => {
     if (state.rodWeight == null) return;
+    // 281: a picked rig keeps its own length and line, even ones the wizard would not offer.
+    if (pickedRef.current) return;
     const opts = rodLengthInchesForWeight(state.rodWeight);
     if (lengthInches == null || !opts.includes(lengthInches)) {
       setLengthInches(rodMedianInchesForWeight(state.rodWeight));
@@ -205,7 +209,7 @@ export default function SetupWizard({
 
   // Sync lengthInches → state.rodLengthFt
   useEffect(() => {
-    if (lengthInches != null) {
+    if (lengthInches != null && !pickedRef.current) {
       setState((s) => ({ ...s, rodLengthFt: Math.round(inchesToFt(lengthInches) * 100) / 100 }));
     }
   }, [lengthInches]);
@@ -237,6 +241,8 @@ export default function SetupWizard({
   function firstIncompletePhase(rod: RodSetupState): Phase {
     if (rod.rodWeight == null || rod.rodLengthFt == null) return "rod";
     if (!rod.lineProfile) return "line";
+    // 281: a saved rig is complete as saved (leader and style may be unset); only flies are missing.
+    if (pickedRef.current) return "flies";
     if (!rod.leaderId) return "leader";
     if (!rod.style) return "style";
     if (rod.flyCount == null) return "droppers";
@@ -304,8 +310,9 @@ export default function SetupWizard({
       setPhase(prev);
       if (prev === "rod") setRodSubStep("length");
     } else {
-      // First phase. If presets exist, drop back to chooser & refetch.
-      if (presets.length > 0) {
+      // First phase. If saved rigs exist, drop back to chooser & refetch.
+      if (rigCount > 0) {
+        pickedRef.current = null;
         setMode("choose");
         setPath("new");
         setState(EMPTY_ROD_SETUP);
@@ -327,7 +334,13 @@ export default function SetupWizard({
     // 205 §4.3 — profileLoaded gate now lives at the render layer; reaching
     // this handler implies ready === true. Defensive guard kept as cheap noise.
     // 204 §2 — existing-rig path: skip the dialog to avoid duplicate-rig spam.
-    if (path === "existing") {
+    // 281: still the picked rig only if the rod, line, leader, fly count and style are unchanged.
+    const picked = pickedRef.current;
+    if (picked && !(sameLine(picked.line, state) && sameRig(picked.rig, state))) {
+      pickedRef.current = null;
+      logEvent("wizard.picked_rig_edited", { rig_id: picked.rig.id });
+    }
+    if (pickedRef.current) {
       logEvent("wizard.save_prompt_skipped", { reason: "existing_path" });
       void doCommit(null);
       return;
@@ -342,7 +355,7 @@ export default function SetupWizard({
       fly_count: state.flyCount,
       style: state.style,
       line: state.lineProfile,
-      existing_preset_count: presets.length,
+      existing_preset_count: rigCount,
       path,
     });
   }
@@ -360,6 +373,8 @@ export default function SetupWizard({
         rod: state,
         keepLimit: keepLimit != null ? parseInt(keepLimit, 10) : null,
         savePreset,
+        anglerLineId: pickedRef.current?.line.id ?? null,
+        anglerRigId: pickedRef.current?.rig.id ?? null,
       });
       logEvent("wizard.commit_succeeded", payload);
     } catch (e) {
@@ -381,22 +396,25 @@ export default function SetupWizard({
 
   // Chooser handlers ----------------------------------------------------
 
-  async function handlePickExisting(p: PresetRow) {
+  async function handlePickExisting(line: TreeLine, rig: TreeRig) {
+    if (commitInFlightRef.current) return;
     setPath("existing");
-    void supabase
-      .from("user_presets")
-      .update({ last_used_at: new Date().toISOString() })
-      .eq("id", p.id);
-    const rod = readPresetRod(p.rod);
-    const complete = isPresetComplete(rod);
-    const hasFlies = !!p.include_flies && complete;
+    try {
+      await markRigUsed(rig.id);
+    } catch (e) {
+      // Shown and logged; the rig can still be fished.
+      const message = e instanceof Error ? e.message : String(e);
+      logEvent("error", { context: "rig_mark_used", rig_id: rig.id, message });
+      toast.error(message);
+    }
+    const rod = rigToSetup(line, rig);
+    const hasFlies = isPresetComplete(rod);
 
     logEvent("wizard.chooser_picked_existing", {
-      preset_id: p.id,
+      rig_id: rig.id,
+      line_id: line.id,
       had_flies: hasFlies,
       skipped_wizard: hasFlies,
-      preset_complete: complete,
-      include_flies_flag: !!p.include_flies,
       path: "existing",
     });
 
@@ -413,6 +431,8 @@ export default function SetupWizard({
           rod,
           keepLimit: keepLimit != null ? parseInt(keepLimit, 10) : null,
           savePreset: null,
+          anglerLineId: line.id,
+          anglerRigId: rig.id,
         });
         logEvent("wizard.commit_succeeded", payload);
       } catch (e) {
@@ -429,13 +449,14 @@ export default function SetupWizard({
       return;
     }
 
-    // Incomplete or include_flies=false → fill remaining flies in the wizard.
+    // Some flies missing → everything else filled, choose the flies in the wizard.
+    pickedRef.current = { line, rig };
     applyPreset(rod, false);
     setMode("wizard");
   }
 
   function handleChooserCancel() {
-    logEvent("wizard.chooser_cancelled", { existing_count: presets.length });
+    logEvent("wizard.chooser_cancelled", { existing_count: rigCount });
     onCancel();
   }
 
@@ -465,13 +486,15 @@ export default function SetupWizard({
 
       {ready && mode === "choose" && (
         <ChooserView
-          presets={presets}
+          tree={tree}
+          busy={committing}
           onCancel={handleChooserCancel}
           onPickExisting={handlePickExisting}
           onPickNew={() => {
             setPath("new");
             setMode("wizard");
-            logEvent("wizard.chooser_picked_new", { existing_count: presets.length });
+            pickedRef.current = null;
+            logEvent("wizard.chooser_picked_new", { existing_count: rigCount });
           }}
         />
       )}
@@ -495,7 +518,10 @@ export default function SetupWizard({
           {/* Phase body */}
           <div className="min-h-[220px]">
             {phase === "rod" && rodSubStep === "weight" && (
-              <RodWeightStep value={state.rodWeight} onChange={(v) => setState((s) => ({ ...s, rodWeight: v }))} />
+              <RodWeightStep
+                value={state.rodWeight}
+                onChange={(v) => { pickedRef.current = null; setState((s) => ({ ...s, rodWeight: v })); }}
+              />
             )}
             {phase === "rod" && rodSubStep === "length" && state.rodWeight != null && (
               <RodLengthStep
@@ -503,7 +529,7 @@ export default function SetupWizard({
                 valueInches={lengthInches}
                 unit={lengthUnit}
                 onUnitChange={setLengthUnit}
-                onChange={setLengthInches}
+                onChange={(v) => { pickedRef.current = null; setLengthInches(v); }}
               />
             )}
 

@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { logEvent } from "@/services/eventLogger";
 import { loadTestFixtures, isTestSession } from "@/lib/testFixtures";
+import { compareEventTime, eventTimeMs } from "@/lib/eventTime";
 
 // ============================================================
 // TYPES
@@ -146,56 +147,91 @@ export function normaliseFliesOnCast(raw: unknown): FliesOnCast | null {
   return Object.keys(out).length > 0 ? out : null;
 }
 
-/**
- * Hydrate a CurrentSetup from session_rods (truth) with overlay from the
- * latest event for fields not stored on the rod row. Per prompt 182.
- */
-export async function getCurrentSetup(
-  sessionId: string,
-  rodIndex: number = 0,
-  prefetchedEvents?: SessionEvent[],
-): Promise<CurrentSetup> {
-  const { data: rodRows } = await supabase
-    .from("session_rods" as any)
-    .select("rod_index, is_active, style, line_profile, flies_on_cast, dropper_count")
-    .eq("session_id", sessionId);
-  const rows = ((rodRows ?? []) as unknown) as Array<{
-    rod_index: number;
-    is_active: boolean;
-    style: string | null;
-    line_profile: string | null;
-    flies_on_cast: unknown;
-    dropper_count: number | null;
-  }>;
-  const rod =
-    rows.find((r) => r.rod_index === rodIndex) ??
-    rows.find((r) => r.is_active) ??
-    rows[0] ??
-    null;
+/** A session rod's row: its set-up as the session started. */
+export interface RodStartRow {
+  rod_index: number;
+  style: string | null;
+  line_profile: string | null;
+  flies_on_cast: unknown;
+  dropper_count: number | null;
+}
 
-  const events = prefetchedEvents ?? (await getSessionEvents(sessionId));
-  const reversed = [...events].reverse();
-  const findFirst = <K extends keyof SessionEvent>(key: K): SessionEvent[K] | null => {
-    for (const e of reversed) {
+/**
+ * 281: the set-up of one rod at a moment, read from its events over its starting row.
+ * Only this rod's events count (an event with no rod_index is rod 0); with `at`, only events
+ * at or before it (an event with no time is left out, since when it happened is unknown).
+ * For each field the newest event that carries it wins. A correction change event carries one
+ * fly (fly_pattern) and no cast, so it never replaces the cast; the catch written with it does.
+ */
+export function setupFromEvents(
+  rod: RodStartRow | null,
+  events: SessionEvent[],
+  rodIndex: number = 0,
+  at?: string,
+): CurrentSetup {
+  const atMs = at ? Date.parse(at) : null;
+  const newestFirst = events
+    .filter((e) => ((e as any).rod_index ?? 0) === rodIndex)
+    .filter((e) => {
+      if (atMs === null || Number.isNaN(atMs)) return true;
+      const t = eventTimeMs(e);
+      return t !== null && t <= atMs;
+    })
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => compareEventTime(a.e, b.e) || a.i - b.i)
+    .map((x) => x.e)
+    .reverse();
+
+  const newest = <K extends keyof SessionEvent>(key: K): SessionEvent[K] | null => {
+    for (const e of newestFirst) {
       const v = e[key];
       if (v != null && v !== "") return v;
     }
     return null;
   };
 
-  const rodFlies = normaliseFliesOnCast(rod?.flies_on_cast ?? null);
-  const eventFlies = normaliseFliesOnCast(findFirst("flies_on_cast"));
+  let flies: FliesOnCast | null = null;
+  for (const e of newestFirst) {
+    flies = normaliseFliesOnCast(e.flies_on_cast);
+    if (flies) break;
+  }
+
+  let droppers: number | null = null;
+  for (const e of newestFirst) {
+    const d = e.event_type === "change" ? e.change_to?.droppers : null;
+    if (typeof d === "number") { droppers = d; break; }
+  }
 
   return {
-    style:         rod?.style        ?? findFirst("style"),
-    line_type:     rod?.line_profile ?? findFirst("line_type"),
-    flies_on_cast: rodFlies ?? eventFlies,
-    rig:           findFirst("rig"),
-    retrieve:      findFirst("retrieve"),
-    spot:          findFirst("spot"),
-    depth_zone:    findFirst("depth_zone"),
-    dropper_count: rod?.dropper_count ?? null,
+    style:         newest("style")     ?? rod?.style ?? null,
+    line_type:     newest("line_type") ?? rod?.line_profile ?? null,
+    flies_on_cast: flies ?? normaliseFliesOnCast(rod?.flies_on_cast ?? null),
+    rig:           newest("rig"),
+    retrieve:      newest("retrieve"),
+    spot:          newest("spot"),
+    depth_zone:    newest("depth_zone"),
+    dropper_count: droppers ?? rod?.dropper_count ?? null,
   };
+}
+
+/** 281: one rod's set-up now, or at `at`. session_rods is the starting record only. */
+export async function getCurrentSetup(
+  sessionId: string,
+  rodIndex: number = 0,
+  prefetchedEvents?: SessionEvent[],
+  at?: string,
+): Promise<CurrentSetup> {
+  const { data: rodRow, error } = await supabase
+    .from("session_rods" as any)
+    .select("rod_index, style, line_profile, flies_on_cast, dropper_count")
+    .eq("session_id", sessionId)
+    .eq("rod_index", rodIndex)
+    .maybeSingle();
+  // As before 281, a failed read of the starting row does not stop the diary: the events still
+  // give the set-up. It is logged, not hidden.
+  if (error) logEvent("error", { context: "current_setup_rod_row", message: error.message }, sessionId);
+  const events = prefetchedEvents ?? (await getSessionEvents(sessionId));
+  return setupFromEvents((rodRow as unknown as RodStartRow) ?? null, events, rodIndex, at);
 }
 
 /** 267: two flies are the same pattern when their names match, ignoring case and outer spaces. */

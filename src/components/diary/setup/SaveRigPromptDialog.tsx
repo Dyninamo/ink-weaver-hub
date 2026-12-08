@@ -33,7 +33,7 @@ export default function SaveRigPromptDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Save this rig for next time?</AlertDialogTitle>
           <AlertDialogDescription>
-            Saved rigs appear at the top of the wizard so you can re-use them with one tap.
+            Saved rigs appear in your rod tree, under this rod and line.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="space-y-3 py-2">
@@ -54,7 +54,7 @@ export default function SaveRigPromptDialog({
               onCheckedChange={onIncludeFliesChange}
             />
             <Label htmlFor="save-prompt-include-flies" className="cursor-pointer">
-              Include today's fly choices in the saved rig
+              Keep today's flies on the rig
             </Label>
           </div>
         </div>

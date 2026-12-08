@@ -5,10 +5,9 @@
  * The angler can fill fields in any order and tap Save once; the footer CTA
  * shows a live summary of the catch as fields are filled.
  *
- * Treats fly identity as ROD-OWNED. The position's assigned fly is read from
- * `session_rods.flies_on_cast` (set by the wizard in prompt 141). Correcting
- * the fly mid-catch writes a `change` event to `session_events` and updates
- * the rod's flies_on_cast jsonb.
+ * Treats fly identity as ROD-OWNED. The position's assigned fly is read with
+ * `getCurrentSetup` (281: the rod's events over its starting row). Correcting
+ * the fly mid-catch writes a `change` event; the catch event carries the corrected cast.
  */
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, AlertTriangle, ChevronRight } from "lucide-react";
@@ -20,10 +19,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { logEvent } from "@/services/eventLogger";
 import FlyPicker from "./FlyPicker";
-import { addEvent, normaliseFliesOnCast, samePattern, type WeatherSnapshot } from "@/services/diaryService";
+import { addEvent, getCurrentSetup, samePattern, type WeatherSnapshot } from "@/services/diaryService";
 import { fixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
 import { SPECIES_BY_VENUE } from "@/lib/catchSpecies";
 import { retrievesForStyle, depthsForStyle } from "@/services/styleRules";
@@ -43,11 +41,8 @@ interface FlyOnCast { pattern: string; size: number | null }
 type FliesOnCast = Record<string, FlyOnCast>;
 
 interface SessionRodLite {
-  id: string;
-  session_id: string;
   rod_index: number;
   style: string | null;
-  flies_on_cast: FliesOnCast | null;
   dropper_count: number | null;
   line_profile: string | null;
 }
@@ -83,11 +78,8 @@ export default function CatchFlow({
   >([]);
   // Idempotent retry tracking (prompt 166)
   const [persistedCorrectionIds, setPersistedCorrectionIds] = useState<Set<string>>(new Set());
-  const [rodPersisted, setRodPersisted] = useState(false);
   // 267: the rod's flies as loaded, to tell a real correction from re-picking the same fly.
   const [rodFlies, setRodFlies] = useState<FliesOnCast>({});
-  // 267: same pattern, new hook size — the rod is updated but no change event is written.
-  const [sizeEdited, setSizeEdited] = useState(false);
 
   // Form state
   const [position, setPosition] = useState<string>("point");
@@ -112,22 +104,27 @@ export default function CatchFlow({
     let cancelled = false;
     (async () => {
       setLoading(true);
-      const { data, error } = await supabase
-        .from("session_rods" as any)
-        .select("id, session_id, rod_index, style, flies_on_cast, dropper_count, line_profile")
-        .eq("session_id", sessionId)
-        .eq("rod_index", rodIndex)
-        .maybeSingle();
-      if (cancelled) return;
-      if (error || !data) {
+      // 281: the rod's set-up now comes from its events over its starting row, not from a
+      // session_rods row rewritten on every change.
+      let setup;
+      try {
+        setup = await getCurrentSetup(sessionId, rodIndex);
+      } catch (e: any) {
+        if (cancelled) return;
+        logEvent("error", { context: "catch_load_setup", message: e?.message ?? String(e) }, sessionId);
         toast.error("Couldn't load rod setup");
         onCancel();
         return;
       }
-      const r = data as unknown as SessionRodLite;
+      if (cancelled) return;
+      const r: SessionRodLite = {
+        rod_index: rodIndex,
+        style: setup.style,
+        dropper_count: setup.dropper_count,
+        line_profile: setup.line_type,
+      };
       setRod(r);
-      // 267: through the one reader, so a cast stored as { name, size } shows its flies.
-      const flies: FliesOnCast = normaliseFliesOnCast(r.flies_on_cast) ?? {};
+      const flies: FliesOnCast = setup.flies_on_cast ?? {};
       setRodFlies(flies);
       setLocalFlies(flies);
       // Default selected position: 'point' if present, else first available
@@ -200,7 +197,6 @@ export default function CatchFlow({
       const size = picked.size ?? prev.size;
       setLocalFlies((m) => ({ ...m, [pos]: { pattern: prev.pattern, size } }));
       setFlyCorrections((arr) => arr.filter((c) => c.position !== pos));
-      if (size !== prev.size) setSizeEdited(true);
       setPickerForPos(null);
       return;
     }
@@ -298,19 +294,8 @@ export default function CatchFlow({
       }
       setPersistedCorrectionIds(newlyPersisted);
 
-      // 4. Update session_rods.flies_on_cast LAST. Non-blocking on failure.
-      if ((flyCorrections.length > 0 || sizeEdited) && !rodPersisted) {
-        const { error: rodErr } = await supabase
-          .from("session_rods" as any)
-          .update({ flies_on_cast: localFlies as any })
-          .eq("id", rod.id);
-        if (rodErr) {
-          logEvent("error", { context: "catch_rod_update", message: rodErr.message }, sessionId);
-          toast.warning("Catch saved, but rod state didn't update — fix in Change next time.");
-        } else {
-          setRodPersisted(true);
-        }
-      }
+      // 281: session_rods is not rewritten. The catch event above carries the corrected cast
+      // (also a hook-size-only edit), which is what getCurrentSetup reads.
 
       logEvent("catch.saved", {
         session_id: sessionId,

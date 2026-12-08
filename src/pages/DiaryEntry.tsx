@@ -135,8 +135,7 @@ export default function DiaryEntry() {
         }
       }
 
-      // Hydrate current setup from session_rods (truth) with event overlay.
-      // Per prompt 182.
+      // 281: the active rod's set-up from its events over its starting row.
       const setup = await getCurrentSetup(id, activeRodIndex, e);
       setCurrentSetup(setup);
 

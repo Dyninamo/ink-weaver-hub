@@ -1,280 +1,305 @@
-import { useState, useEffect } from "react";
+// 281: the angler's rod set-ups as a tree: rod weight → rod length → fly line → rig.
+// Every level can be deleted (a retire, with Undo); lines and rigs can be renamed.
+// Rigs are made by saving from the set-up wizard, so there is no "add" form here.
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Check, Pencil, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Plus, Pencil, Trash2, ArrowLeft, FishSymbol } from "lucide-react";
-import { toast } from "sonner";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { logEvent } from "@/services/eventLogger";
+import {
+  loadTree, renameNode, retireLines, retireRig, undoRetire,
+  lastFliesLabel, leaderLabel, lengthLabel, weightLabel,
+  type LineNode, type RetireUndo, type RodNode, type TreeRig, type WeightNode,
+} from "@/services/rodTree";
 
-interface RodSetup {
-  id: string;
-  name: string;
-  rod_name: string | null;
-  style: string | null;
-  rig: string | null;
-  line_type: string | null;
-  retrieve: string | null;
-  depth_zone: string | null;
-  default_flies: any | null;
-  usage_count: number;
-  last_used_at: string | null;
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const rigTotal = (lines: LineNode[]) => lines.reduce((n, l) => n + l.rigs.length, 0);
+const rodLines = (w: WeightNode) => w.rods.flatMap((r) => r.lines);
+
+interface PendingDelete {
+  question: string;
+  done: string;
+  run: () => Promise<RetireUndo>;
+  /** What to drop from the list straight away. */
+  lineIds: string[];
+  rigIds: string[];
 }
 
-const EMPTY_SETUP: Omit<RodSetup, 'id' | 'usage_count' | 'last_used_at'> = {
-  name: '',
-  rod_name: null,
-  style: null,
-  rig: null,
-  line_type: null,
-  retrieve: null,
-  depth_zone: null,
-  default_flies: null,
-};
+function shortDate(iso: string | null): string {
+  if (!iso) return "";
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? "" : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function without(tree: WeightNode[], lineIds: string[], rigIds: string[]): WeightNode[] {
+  return tree
+    .map((w) => ({
+      ...w,
+      rods: w.rods
+        .map((r) => ({
+          ...r,
+          lines: r.lines
+            .filter((l) => !lineIds.includes(l.line.id))
+            .map((l) => ({ ...l, rigs: l.rigs.filter((rig) => !rigIds.includes(rig.id)) })),
+        }))
+        .filter((r) => r.lines.length > 0),
+    }))
+    .filter((w) => w.rods.length > 0);
+}
 
 export default function DiarySetups() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [setups, setSetups] = useState<RodSetup[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingSetup, setEditingSetup] = useState<RodSetup | null>(null);
-  const [form, setForm] = useState(EMPTY_SETUP);
+  const queryClient = useQueryClient();
+  const queryKey = ["rod-tree", user?.id];
+  const { data: tree, isLoading, error, refetch, isFetching } = useQuery({
+    queryKey,
+    queryFn: () => loadTree(user!.id),
+    enabled: !!user,
+  });
 
-  useEffect(() => {
-    if (user) fetchSetups();
-  }, [user]);
+  const [pending, setPending] = useState<PendingDelete | null>(null);
+  const [editing, setEditing] = useState<{ kind: "line" | "rig"; id: string; value: string } | null>(null);
+  const [savingName, setSavingName] = useState(false);
 
-  async function fetchSetups() {
-    if (!user) return;
-    setLoading(true);
-    const { data, error } = await supabase
-      .from('user_rod_setups')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('usage_count', { ascending: false });
-    if (error) {
-      toast.error('Failed to load setups');
-      console.error(error);
-    } else {
-      setSetups(data || []);
+  function report(context: string, e: unknown) {
+    const message = e instanceof Error ? e.message : String(e);
+    logEvent("error", { context, message });
+    toast.error(message);
+  }
+
+  async function confirmDelete() {
+    const p = pending;
+    if (!p) return;
+    setPending(null);
+    // Gone from the list at once; put back if the delete fails.
+    queryClient.setQueryData<WeightNode[]>(queryKey, (old) => (old ? without(old, p.lineIds, p.rigIds) : old));
+    let undo: RetireUndo;
+    try {
+      undo = await p.run();
+    } catch (e) {
+      report("rod_tree_retire", e);
+      void refetch();
+      return;
     }
-    setLoading(false);
-  }
-
-  function openCreate() {
-    setEditingSetup(null);
-    setForm(EMPTY_SETUP);
-    setDialogOpen(true);
-  }
-
-  function openEdit(setup: RodSetup) {
-    setEditingSetup(setup);
-    setForm({
-      name: setup.name,
-      rod_name: setup.rod_name,
-      style: setup.style,
-      rig: setup.rig,
-      line_type: setup.line_type,
-      retrieve: setup.retrieve,
-      depth_zone: setup.depth_zone,
-      default_flies: setup.default_flies,
+    logEvent("rod_tree.retired", { lines: undo.lineIds?.length ?? 0, rigs: undo.rigIds?.length ?? 0 });
+    toast(p.done, {
+      duration: 8000,
+      action: {
+        label: "Undo",
+        onClick: async () => {
+          try {
+            await undoRetire(undo);
+            logEvent("rod_tree.retire_undone", { lines: undo.lineIds?.length ?? 0, rigs: undo.rigIds?.length ?? 0 });
+          } catch (e) {
+            report("rod_tree_undo", e);
+          }
+          void refetch();
+        },
+      },
     });
-    setDialogOpen(true);
   }
 
-  async function handleSave() {
-    if (!user) return;
-    if (!form.name.trim()) {
-      toast.error('Setup name is required');
-      return;
+  async function saveName() {
+    if (!editing || savingName) return;
+    setSavingName(true);
+    try {
+      await renameNode(editing.kind, editing.id, editing.value);
+      setEditing(null);
+      await refetch();
+    } catch (e) {
+      report("rod_tree_rename", e);
+    } finally {
+      setSavingName(false);
     }
-
-    if (editingSetup) {
-      const { error } = await supabase
-        .from('user_rod_setups')
-        .update({ ...form })
-        .eq('id', editingSetup.id);
-      if (error) {
-        toast.error('Failed to update setup');
-        return;
-      }
-      toast.success('Setup updated');
-    } else {
-      const { error } = await supabase
-        .from('user_rod_setups')
-        .insert({ ...form, user_id: user.id });
-      if (error) {
-        toast.error('Failed to create setup');
-        return;
-      }
-      toast.success('Setup created');
-    }
-
-    setDialogOpen(false);
-    fetchSetups();
   }
 
-  async function handleDelete(id: string) {
-    const { error } = await supabase
-      .from('user_rod_setups')
-      .delete()
-      .eq('id', id);
-    if (error) {
-      toast.error('Failed to delete setup');
-      return;
-    }
-    toast.success('Setup deleted');
-    fetchSetups();
+  function askDeleteRig(rig: TreeRig) {
+    setPending({
+      question: `Delete rig ‘${rig.name}’?`,
+      done: `Deleted rig ‘${rig.name}’`,
+      run: () => retireRig(rig.id),
+      lineIds: [],
+      rigIds: [rig.id],
+    });
   }
+  function askDeleteLine(l: LineNode) {
+    const n = l.rigs.length;
+    setPending({
+      question: n > 0 ? `Delete line ‘${l.line.name}’ and its ${plural(n, "rig")}?` : `Delete line ‘${l.line.name}’?`,
+      done: `Deleted line ‘${l.line.name}’`,
+      run: () => retireLines([l.line.id]),
+      lineIds: [l.line.id],
+      rigIds: [],
+    });
+  }
+  function askDeleteRod(rod: RodNode) {
+    const label = lengthLabel(rod.rod_length_ft);
+    setPending({
+      question: `Delete ${label} and its ${plural(rod.lines.length, "line")} and ${plural(rigTotal(rod.lines), "rig")}?`,
+      done: `Deleted ${weightLabel(rod.rod_weight)} ${label}`,
+      run: () => retireLines(rod.lines.map((l) => l.line.id)),
+      lineIds: rod.lines.map((l) => l.line.id),
+      rigIds: [],
+    });
+  }
+  function askDeleteWeight(w: WeightNode) {
+    const lines = rodLines(w);
+    const label = weightLabel(w.rod_weight);
+    setPending({
+      question: `Delete all ${label} rods: ${plural(lines.length, "line")} and ${plural(rigTotal(lines), "rig")}?`,
+      done: `Deleted all ${label} rods`,
+      run: () => retireLines(lines.map((l) => l.line.id)),
+      lineIds: lines.map((l) => l.line.id),
+      rigIds: [],
+    });
+  }
+
+  const nameEditor = (
+    <form
+      className="flex items-center gap-1 flex-1 min-w-0"
+      onSubmit={(e) => { e.preventDefault(); void saveName(); }}
+    >
+      <Input
+        autoFocus
+        aria-label="Name"
+        maxLength={80}
+        value={editing?.value ?? ""}
+        onChange={(e) => setEditing((ed) => (ed ? { ...ed, value: e.target.value } : ed))}
+        className="h-9"
+      />
+      <Button type="submit" size="icon" variant="ghost" aria-label="Save" disabled={savingName}>
+        <Check className="h-4 w-4" />
+      </Button>
+      <Button type="button" size="icon" variant="ghost" aria-label="Cancel" onClick={() => setEditing(null)}>
+        <X className="h-4 w-4" />
+      </Button>
+    </form>
+  );
+
+  const trash = (label: string, onClick: () => void) => (
+    <Button variant="ghost" size="icon" aria-label={label} onClick={onClick} className="shrink-0">
+      <Trash2 className="h-4 w-4 text-destructive" />
+    </Button>
+  );
+  const pencil = (label: string, onClick: () => void) => (
+    <Button variant="ghost" size="icon" aria-label={label} onClick={onClick} className="shrink-0">
+      <Pencil className="h-4 w-4" />
+    </Button>
+  );
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-[420px] mx-auto p-4 space-y-4">
-        {/* Header */}
+      <div className="max-w-[440px] mx-auto p-4 space-y-4">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/diary')} aria-label="Back">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/diary")} aria-label="Back">
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="text-xl font-semibold">Saved Setups</h1>
+          <h1 className="text-xl font-semibold">Rod set-ups</h1>
         </div>
 
-        <p className="text-sm text-muted-foreground">
-          Create named rod setups to quickly load your favourite configurations when starting a session.
-        </p>
-
-        {/* Create button */}
-        <Button onClick={openCreate} className="w-full">
-          <Plus className="h-4 w-4 mr-2" /> New Setup
-        </Button>
-
-        {/* Setup cards */}
-        {loading ? (
-          <div className="text-center text-muted-foreground py-8">Loading...</div>
-        ) : setups.length === 0 ? (
-          <div className="text-center py-12 space-y-2">
-            <FishSymbol className="h-12 w-12 mx-auto text-muted-foreground/40" />
-            <p className="text-muted-foreground">No saved setups yet</p>
-            <p className="text-sm text-muted-foreground/60">
-              Create your first setup to speed up session starts
-            </p>
+        {isLoading ? (
+          <div className="py-12 flex flex-col items-center gap-3" role="status">
+            <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full" />
+            <p className="text-sm text-muted-foreground">Loading your rod set-ups…</p>
           </div>
+        ) : error ? (
+          <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 space-y-3" role="alert">
+            <p className="text-sm font-medium">Couldn't load your rod set-ups</p>
+            <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
+            <Button variant="outline" onClick={() => void refetch()} disabled={isFetching}>Retry</Button>
+          </div>
+        ) : !tree || tree.length === 0 ? (
+          <p className="text-center text-muted-foreground py-12">
+            No saved rigs yet. Save one when you start a session.
+          </p>
         ) : (
-          <div className="space-y-3">
-            {setups.map((setup) => (
-              <Card key={setup.id}>
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-1 flex-1">
-                      <h3 className="font-medium">{setup.name}</h3>
-                      <div className="text-sm text-muted-foreground space-y-0.5">
-                        {setup.style && <p>Style: {setup.style}</p>}
-                        {setup.rig && <p>Rig: {setup.rig}</p>}
-                        {setup.line_type && <p>Line: {setup.line_type}</p>}
-                        {setup.retrieve && <p>Retrieve: {setup.retrieve}</p>}
-                        {setup.depth_zone && <p>Depth: {setup.depth_zone}</p>}
+          <div className="space-y-6">
+            {tree.map((w) => (
+              <section key={`w-${w.rod_weight ?? "none"}`} aria-label={weightLabel(w.rod_weight)} className="space-y-2">
+                <div className="flex items-center justify-between border-b pb-1">
+                  <h2 className="text-lg font-semibold font-mono">{weightLabel(w.rod_weight)}</h2>
+                  {trash(`Delete all ${weightLabel(w.rod_weight)} rods`, () => askDeleteWeight(w))}
+                </div>
+
+                {w.rods.map((rod) => (
+                  <div key={`r-${rod.rod_length_ft ?? "none"}`} className="pl-3 border-l-2 border-border space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-base font-medium">{lengthLabel(rod.rod_length_ft)}</h3>
+                      {trash(`Delete ${lengthLabel(rod.rod_length_ft)} rod`, () => askDeleteRod(rod))}
+                    </div>
+
+                    {rod.lines.map((l) => (
+                      <div key={l.line.id} className="pl-3 border-l-2 border-border space-y-2">
+                        <div className="flex items-center gap-1 min-h-[40px]">
+                          {editing?.kind === "line" && editing.id === l.line.id ? nameEditor : (
+                            <>
+                              <div className="flex-1 min-w-0 text-sm font-medium truncate">{l.line.name}</div>
+                              {pencil(`Rename line ${l.line.name}`, () => setEditing({ kind: "line", id: l.line.id, value: l.line.name }))}
+                              {trash(`Delete line ${l.line.name}`, () => askDeleteLine(l))}
+                            </>
+                          )}
+                        </div>
+
+                        {l.rigs.length === 0 && (
+                          <p className="pl-3 text-xs text-muted-foreground">No rigs on this line.</p>
+                        )}
+                        {l.rigs.map((rig) => {
+                          const flies = lastFliesLabel(rig);
+                          return (
+                            <div key={rig.id} className="ml-3 rounded-lg border bg-card p-3">
+                              <div className="flex items-center gap-1">
+                                {editing?.kind === "rig" && editing.id === rig.id ? nameEditor : (
+                                  <>
+                                    <div className="flex-1 min-w-0 text-sm font-semibold truncate">{rig.name}</div>
+                                    {pencil(`Rename rig ${rig.name}`, () => setEditing({ kind: "rig", id: rig.id, value: rig.name }))}
+                                    {trash(`Delete rig ${rig.name}`, () => askDeleteRig(rig))}
+                                  </>
+                                )}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {[leaderLabel(rig) || "No leader set", `${rig.fly_count}-fly`, rig.style].filter(Boolean).join(" · ")}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {flies
+                                  ? `Last flies: ${flies}${rig.last_flies_at ? ` (${shortDate(rig.last_flies_at)})` : ""}`
+                                  : "No flies kept yet"}
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
-                      {setup.usage_count > 0 && (
-                        <p className="text-xs text-muted-foreground/60">
-                          Used {setup.usage_count} time{setup.usage_count !== 1 ? 's' : ''}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(setup)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" onClick={() => handleDelete(setup.id)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
+                    ))}
                   </div>
-                </CardContent>
-              </Card>
+                ))}
+              </section>
             ))}
           </div>
         )}
-
-        {/* Create/Edit dialog */}
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-[400px]">
-            <DialogHeader>
-              <DialogTitle>{editingSetup ? 'Edit Setup' : 'New Setup'}</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="name">Setup Name *</Label>
-                <Input
-                  id="name"
-                  placeholder="e.g. Helios 6ft Floating Buzzer"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                />
-              </div>
-              <div>
-                <Label htmlFor="rod_name">Rod</Label>
-                <Input
-                  id="rod_name"
-                  placeholder="e.g. Sage Igniter 9ft 6wt"
-                  value={form.rod_name || ''}
-                  onChange={(e) => setForm({ ...form, rod_name: e.target.value || null })}
-                />
-              </div>
-              <div>
-                <Label htmlFor="style">Style</Label>
-                <Input
-                  id="style"
-                  placeholder="e.g. Buzzer, Lure, Nymph"
-                  value={form.style || ''}
-                  onChange={(e) => setForm({ ...form, style: e.target.value || null })}
-                />
-              </div>
-              <div>
-                <Label htmlFor="rig">Rig</Label>
-                <Input
-                  id="rig"
-                  placeholder="e.g. Washing Line - Floating Line"
-                  value={form.rig || ''}
-                  onChange={(e) => setForm({ ...form, rig: e.target.value || null })}
-                />
-              </div>
-              <div>
-                <Label htmlFor="line_type">Line</Label>
-                <Input
-                  id="line_type"
-                  placeholder="e.g. Floating, Intermediate, Di-5"
-                  value={form.line_type || ''}
-                  onChange={(e) => setForm({ ...form, line_type: e.target.value || null })}
-                />
-              </div>
-              <div>
-                <Label htmlFor="retrieve">Retrieve</Label>
-                <Input
-                  id="retrieve"
-                  placeholder="e.g. Figure-of-Eight Slow"
-                  value={form.retrieve || ''}
-                  onChange={(e) => setForm({ ...form, retrieve: e.target.value || null })}
-                />
-              </div>
-              <div>
-                <Label htmlFor="depth_zone">Depth Zone</Label>
-                <Input
-                  id="depth_zone"
-                  placeholder="e.g. Upper, Mid, Deep"
-                  value={form.depth_zone || ''}
-                  onChange={(e) => setForm({ ...form, depth_zone: e.target.value || null })}
-                />
-              </div>
-              <Button onClick={handleSave} className="w-full">
-                {editingSetup ? 'Update Setup' : 'Create Setup'}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
       </div>
+
+      <AlertDialog open={!!pending} onOpenChange={(open) => { if (!open) setPending(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{pending?.question}</AlertDialogTitle>
+            <AlertDialogDescription>
+              Past sessions keep their record. You can undo this for a few seconds afterwards.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void confirmDelete()}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

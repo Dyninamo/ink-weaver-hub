@@ -17,6 +17,7 @@ import { formatDistanceToNow } from "date-fns";
 import { createSession, endSession } from "@/services/diaryService";
 import SetupWizard, { type WizardCommit } from "@/components/diary/setup/SetupWizard";
 import { positionsForFlyCount } from "@/components/diary/setup/vocabulary";
+import { saveToTree } from "@/services/rodTree";
 import { logEvent } from "@/services/eventLogger";
 import DiaryAutocomplete, { type AutocompleteOption } from "@/components/diary/DiaryAutocomplete";
 
@@ -297,6 +298,8 @@ export default function DiaryNew() {
           style: rod.style,
           dropper_count: Math.max(0, rod.flyCount - 1),
           flies_on_cast: validFlies,
+          angler_line_id: commit.anglerLineId,
+          angler_rig_id: commit.anglerRigId,
           started_at: new Date().toISOString(),
           is_active: true,
         })
@@ -305,34 +308,26 @@ export default function DiaryNew() {
       if (rodErr) throw rodErr;
       createdRodId = (rodRow as any)?.id ?? null;
 
-      // ---- 8c. user_presets (optional) ----
+      // ---- 8c. rod tree (optional) ---- 281
+      // Saving the rig is separate from starting the session: a failure is shown and logged,
+      // and the session and its rod row stay.
       if (commit.savePreset) {
-        const presetId = crypto.randomUUID();
-        // Canonical rod-blob shape — matches RodSetupState exactly so the chooser
-        // can deserialise without translation. See prompt 203 §1 for context.
-        const rodBlob = {
-          id: presetId,
-          name: commit.savePreset.name,
-          rodWeight: rod.rodWeight,
-          rodLengthFt: rod.rodLengthFt,
-          lineProfile: rod.lineProfile,
-          leaderId: rod.leaderId,
-          leaderMaterial: rod.leaderMaterial,
-          leaderLengthFt: rod.leaderLengthFt,
-          leaderStrengthLb: rod.leaderStrengthLb,
-          style: rod.style,
-          flyCount: rod.flyCount,
-          flies: commit.savePreset.includeFlies ? validFlies : {},
-        };
-        const { error: presetErr } = await supabase.from("user_presets").insert({
-          id: presetId,
-          user_id: user.id,
-          name: commit.savePreset.name,
-          rod: rodBlob as any,
-          water_type: venueWaterType,
-          include_flies: commit.savePreset.includeFlies,
-        });
-        if (presetErr) throw presetErr;
+        try {
+          const saved = await saveToTree(user.id, rod, commit.savePreset.name, commit.savePreset.includeFlies);
+          if (createdRodId) {
+            const { error: linkErr } = await supabase
+              .from("session_rods" as any)
+              .update({ angler_line_id: saved.line.id, angler_rig_id: saved.rig.id })
+              .eq("id", createdRodId);
+            if (linkErr) throw linkErr;
+          }
+          if (!saved.created) toast.success(`Saved to your rig ‘${saved.rig.name}’`);
+        } catch (saveErr: any) {
+          const message = saveErr?.message ?? String(saveErr);
+          console.error("Failed to save rig:", saveErr);
+          logEvent("error", { context: "rod_tree_save", message }, session.id);
+          toast.error(`Session started, but the rig wasn't saved: ${message}`, { duration: 8000 });
+        }
       }
 
       // Side-effect calls — reuse matchedVenue resolved before insert (prompt 174).

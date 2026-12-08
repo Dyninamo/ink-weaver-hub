@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { addEvent, normaliseFliesOnCast, type CurrentSetup, type FliesOnCast, type FlyOnCast } from "@/services/diaryService";
 import { fixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { logEvent } from "@/services/eventLogger";
 import { isOfflineError } from "@/hooks/useOnlineStatus";
@@ -230,39 +229,8 @@ export default function ChangeFlow({
         event_conditions: latestWeather?.conditions ?? null,
       } as any);
 
-      // Persist new setup state to session_rods so subsequent CatchFlow reads
-      // see post-change values (not the original setup snapshot). Non-blocking.
-      try {
-        const rodUpdates: Record<string, any> = {};
-        if (field === "style")    rodUpdates.style = next.style;
-        if (field === "line")     rodUpdates.line_profile = next.line_type;
-        if (field === "fly")      rodUpdates.flies_on_cast = next.flies_on_cast;
-        if (field === "droppers" && typeof newValue === "number") {
-          rodUpdates.dropper_count = Math.max(0, newValue);
-        }
-        if (Object.keys(rodUpdates).length > 0) {
-          const { error: rodErr } = await supabase
-            .from("session_rods" as any)
-            .update(rodUpdates)
-            .eq("session_id", sessionId)
-            .eq("is_active", true);
-          if (rodErr) {
-            console.warn("session_rods sync failed:", rodErr.message);
-            logEvent("warning", { context: "rod_sync_after_change", field, message: rodErr.message }, sessionId);
-            toast.warning(
-              "Change saved, but rod state didn't sync. Refresh the page and verify the new setup is shown.",
-              { duration: 6000 }
-            );
-          }
-        }
-      } catch (rodWriteErr: any) {
-        console.warn("session_rods sync threw:", rodWriteErr?.message);
-        logEvent("error", { context: "rod_sync_after_change", field, message: rodWriteErr?.message }, sessionId);
-        toast.warning(
-          "Change saved, but rod state didn't sync. Refresh the page and verify the new setup is shown.",
-          { duration: 6000 }
-        );
-      }
+      // 281: session_rods is the starting record and is not rewritten. The change event above
+      // carries the new set-up; readers get it through getCurrentSetup.
 
       logEvent("session.change", { session_id: sessionId, field, has_reason: !!reason }, sessionId);
       toast.success("Change saved");

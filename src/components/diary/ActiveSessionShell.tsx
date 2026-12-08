@@ -20,6 +20,7 @@ import VenueOutreachDialog from "./VenueOutreachDialog";
 import AskGhillieOverlay from "./AskGhillieOverlay";
 import VenuePickerOverlay from "./VenuePickerOverlay";
 import { supabase } from "@/integrations/supabase/client";
+import { rigWriteBacks, writeBackLastFlies, type RigRodRow } from "@/services/rodTree";
 import { useActiveSession } from "@/contexts/ActiveSessionContext";
 import { acquireWakeLock, releaseWakeLock } from "@/lib/wakeLock";
 import { useSessionTrailRecorder } from "@/lib/useSessionTrailRecorder";
@@ -29,6 +30,7 @@ import {
   endSession,
   pollSessionWeather,
   getCurrentSetup,
+  getSessionEvents,
   type CurrentSetup,
   type FishingSession,
   type SessionEvent,
@@ -126,15 +128,32 @@ export default function ActiveSessionShell({
     if (phase !== "end_confirm") return;
     let cancelled = false;
     (async () => {
-      const { data } = await supabase
-        .from("session_rods" as any)
-        .select("rod_weight, rod_length_ft, line_profile")
-        .eq("session_id", sessionId)
-        .eq("rod_index", activeRodIndex)
-        .maybeSingle();
-      if (!cancelled && data) setActiveRodRow(data as any);
+      // 281: weight and length from the row (they cannot change in a session); the line from
+      // the rod's set-up as it is now.
+      const [{ data }, setup] = await Promise.all([
+        supabase
+          .from("session_rods" as any)
+          .select("rod_weight, rod_length_ft, line_profile")
+          .eq("session_id", sessionId)
+          .eq("rod_index", activeRodIndex)
+          .maybeSingle(),
+        getCurrentSetup(sessionId, activeRodIndex, events).catch((e) => {
+          logEvent("error", { context: "end_confirm_setup", message: e?.message ?? String(e) }, sessionId);
+          return null;
+        }),
+      ]);
+      if (cancelled) return;
+      const row = (data as any) ?? null;
+      if (row || setup) {
+        setActiveRodRow({
+          rod_weight: row?.rod_weight ?? null,
+          rod_length_ft: row?.rod_length_ft ?? null,
+          line_profile: setup?.line_type ?? row?.line_profile ?? null,
+        });
+      }
     })();
     return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, sessionId, activeRodIndex]);
 
   function repollWeather() {
@@ -152,11 +171,47 @@ export default function ActiveSessionShell({
       try { await trailRecorder.flush({ final: true }); } catch (e) { console.warn("trail flush", e); }
       await endSession(sessionId, {});
       setEndSaveDone(true);
+      // 281 Task 6: best-effort and visible; never blocks ending the session.
+      void keepLastFliesOnRigs();
     } catch (err: any) {
       console.error("endSession failed:", err);
       setEndSaveError(err?.message || "Failed to end session");
     }
     refreshActiveSession();
+  }
+
+  // 281 Task 6: each rod picked from a saved rig hands its final cast back to that rig, unless
+  // the angler changed style, line, leader or droppers (then the rod no longer matches the rig).
+  async function keepLastFliesOnRigs() {
+    try {
+      const { data: rodRows, error } = await supabase
+        .from("session_rods" as any)
+        .select("rod_index, angler_rig_id, style, line_profile, flies_on_cast, dropper_count")
+        .eq("session_id", sessionId)
+        .not("angler_rig_id", "is", null);
+      if (error) throw error;
+      const rods = ((rodRows ?? []) as unknown) as RigRodRow[];
+      if (rods.length === 0) return;
+      const allEvents = await getSessionEvents(sessionId);
+      for (const w of rigWriteBacks(rods, allEvents as SessionEvent[])) {
+        if ("skipped" in w) {
+          logEvent("rig.last_flies_skipped", { rig_id: w.rigId, rod_index: w.rodIndex, key: w.skipped }, sessionId);
+          continue;
+        }
+        try {
+          await writeBackLastFlies(w.rigId, w.flies);
+          logEvent("rig.last_flies_saved", { rig_id: w.rigId, rod_index: w.rodIndex }, sessionId);
+        } catch (e: any) {
+          const message = e?.message ?? String(e);
+          logEvent("error", { context: "rig_last_flies", rig_id: w.rigId, message }, sessionId);
+          toast.error(`Session saved, but your rig's last flies weren't kept: ${message}`);
+        }
+      }
+    } catch (e: any) {
+      const message = e?.message ?? String(e);
+      logEvent("error", { context: "rig_last_flies", message }, sessionId);
+      toast.error(`Session saved, but your rig's last flies weren't kept: ${message}`);
+    }
   }
 
   async function handleSyncingComplete() {
@@ -333,7 +388,7 @@ export default function ActiveSessionShell({
         activeRodIndex={activeRodIndex}
         onSwitchRod={async (rod: SessionRod) => {
           setActiveRodIndex(rod.rod_index);
-          // Hydrate from session_rods + events overlay (prompt 182 §3).
+          // 281: this rod's events over its starting row.
           const setup = await getCurrentSetup(sessionId, rod.rod_index);
           setCurrentSetup(setup);
           toast.success(`Switched to ${rod.name || `Rod ${rod.rod_index}`}`);
