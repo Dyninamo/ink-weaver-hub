@@ -225,7 +225,8 @@ Deno.serve(async (req) => {
       .from('session_events')
       .select('*')
       .eq('session_id', session_id)
-      .order('event_time', { ascending: true })
+      // 274: a passport event may have no time; those sort last, in sort_order.
+      .order('event_time', { ascending: true, nullsFirst: false })
       .order('sort_order', { ascending: true })
 
     if (eventsErr) {

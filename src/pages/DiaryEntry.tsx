@@ -1,5 +1,6 @@
 // TODO: inline event editing (tap event → field picker in-row). Deferred — Round 4 polish.
 import { useState, useEffect, useCallback, useRef } from "react";
+import { compareEventTime, formatEventTime } from "@/lib/eventTime";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useActiveSession } from "@/contexts/ActiveSessionContext";
@@ -117,7 +118,7 @@ export default function DiaryEntry() {
       // Keep events ordered by event_time (prompt 218 — back-dated catches must
       // not sort to the end).
       setEvents(
-        [...e].sort((a, b) => Date.parse(a.event_time) - Date.parse(b.event_time))
+        [...e].sort(compareEventTime)
       );
       setTrail(t);
 
@@ -261,7 +262,7 @@ export default function DiaryEntry() {
         // Re-insert + sort
         setEvents((curr) =>
           [...curr, evCopy].sort(
-            (a, b) => Date.parse(a.event_time) - Date.parse(b.event_time),
+            compareEventTime,
           )
         );
       }
@@ -275,7 +276,7 @@ export default function DiaryEntry() {
           window.clearTimeout(timer);
           setEvents((curr) =>
             [...curr, evCopy].sort(
-              (a, b) => Date.parse(a.event_time) - Date.parse(b.event_time),
+              compareEventTime,
             )
           );
           toast.success("Restored.");
@@ -310,12 +311,8 @@ export default function DiaryEntry() {
     return parts.length ? parts.join(' · ') : 'Setup change';
   }
 
-  function formatTime(isoStr: string): string {
-    return new Date(isoStr).toLocaleTimeString("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  }
+  // 274: no time when the event has none (passport returns rarely record one).
+  const formatTime = formatEventTime;
 
   function formatDate(dateStr: string): string {
     return new Date(dateStr + "T00:00:00").toLocaleDateString("en-GB", {
@@ -733,8 +730,7 @@ export default function DiaryEntry() {
                               .join(" · ")}
                           </p>
                           <p className={cn("text-xs", mutedClass)}>
-                            {event.spot && `${event.spot} · `}
-                            {formatTime(event.event_time)}
+                            {[event.spot, formatTime(event.event_time)].filter(Boolean).join(" · ")}
                           </p>
                         </div>
                         {/* Per-fish Trophy button removed — social features not yet finalised (prompt 186). */}

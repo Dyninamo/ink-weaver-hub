@@ -1,4 +1,5 @@
 import { Fish, Circle, RefreshCw, Clock, ChevronRight, Sparkles } from "lucide-react";
+import { formatEventTime } from "@/lib/eventTime";
 import type { CurrentSetup, FishingSession, SessionEvent } from "@/services/diaryService";
 
 interface ReadyViewProps {
@@ -24,9 +25,8 @@ function elapsed(startIso: string | null | undefined): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
+// 274: no time when the event has none.
+const formatTime = formatEventTime;
 
 function formatFlies(flies: any): string | null {
   if (!flies) return null;

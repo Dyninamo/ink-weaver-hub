@@ -36,7 +36,8 @@ export interface SessionEvent {
   id: string;
   session_id: string;
   event_type: 'catch' | 'blank' | 'change' | 'got_away';
-  event_time: string;
+  /** 274: NULL on a passport event whose return recorded no time. */
+  event_time: string | null;
   sort_order: number;
   species: string | null;
   weight_lb: number | null;
