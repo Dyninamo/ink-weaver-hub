@@ -48,8 +48,8 @@ events are all untimed gets one period over its `duration_minutes` with `catch_b
 
 | File | Line | Change |
 |---|---|---|
-| `supabase/functions/_shared/session_allocation.ts` | 101–108 | new `hasEventTime(e)` |
-| same | 102 (`sessionClock`) | the session's start falls back to the first event **that has a time** |
+| `supabase/functions/_shared/session_allocation.ts` | 113–119 | new `hasEventTime(e)` |
+| same | 103 (`sessionClock`) | the session's start falls back to the first event **that has a time** |
 | same | `segmentWeatherPeriods`, `eventRel` | the last event's time is taken from timed events only |
 | same | `allocateEventsToPeriods`, `ordered` | timed first by time, untimed after by `sort_order` |
 | same | period loop | an untimed event leaves the clock where it was; `catch_by_hour` only for a timed catch; `setup_change_log[].time` is `null` for an untimed change |
