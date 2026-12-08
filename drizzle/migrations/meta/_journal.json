@@ -148,6 +148,20 @@
       "when": 1796718638667,
       "tag": "0020_diary_last_edit_wins_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796729216231,
+      "tag": "0021_test_fixtures_agent",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796729341682,
+      "tag": "0022_test_fixtures_agent_required",
+      "breakpoints": true
     }
   ]
 }

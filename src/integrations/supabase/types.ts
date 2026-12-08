@@ -5105,17 +5105,20 @@ export type Database = {
       }
       test_fixtures: {
         Row: {
+          agent: string
           id: string
           kind: string
           note: string | null
         }
         ComputedFields: never
         Insert: {
+          agent: string
           id: string
           kind: string
           note?: string | null
         }
         Update: {
+          agent?: string
           id?: string
           kind?: string
           note?: string | null

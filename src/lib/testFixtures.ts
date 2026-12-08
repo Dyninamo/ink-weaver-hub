@@ -1,8 +1,14 @@
-// Prompt 271 — the test venue is invisible to everyone but the test accounts, and a test session
+// Prompts 271/273 — a test venue is invisible to everyone but its own agent's test accounts, and a test session
 // (fixture user OR fixture venue) triggers none of the shared side-effects.
 import { supabase } from "@/integrations/supabase/client";
 
-export interface TestFixtures { users: string[]; venues: string[] }
+export type FixtureAgent = "claude" | "lovable";
+export interface TestFixtures {
+  users: string[];
+  venues: string[];
+  /** 273: which agent each fixture belongs to, by fixture id. */
+  agents?: Record<string, FixtureAgent | null | undefined>;
+}
 
 let cached: Promise<TestFixtures> | null = null;
 
@@ -10,22 +16,27 @@ let cached: Promise<TestFixtures> | null = null;
 export function loadTestFixtures(): Promise<TestFixtures> {
   if (!cached) {
     cached = (async () => {
-      const { data, error } = await (supabase as any).from("test_fixtures").select("kind, id");
+      const { data, error } = await (supabase as any).from("test_fixtures").select("kind, id, agent");
       if (error) { cached = null; throw error; }
-      const rows = (data ?? []) as Array<{ kind: string; id: string }>;
+      const rows = (data ?? []) as Array<{ kind: string; id: string; agent: FixtureAgent | null }>;
       return {
         users: rows.filter((r) => r.kind === "user").map((r) => r.id),
         venues: rows.filter((r) => r.kind === "venue").map((r) => r.id),
+        agents: Object.fromEntries(rows.map((r) => [r.id, r.agent])),
       };
     })();
   }
   return cached;
 }
 
-/** Venue ids this user must not see: every fixture venue, unless the user is a fixture user. */
+/**
+ * Venue ids this user must not see (273): a fixture venue shows only to a fixture user of the
+ * same agent. The owner, every real user and a signed-out visitor see none of them.
+ */
 export function hiddenVenueIds(f: TestFixtures, userId: string | null | undefined): Set<string> {
-  if (userId && f.users.includes(userId)) return new Set();
-  return new Set(f.venues);
+  const agent = userId && f.users.includes(userId) ? f.agents?.[userId] : null;
+  if (!agent) return new Set(f.venues);
+  return new Set(f.venues.filter((v) => f.agents?.[v] !== agent));
 }
 
 export function isTestSession(f: TestFixtures, userId: string | null | undefined, venueId: string | null | undefined): boolean {

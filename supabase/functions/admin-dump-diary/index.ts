@@ -12,6 +12,7 @@ const ALLOWED_TABLES = new Set([
   "session_events",
   "session_trails", "fly_colour_requests",
   "diary_tombstones", // 272: deletes, so master's pull can apply them
+  "test_fixtures", // 273: master's pull skips fixture users and venues from this list
 ]);
 
 const MAX_LIMIT = 5000;
