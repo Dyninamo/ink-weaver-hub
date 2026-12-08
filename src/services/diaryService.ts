@@ -396,8 +396,9 @@ export async function pollSessionWeather(sessionId: string): Promise<WeatherSnap
 
 /** Triggers compute-session-summary and logs the outcome.
  *  Was fire-and-forget per prompt 145 — promoted to await + log per prompt 201 §1.2
- *  after that pattern hid a 100%-fail UUID/TEXT mismatch for weeks. */
-export async function triggerSessionSummary(sessionId: string): Promise<void> {
+ *  after that pattern hid a 100%-fail UUID/TEXT mismatch for weeks.
+ *  283: resolves true when the summary was computed, false when it failed. */
+export async function triggerSessionSummary(sessionId: string): Promise<boolean> {
   const t0 = performance.now();
   try {
     const { data, error } = await supabase.functions.invoke('compute-session-summary', {
@@ -411,7 +412,7 @@ export async function triggerSessionSummary(sessionId: string): Promise<void> {
         error: (error as any).message ?? String(error),
       }, sessionId);
       console.error('Session summary computation failed:', error);
-      return;
+      return false;
     }
     logEvent('session_summary.computed', {
       session_id: sessionId,
@@ -419,6 +420,7 @@ export async function triggerSessionSummary(sessionId: string): Promise<void> {
       total_fish: (data as any)?.total_fish ?? null,
       weather_periods: (data as any)?.weather_periods ?? null,
     }, sessionId);
+    return true;
   } catch (err) {
     logEvent('session_summary.failed', {
       session_id: sessionId,
@@ -426,6 +428,7 @@ export async function triggerSessionSummary(sessionId: string): Promise<void> {
       error: (err as Error).message ?? String(err),
     }, sessionId);
     console.error('Session summary computation failed:', err);
+    return false;
   }
 }
 

@@ -97,6 +97,10 @@ export default function DiaryEntry() {
   const [notableOpen, setNotableOpen] = useState(false);
   const [notablePrefill, setNotablePrefill] = useState<string | null>(null);
   const [venueId, setVenueId] = useState<string | null>(null);
+  // 283: where the map centres when the session has no trail and no placed event.
+  const [venuePosition, setVenuePosition] = useState<{ lat: number; lon: number } | null>(null);
+  const currentIdRef = useRef<string | undefined>(id);
+  currentIdRef.current = id;
 
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -141,15 +145,19 @@ export default function DiaryEntry() {
         [...e].sort(compareEventTime)
       );
       // Resolve venue_id from venues_new
-      if (s.venue_name) {
-        const { data: venue } = await supabase
-          .from('venues_new')
-          .select('venue_id')
-          .ilike('name', s.venue_name)
+      // 283: by venue_id when the session has one, else by name; the position feeds the map.
+      if (s.venue_id || s.venue_name) {
+        const q = supabase.from('venues_new').select('venue_id, latitude, longitude');
+        const { data: venue } = await (s.venue_id ? q.eq('venue_id', s.venue_id) : q.ilike('name', s.venue_name))
           .limit(1)
           .maybeSingle();
         if (venue) {
           setVenueId(venue.venue_id);
+          setVenuePosition(
+            venue.latitude != null && venue.longitude != null
+              ? { lat: Number(venue.latitude), lon: Number(venue.longitude) }
+              : null,
+          );
         }
       }
 
@@ -262,8 +270,20 @@ export default function DiaryEntry() {
   }
   // 282: an event moved on the map — the timeline re-sorts and the summary follows.
   function handleEventMoved() {
-    if (id) void triggerSessionSummary(id);
-    void loadData();
+    void refreshTotals("event");
+  }
+  // 283: the stored summary follows every committed change to a finished session's events.
+  async function refreshTotals(what: "catch" | "event", sessionId: string | undefined = id) {
+    if (!sessionId) return;
+    const ok = await triggerSessionSummary(sessionId);
+    if (!ok) {
+      toast.error(`Your ${what} is saved, but the session totals didn't update`, {
+        duration: 15000,
+        action: { label: "Retry", onClick: () => void refreshTotals(what, sessionId) },
+      });
+    }
+    // Only when this page still shows that session (a delete can finish after leaving it).
+    if (currentIdRef.current === sessionId) void loadData();
   }
   function showInTimeline(eventId: string) {
     setTab("timeline");
@@ -287,12 +307,13 @@ export default function DiaryEntry() {
   }
   function handleEditorSaved() {
     setEditorOpen(false);
-    void loadData();
+    void refreshTotals("catch");
   }
   async function handleDeleteCatch(ev: SessionEvent) {
     // Soft-undo: keep the row visible until the timer elapses (mirrors
     // deleteSession's pattern). On undo, we never actually delete.
     const evId = ev.id;
+    const sessionId = id;
     const evCopy = { ...ev };
     setEvents((curr) => curr.filter((x) => x.id !== evId));
     let cancelled = false;
@@ -300,6 +321,8 @@ export default function DiaryEntry() {
       if (cancelled) return;
       try {
         await deleteEvent(evId);
+        // 283: only now — the undo window has passed and the delete went through.
+        void refreshTotals("catch", sessionId);
       } catch (err: any) {
         toast.error(err?.message || "Failed to delete catch");
         // Re-insert + sort
@@ -760,6 +783,11 @@ export default function DiaryEntry() {
             trail={trail}
             events={events}
             trailError={trailError}
+            fallbackCentre={
+              (session as any).latitude != null && (session as any).longitude != null
+                ? { lat: Number((session as any).latitude), lon: Number((session as any).longitude) }
+                : venuePosition
+            }
             onRetryTrail={() => void loadTrail(id)}
             onShowInTimeline={showInTimeline}
             guardEdit={guardEdit}

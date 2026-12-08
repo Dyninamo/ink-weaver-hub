@@ -82,6 +82,8 @@ interface Props {
   /** An active session: no Move, no adding. */
   readOnly?: boolean;
   trailError?: boolean;
+  /** 283: with no trail and no placed event, the map centres here (session, else venue). */
+  fallbackCentre?: { lat: number; lon: number } | null;
   onRetryTrail?: () => void;
   onShowInTimeline?: (eventId: string) => void;
   /** 272: every edit goes through the edit warning. */
@@ -94,7 +96,7 @@ interface Props {
 }
 
 export default function SessionTrailMap({
-  sessionId, trail, events, readOnly = false, trailError = false, onRetryTrail,
+  sessionId, trail, events, readOnly = false, trailError = false, fallbackCentre = null, onRetryTrail,
   onShowInTimeline, guardEdit, onMoved, onAddCatchAt, summarise = defaultSummary,
 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -126,7 +128,11 @@ export default function SessionTrailMap({
   const unlocated = useMemo(() => events.filter((e) => !hasPosition(e)), [events]);
   const selected = selectedId ? events.find((e) => e.id === selectedId) ?? null : null;
   const canEdit = !readOnly && hasTrail;
-  const nothingToShow = !hasTrail && located.length === 0;
+  // 283: without a trail an event can still be placed or moved by hand.
+  const canMove = !readOnly;
+  const centreLat = fallbackCentre?.lat ?? null;
+  const centreLon = fallbackCentre?.lon ?? null;
+  const nothingToShow = !hasTrail && located.length === 0 && centreLat == null;
 
   const radiusNow = useCallback((): number => {
     const map = mapRef.current;
@@ -144,13 +150,20 @@ export default function SessionTrailMap({
     setMove((m) => (m ? { ...m, timeMs: clamped, lat: fix.latitude, lon: fix.longitude, acc: fix.accuracy } : m));
   }, [sorted, tMin, tMax]);
 
-  function startMove(event: SessionEvent) {
+  function startMove(event: SessionEvent, mode: "trail" | "manual" = "trail") {
     const wasMs = event.event_time ? Date.parse(event.event_time) : null;
     setSelectedId(null);
     setAddAt(null);
     setChoices(null);
     setMoveMessage(null);
-    if (hasPosition(event)) {
+    if (mode === "manual" || !hasTrail) {
+      // By hand: the time stays; an event with no position gets its pin from a tap.
+      const placed = hasPosition(event);
+      setMove({
+        event, wasMs, timeMs: wasMs, offTrail: true, acc: null,
+        lat: placed ? Number(event.latitude) : null, lon: placed ? Number(event.longitude) : null,
+      });
+    } else if (hasPosition(event)) {
       setMove({
         event, wasMs, timeMs: wasMs, offTrail: false,
         lat: Number(event.latitude), lon: Number(event.longitude), acc: event.gps_accuracy ?? null,
@@ -212,7 +225,12 @@ export default function SessionTrailMap({
   const onTapRef = useRef<(lat: number, lon: number) => void>(() => {});
   onTapRef.current = (lat, lon) => {
     setSelectedId(null);
-    if (move || !canEdit || !onAddCatchAt) return;
+    if (move) {
+      // 283: by hand, a tap places an event that has no pin yet.
+      if (move.offTrail && move.lat == null) setMove({ ...move, lat, lon, acc: null });
+      return;
+    }
+    if (!canEdit || !onAddCatchAt) return;
     const visits = findTrailVisits(sorted, { lat, lon }, radiusNow());
     if (visits.length === 0) {
       setAddAt(null);
@@ -339,14 +357,16 @@ export default function SessionTrailMap({
 
     // Fit once per set of points (not on every selection).
     const all = [...linePts, ...located.map((e) => [Number(e.latitude), Number(e.longitude)] as [number, number])];
-    const key = `${linePts.length}:${located.map((e) => `${e.id}@${e.latitude},${e.longitude}`).join("|")}`;
+    // 283: nothing placed yet — the session's or the venue's position.
+    if (all.length === 0 && centreLat != null && centreLon != null) all.push([centreLat, centreLon]);
+    const key = `${linePts.length}:${centreLat},${centreLon}:${located.map((e) => `${e.id}@${e.latitude},${e.longitude}`).join("|")}`;
     if (all.length > 0 && fittedRef.current !== key) {
       fittedRef.current = key;
       map.invalidateSize();
       if (all.length === 1) map.setView(all[0], 16, { animate: false });
       else map.fitBounds(L.latLngBounds(all), { padding: [30, 30], maxZoom: 17, animate: false });
     }
-  }, [sorted, located, selectedId, movingId, nothingToShow, trailError]);
+  }, [sorted, located, selectedId, movingId, nothingToShow, trailError, centreLat, centreLon]);
 
   // The draggable pin of the event being moved.
   useEffect(() => {
@@ -391,12 +411,16 @@ export default function SessionTrailMap({
   return (
     <div className="space-y-3">
       {!hasTrail && (
-        <p className="text-sm text-muted-foreground">No GPS track for this session</p>
+        <p className="text-sm text-muted-foreground">
+          {nothingToShow ? "No position for this session or its venue" : "No GPS track for this session"}
+        </p>
       )}
 
       {move && (
         <div className="rounded-md bg-primary/10 text-primary px-3 py-2 text-sm font-medium" role="status">
-          {move.offTrail ? "Drag the pin to where it happened" : "Drag the pin along your trail"}
+          {!move.offTrail
+            ? "Drag the pin along your trail"
+            : move.lat == null ? "Tap the map where it happened" : "Drag the pin to where it happened"}
         </div>
       )}
 
@@ -430,7 +454,7 @@ export default function SessionTrailMap({
           )}
           <div className="flex items-center justify-between gap-3">
             <Label htmlFor="off-trail-switch">Off the trail</Label>
-            <Switch id="off-trail-switch" checked={move.offTrail} onCheckedChange={setOffTrail} />
+            <Switch id="off-trail-switch" checked={move.offTrail} onCheckedChange={setOffTrail} disabled={!hasTrail} />
           </div>
           {moveMessage && <p className="text-xs text-destructive" role="alert">{moveMessage}</p>}
           {choices?.kind === "move" && (
@@ -470,7 +494,7 @@ export default function SessionTrailMap({
                 Show in timeline
               </Button>
             )}
-            {canEdit && (
+            {canMove && (
               <Button size="sm" onClick={() => void (guardEdit ? guardEdit(() => startMove(selected)) : startMove(selected))}>
                 Move
               </Button>
@@ -521,15 +545,25 @@ export default function SessionTrailMap({
                 {TYPE_LABEL[e.event_type] ?? e.event_type}
                 <span className="text-xs text-muted-foreground"> · {summarise(e)}</span>
               </span>
-              {canEdit && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="shrink-0"
-                  onClick={() => void (guardEdit ? guardEdit(() => startMove(e)) : startMove(e))}
-                >
-                  Place on trail
-                </Button>
+              {canMove && !nothingToShow && (
+                <span className="flex gap-1.5 shrink-0">
+                  {hasTrail && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void (guardEdit ? guardEdit(() => startMove(e, "trail")) : startMove(e, "trail"))}
+                    >
+                      Place on trail
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void (guardEdit ? guardEdit(() => startMove(e, "manual")) : startMove(e, "manual"))}
+                  >
+                    {hasTrail ? "Place by hand" : "Place"}
+                  </Button>
+                </span>
               )}
             </div>
           ))}
