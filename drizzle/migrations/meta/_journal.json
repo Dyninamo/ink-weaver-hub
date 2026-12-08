@@ -162,6 +162,13 @@
       "when": 1796729341682,
       "tag": "0022_test_fixtures_agent_required",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796734065170,
+      "tag": "0023_passport_event_times_nullable",
+      "breakpoints": true
     }
   ]
 }

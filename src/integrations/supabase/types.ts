@@ -162,6 +162,22 @@ export type Database = {
         }
         Relationships: []
       }
+      _bak_274_passport_event_times: {
+        Row: {
+          event_time: string | null
+          id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          event_time?: string | null
+          id?: string | null
+        }
+        Update: {
+          event_time?: string | null
+          id?: string | null
+        }
+        Relationships: []
+      }
       advice_tactical_plans: {
         Row: {
           flies: string
@@ -3603,7 +3619,7 @@ export type Database = {
           event_pressure_trend: string | null
           event_rain_mm: number | null
           event_temp: number | null
-          event_time: string
+          event_time: string | null
           event_type: string
           event_wind_dir: string | null
           event_wind_gusts: number | null
@@ -3666,7 +3682,7 @@ export type Database = {
           event_pressure_trend?: string | null
           event_rain_mm?: number | null
           event_temp?: number | null
-          event_time?: string
+          event_time?: string | null
           event_type: string
           event_wind_dir?: string | null
           event_wind_gusts?: number | null
@@ -3728,7 +3744,7 @@ export type Database = {
           event_pressure_trend?: string | null
           event_rain_mm?: number | null
           event_temp?: number | null
-          event_time?: string
+          event_time?: string | null
           event_type?: string
           event_wind_dir?: string | null
           event_wind_gusts?: number | null
