@@ -59,7 +59,8 @@ Deno.serve(async (req) => {
     }
 
     const totalSessions = summaries?.length || 0
-    const uniqueAnglers = new Set((summaries || []).map((s: any) => s.user_id)).size
+    // 275: a summary with no owner is never counted as an angler.
+    const uniqueAnglers = new Set((summaries || []).filter((s: any) => s.user_id).map((s: any) => s.user_id)).size
     const dates = ((summaries || []).map((s: any) => s.session_date)).sort()
     const diaryDateRange = dates.length > 0 ? `${dates[0]} to ${dates[dates.length - 1]}` : null
 

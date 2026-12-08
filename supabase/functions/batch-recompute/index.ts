@@ -99,7 +99,8 @@ async function computeVenueStatsInline(supabase: any, venueId: string, fixtures:
   const summaries = (allSummaries || []).filter((s: any) => !fixtures.users.has(s.user_id))
 
   const totalSessions = summaries?.length || 0
-  const uniqueAnglers = new Set(summaries?.map((s: any) => s.user_id)).size
+  // 275: a summary with no owner is never counted as an angler.
+  const uniqueAnglers = new Set((summaries || []).filter((s: any) => s.user_id).map((s: any) => s.user_id)).size
   const dates = (summaries?.map((s: any) => s.session_date) || []).sort()
   const diaryDateRange = dates.length > 0 ? `${dates[0]} to ${dates[dates.length - 1]}` : null
 
@@ -286,6 +287,8 @@ Deno.serve(async (req) => {
       .from('fishing_sessions')
       .select('id', { count: 'exact', head: true })
       .eq('is_active', false)
+      // 275: passport returns have no owner and no summary; they stay out of shared figures (phase 5 moves them out of fishing_sessions).
+      .not('user_id', 'is', null)
 
     if (venueFilter) totalQuery = totalQuery.eq('venue_name', venueFilter)
     const { count: totalCompleted } = await totalQuery
@@ -295,6 +298,8 @@ Deno.serve(async (req) => {
       .from('fishing_sessions')
       .select('id, venue_name, session_date, user_id')
       .eq('is_active', false)
+      // 275: passport returns have no owner and no summary; they stay out of shared figures (phase 5 moves them out of fishing_sessions).
+      .not('user_id', 'is', null)
       .order('session_date', { ascending: true })
       .limit(1000)
 
@@ -330,6 +335,7 @@ Deno.serve(async (req) => {
           total_completed: totalCompleted || 0,
           already_computed: existingIds.size,
           needs_compute: needCompute.length,
+          skipped_no_owner: 0,
           by_venue: byVenue,
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -345,6 +351,7 @@ Deno.serve(async (req) => {
     const errors: { session_id: string, error_message: string }[] = []
     let totalFishAll = 0
     let skippedNoVenue = 0
+    let skippedNoOwner = 0
     const affectedPairs = new Set<string>()
     const affectedVenues = new Set<string>()
     // 271: a test session keeps its own summary row but touches no shared figure.
@@ -355,6 +362,11 @@ Deno.serve(async (req) => {
         const result = await computeOneSession(supabase, sess.id)
         if (!result.venueId) {
           skippedNoVenue++
+          continue
+        }
+        // 275: belt and braces; a session with no owner never reaches the shared figures.
+        if (!result.userId) {
+          skippedNoOwner++
           continue
         }
         if (isTestSession(fixtures, result.userId, result.venueId)) continue
@@ -400,9 +412,10 @@ Deno.serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: true,
-        processed: batch.length - errors.length - skippedNoVenue,
+        processed: batch.length - errors.length - skippedNoVenue - skippedNoOwner,
         failed: errors.length,
         skipped_no_venue: skippedNoVenue,
+        skipped_no_owner: skippedNoOwner,
         remaining,
         total_fish: totalFishAll,
         errors,
