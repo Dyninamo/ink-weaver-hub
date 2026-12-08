@@ -1,257 +1,17 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireAdmin } from "../_shared/admin_auth.ts";
-import { loadTestFixtures, isTestSession, type TestFixtures } from "../_shared/test_fixtures.ts";
+import { loadTestFixtures } from "../_shared/test_fixtures.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-// 274: the period and catch maths is compute-session-summary's allocation.ts, so a rebuild writes
-// the same summary as the live path (it used to carry its own, older copy).
-import { summariseSession, fallbackWeatherFromEvents } from "../_shared/session_allocation.ts";
-
-// ===== INLINE ANGLER STATS =====
-
-async function computeAnglerStatsInline(supabase: any, userId: string, venueId: string) {
-  const { data: summaries } = await supabase
-    .from('session_summaries')
-    .select('total_fish, session_hours, weather_periods, session_date')
-    .eq('user_id', userId)
-    .eq('venue_id', venueId)
-
-  if (!summaries || summaries.length === 0) return
-
-  const totalSessions = summaries.length
-  const totalFish = summaries.reduce((sum: number, s: any) => sum + (s.total_fish || 0), 0)
-  const totalHours = summaries.reduce((sum: number, s: any) => sum + (s.session_hours || 0), 0)
-  const catchRate = Math.round((totalFish / totalSessions) * 100) / 100
-  const fishPerHour = totalHours > 0 ? Math.round((totalFish / totalHours) * 100) / 100 : 0
-  const lastSessionDate = summaries.reduce((latest: string, s: any) =>
-    s.session_date > latest ? s.session_date : latest, summaries[0].session_date)
-
-  const techAccum: Record<string, { minutes: number, catches: number, sessionDates: Set<string> }> = {}
-  let totalMinutes = 0
-  let totalCatches = 0
-
-  for (const summary of summaries) {
-    for (const period of (summary.weather_periods || [])) {
-      for (const tech of (period.techniques || [])) {
-        const key = tech.technique || 'Unknown'
-        if (!techAccum[key]) techAccum[key] = { minutes: 0, catches: 0, sessionDates: new Set() }
-        techAccum[key].minutes += tech.minutes || 0
-        techAccum[key].catches += tech.catches || 0
-        techAccum[key].sessionDates.add(summary.session_date)
-        totalMinutes += tech.minutes || 0
-        totalCatches += tech.catches || 0
-      }
-    }
-  }
-
-  const techniqueStats: Record<string, any> = {}
-  for (const [key, val] of Object.entries(techAccum)) {
-    const effortPct = totalMinutes > 0 ? val.minutes / totalMinutes : 0
-    const catchPct = totalCatches > 0 ? val.catches / totalCatches : 0
-    techniqueStats[key] = {
-      effort_pct: Math.round(effortPct * 100) / 100,
-      catch_pct: Math.round(catchPct * 100) / 100,
-      effectiveness: effortPct > 0 ? Math.round((catchPct / effortPct) * 100) / 100 : 0,
-      sessions: val.sessionDates.size,
-    }
-  }
-
-  await supabase
-    .from('angler_venue_stats')
-    .upsert({
-      user_id: userId, venue_id: venueId,
-      total_sessions: totalSessions, total_fish: totalFish,
-      total_hours: Math.round(totalHours * 10) / 10,
-      catch_rate: catchRate, fish_per_hour: fishPerHour,
-      technique_stats: techniqueStats, last_session_date: lastSessionDate,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'user_id,venue_id' })
-
-  const { data: venueStats } = await supabase
-    .from('venue_stats')
-    .select('mean_catch_rate')
-    .eq('venue_id', venueId)
-    .maybeSingle()
-
-  if (venueStats?.mean_catch_rate && venueStats.mean_catch_rate > 0) {
-    await supabase
-      .from('angler_venue_stats')
-      .update({ general_ability: Math.round((catchRate / venueStats.mean_catch_rate) * 100) / 100 })
-      .eq('user_id', userId)
-      .eq('venue_id', venueId)
-  }
-}
-
-// ===== INLINE VENUE STATS =====
-
-async function computeVenueStatsInline(supabase: any, venueId: string, fixtures: TestFixtures) {
-  // 271: a fixture venue has no figures, and fixture users' sessions count at no venue.
-  if (fixtures.venues.has(venueId)) return
-  const { data: allSummaries } = await supabase
-    .from('session_summaries')
-    .select('user_id, session_date')
-    .eq('venue_id', venueId)
-  const summaries = (allSummaries || []).filter((s: any) => !fixtures.users.has(s.user_id))
-
-  const totalSessions = summaries?.length || 0
-  // 275: a summary with no owner is never counted as an angler.
-  const uniqueAnglers = new Set((summaries || []).filter((s: any) => s.user_id).map((s: any) => s.user_id)).size
-  const dates = (summaries?.map((s: any) => s.session_date) || []).sort()
-  const diaryDateRange = dates.length > 0 ? `${dates[0]} to ${dates[dates.length - 1]}` : null
-
-  const { data: anglerStats } = await supabase
-    .from('angler_venue_stats')
-    .select('catch_rate, fish_per_hour, user_id')
-    .eq('venue_id', venueId)
-    .gte('total_sessions', 3)
-
-  const realAnglerStats = (anglerStats || []).filter((a: any) => !fixtures.users.has(a.user_id))
-  const qualifiedRates = realAnglerStats.map((a: any) => a.catch_rate).filter((r: any) => r !== null && r !== undefined)
-  const meanCatchRate = qualifiedRates.length > 0
-    ? Math.round(qualifiedRates.reduce((a: number, b: number) => a + b, 0) / qualifiedRates.length * 100) / 100
-    : null
-
-  const qualifiedFPH = realAnglerStats.map((a: any) => a.fish_per_hour).filter((r: any) => r !== null && r !== undefined)
-  const meanFishPerHour = qualifiedFPH.length > 0
-    ? Math.round(qualifiedFPH.reduce((a: number, b: number) => a + b, 0) / qualifiedFPH.length * 100) / 100
-    : null
-
-  await supabase
-    .from('venue_stats')
-    .upsert({
-      venue_id: venueId, total_diary_sessions: totalSessions,
-      total_anglers: uniqueAnglers, mean_catch_rate: meanCatchRate,
-      mean_fish_per_hour: meanFishPerHour, diary_date_range: diaryDateRange,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'venue_id' })
-
-  if (meanCatchRate && meanCatchRate > 0) {
-    const { data: allAnglerStats } = await supabase
-      .from('angler_venue_stats')
-      .select('user_id, catch_rate')
-      .eq('venue_id', venueId)
-
-    for (const stat of (allAnglerStats || [])) {
-      if (stat.catch_rate !== null && stat.catch_rate !== undefined) {
-        await supabase
-          .from('angler_venue_stats')
-          .update({ general_ability: Math.round((stat.catch_rate / meanCatchRate) * 100) / 100 })
-          .eq('user_id', stat.user_id)
-          .eq('venue_id', venueId)
-      }
-    }
-  }
-}
-
-// ===== COMPUTE ONE SESSION =====
-
-async function computeOneSession(
-  supabase: any,
-  sessionId: string,
-): Promise<{ totalFish: number, venueId: string, userId: string }> {
-  const { data: session, error: sessErr } = await supabase
-    .from('fishing_sessions')
-    .select('*')
-    .eq('id', sessionId)
-    .single()
-
-  if (sessErr || !session) throw new Error(`Session not found: ${sessErr?.message || 'no data'}`)
-
-  const { data: events } = await supabase
-    .from('session_events')
-    .select('*')
-    .eq('session_id', sessionId)
-    // 274: a passport event may have no time; those sort last, in sort_order.
-    .order('event_time', { ascending: true, nullsFirst: false })
-    .order('sort_order', { ascending: true })
-
-  // ── Venue resolution (per prompt 191): mirror compute-session-summary ──
-  // 1) session_venue_map cached canonical id
-  const { data: venueMap } = await supabase
-    .from('session_venue_map')
-    .select('venue_id')
-    .eq('session_venue_name', session.venue_name)
-    .maybeSingle()
-
-  let venueId: string | null = venueMap?.venue_id ?? null
-
-  // 2) exact case-insensitive name match in venues_new
-  if (!venueId && session.venue_name) {
-    const { data: venueRow } = await supabase
-      .from('venues_new')
-      .select('venue_id')
-      .ilike('name', session.venue_name)
-      .maybeSingle()
-    venueId = venueRow?.venue_id ?? null
-  }
-
-  // 269: no "home water" fallback; a session whose name matches no venue counts toward no venue.
-
-  if (!venueId) {
-    console.log(`[batch-recompute] No venue match for session ${sessionId}, skipping`)
-    return { totalFish: 0, venueId: '', userId: session.user_id }
-  }
-
-  const venue = { id: venueId }
-
-
-  const { weatherPeriods, totalFish: allocatedFish, setupChanges, weatherLog } = summariseSession(session, events || [])
-  // 270 guard, as the live path: every catch event is counted.
-  const catchCount = (events || []).filter((e: any) => e.event_type === 'catch').length
-  const totalFish = allocatedFish === catchCount ? allocatedFish : catchCount
-
-  if (weatherLog.length === 0) {
-    const fb = fallbackWeatherFromEvents(events || [])
-    for (const wp of weatherPeriods) {
-      if (wp.weather.temp === null) {
-        wp.weather = fb
-        wp.weather_confidence = 'event_fallback'
-      }
-    }
-  }
-
-  let sessionHours: number | null = null
-  if (session.duration_minutes) {
-    sessionHours = Math.round((session.duration_minutes / 60) * 100) / 100
-  } else if (session.start_time && session.end_time) {
-    sessionHours = Math.round(
-      ((new Date(session.end_time).getTime() - new Date(session.start_time).getTime()) / 3600000) * 100
-    ) / 100
-  }
-  const fishPerHour = sessionHours && sessionHours > 0
-    ? Math.round((totalFish / sessionHours) * 100) / 100
-    : 0
-
-  const summaryRow = {
-    session_id: sessionId,
-    user_id: session.user_id,
-    venue_id: venue.id,
-    session_date: session.session_date,
-    session_hours: sessionHours,
-    total_fish: totalFish,
-    fish_per_hour: fishPerHour,
-    blanked: totalFish === 0,
-    weather_periods: weatherPeriods,
-    setup_changes_count: setupChanges.length,
-    setup_change_log: setupChanges,
-    is_private: false,
-    blank_confidence: (events || []).find((e: any) => e.event_type === 'blank')?.blank_confidence || null,
-    satisfaction_score: session.satisfaction_score || null,
-  }
-
-  const { error: upsertErr } = await supabase
-    .from('session_summaries')
-    .upsert(summaryRow, { onConflict: 'session_id' })
-
-  if (upsertErr) throw new Error(`Upsert failed: ${upsertErr.message}`)
-
-  return { totalFish, venueId: venue.id, userId: session.user_id }
-}
+// 274/278: the summary write is _shared/session_summary_write.ts, the same code as
+// compute-session-summary, so a rebuild writes the same summary as the live path and the figures
+// follow a session that moved (the figure maths itself is in SQL).
+import { writeSessionSummary, refreshFigures, parseSessionIds, type FigurePair } from "../_shared/session_summary_write.ts";
 
 // ===== MAIN HANDLER =====
 
@@ -281,6 +41,62 @@ Deno.serve(async (req) => {
     const dryRun = body.dry_run === true
     const batchSize = Math.min(Math.max(body.batch_size || 50, 1), 200)
     const venueFilter = body.venue_name || null
+
+    // 278 Task 4: redo exactly the named sessions, whether or not they have a summary.
+    const named = parseSessionIds(body.session_ids)
+    if (!named.ok) {
+      return new Response(JSON.stringify({ success: false, error: named.error }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+    if (named.given) {
+      const errors: { session_id: string, error_message: string }[] =
+        named.invalid.map((id) => ({ session_id: id, error_message: 'Not a session id' }))
+      // deno-lint-ignore no-explicit-any
+      const found = new Map<string, any>()
+      for (let i = 0; i < named.ids.length; i += 100) {
+        const { data, error } = await supabase.from('fishing_sessions').select('*').in('id', named.ids.slice(i, i + 100))
+        if (error) throw new Error(`fishing_sessions: ${error.message}`)
+        for (const row of data || []) found.set(row.id, row)
+      }
+      for (const id of named.ids) {
+        if (!found.has(id.toLowerCase()) && !found.has(id)) errors.push({ session_id: id, error_message: 'Session not found' })
+      }
+      const taken = named.ids.length + named.invalid.length
+      const base = { session_ids: true, requested: named.requested, taken, not_taken: named.requested - taken }
+      if (dryRun) {
+        return new Response(JSON.stringify({ dry_run: true, ...base, found: found.size, errors }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      }
+      const fixtures = await loadTestFixtures(supabase)
+      const affected: FigurePair[] = []
+      let processed = 0, skippedNoVenue = 0, skippedNoOwner = 0, summariesDeleted = 0, totalFishAll = 0
+      for (const session of found.values()) {
+        // 275: a session with no owner (a passport return) has no summary and reaches no shared figure.
+        if (!session.user_id) { skippedNoOwner++; continue }
+        try {
+          const result = await writeSessionSummary(supabase, session, fixtures)
+          affected.push(...result.affected)
+          if (result.summaryDeleted) summariesDeleted++
+          if (result.status !== 'written') { skippedNoVenue++; continue }
+          processed++
+          if (!result.testSession) totalFishAll += result.totalFish
+        } catch (err: any) {
+          errors.push({ session_id: session.id, error_message: err.message || String(err) })
+        }
+      }
+      const figures = await refreshFigures(supabase, affected)
+      return new Response(
+        JSON.stringify({
+          success: true, ...base,
+          processed, failed: errors.length,
+          skipped_no_venue: skippedNoVenue, skipped_no_owner: skippedNoOwner,
+          summaries_deleted: summariesDeleted, remaining: 0, total_fish: totalFishAll, errors,
+          angler_stats_updated: figures.anglerUpdated, angler_stats_failed: figures.anglerFailed,
+          venue_stats_updated: figures.venueUpdated, venue_stats_failed: figures.venueFailed,
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
 
     // Count total completed sessions
     let totalQuery = supabase
@@ -342,9 +158,8 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Per prompt 191: venue resolution moved into computeOneSession
-    // (mirrors compute-session-summary: session_venue_map → venues_new ilike; no home fallback, 269).
-    // No upfront venues fetch needed; sessions with unresolvable venues are soft-skipped.
+    // Venue resolution and the summary write are in _shared/session_summary_write.ts
+    // (session_venue_map → venues_new ilike; no home fallback, 269). Sessions with no venue are soft-skipped.
 
     // Process batch
     const batch = needCompute.slice(0, batchSize)
@@ -352,60 +167,42 @@ Deno.serve(async (req) => {
     let totalFishAll = 0
     let skippedNoVenue = 0
     let skippedNoOwner = 0
-    const affectedPairs = new Set<string>()
-    const affectedVenues = new Set<string>()
+    const affected: FigurePair[] = []
     // 271: a test session keeps its own summary row but touches no shared figure.
     const fixtures = await loadTestFixtures(supabase)
 
     for (const sess of batch) {
       try {
-        const result = await computeOneSession(supabase, sess.id)
-        if (!result.venueId) {
-          skippedNoVenue++
-          continue
-        }
+        const { data: session, error: sessErr } = await supabase
+          .from('fishing_sessions')
+          .select('*')
+          .eq('id', sess.id)
+          .single()
+        if (sessErr || !session) throw new Error(`Session not found: ${sessErr?.message || 'no data'}`)
         // 275: belt and braces; a session with no owner never reaches the shared figures.
-        if (!result.userId) {
+        if (!session.user_id) {
           skippedNoOwner++
           continue
         }
-        if (isTestSession(fixtures, result.userId, result.venueId)) continue
+        const result = await writeSessionSummary(supabase, session, fixtures)
+        affected.push(...result.affected)
+        if (result.status !== 'written') {
+          skippedNoVenue++
+          continue
+        }
+        if (result.testSession) continue
         totalFishAll += result.totalFish
-        affectedPairs.add(`${result.userId}|${result.venueId}`)
-        affectedVenues.add(result.venueId)
       } catch (err: any) {
         errors.push({ session_id: sess.id, error_message: err.message || String(err) })
       }
     }
 
-    // Cascade: angler stats
-    let anglerStatsUpdated = 0
-    let anglerStatsFailed = 0
-    for (const pair of affectedPairs) {
-      const [userId, venueId] = pair.split('|')
-      try {
-        await computeAnglerStatsInline(supabase, userId, venueId)
-        anglerStatsUpdated++
-      } catch (err) {
-        anglerStatsFailed++
-        console.error(`Angler stats failed for ${userId}/${venueId}:`, err)
-      }
-    }
-
-    // Cascade: venue stats
-    let venueStatsUpdated = 0
-    let venueStatsFailed = 0
-    for (const venueId of affectedVenues) {
-      try {
-        await computeVenueStatsInline(supabase, venueId, fixtures)
-        venueStatsUpdated++
-      } catch (err) {
-    const envResp = envErrorResponse(err, corsHeaders);
-    if (envResp) return envResp;
-        venueStatsFailed++
-        console.error(`Venue stats failed for ${venueId}:`, err)
-      }
-    }
+    // Cascade: angler stats, then venue stats (SQL; 278)
+    const figures = await refreshFigures(supabase, affected)
+    const anglerStatsUpdated = figures.anglerUpdated
+    const anglerStatsFailed = figures.anglerFailed
+    const venueStatsUpdated = figures.venueUpdated
+    const venueStatsFailed = figures.venueFailed
 
     const remaining = needCompute.length - batch.length
 
@@ -427,6 +224,8 @@ Deno.serve(async (req) => {
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   } catch (err: unknown) {
+    const envResp = envErrorResponse(err, corsHeaders);
+    if (envResp) return envResp;
     return new Response(
       JSON.stringify({ success: false, error: err instanceof Error ? err.message : String(err) }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

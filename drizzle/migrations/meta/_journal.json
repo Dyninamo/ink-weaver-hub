@@ -183,6 +183,27 @@
       "when": 1796750350443,
       "tag": "0025_share_diary_setting_and_bain_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796752810227,
+      "tag": "0026_figures_follow_session_summaries",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796752993947,
+      "tag": "0027_figures_follow_session_summaries_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796753189453,
+      "tag": "0028_deprecate_bak_277_bain_sessions",
+      "breakpoints": true
     }
   ]
 }

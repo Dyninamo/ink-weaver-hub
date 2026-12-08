@@ -1,17 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import ts from "typescript";
-
-// Exercise the function's own isPracticeVenue without importing Deno's server entrypoint.
-const source = readFileSync("supabase/functions/compute-session-summary/index.ts", "utf8");
-const start = source.indexOf("function isPracticeVenue(");
-const end = source.indexOf("\n}", start) + 2;
-if (start < 0) throw new Error("isPracticeVenue not found");
-const compiled = ts.transpileModule(`${source.slice(start, end)}\nreturn isPracticeVenue;`, {
-  compilerOptions: { target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const isPracticeVenue = new Function(compiled)() as (name: string | null | undefined) => boolean;
+// 278: the rule lives in the shared summary writer that both functions call.
+import { isPracticeVenue } from "../../supabase/functions/_shared/session_summary_write";
 
 describe("269: practice (Home) sessions count toward no venue", () => {
   it("treats Home, in any case or spacing, as practice", () => {
@@ -27,6 +18,8 @@ describe("269: practice (Home) sessions count toward no venue", () => {
   });
 
   it("no longer falls back to the angler's home water", () => {
-    expect(source).not.toContain("home_venue_id");
+    for (const f of ["compute-session-summary/index.ts", "batch-recompute/index.ts", "_shared/session_summary_write.ts"]) {
+      expect(readFileSync(`supabase/functions/${f}`, "utf8")).not.toContain("home_venue_id");
+    }
   });
 });

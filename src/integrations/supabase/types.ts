@@ -7737,6 +7737,7 @@ export type Database = {
     }
     Functions: {
       _diary_upload_prepare: { Args: { p_rows: Json }; Returns: Json }
+      _js_round: { Args: { x: number }; Returns: number }
       _venue_repoint: { Args: { p_from: string; p_to: string }; Returns: Json }
       auto_end_stale_diary_sessions: {
         Args: { p_max_age_hours?: number }
@@ -7813,6 +7814,11 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      recompute_angler_venue_stats: {
+        Args: { p_user: string; p_venue: string }
+        Returns: Json
+      }
+      recompute_venue_stats: { Args: { p_venue: string }; Returns: Json }
       record_reference_value: {
         Args: { p_category: string; p_value: string; p_venue?: string }
         Returns: undefined

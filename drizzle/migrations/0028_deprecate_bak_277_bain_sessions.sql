@@ -1,0 +1,1 @@
+COMMENT ON TABLE public._bak_277_bain_sessions IS 'DEPRECATED (278): master confirmed 277; safe to drop. Kept only because DROP TABLE was refused by the project''s migration permission setting.';
