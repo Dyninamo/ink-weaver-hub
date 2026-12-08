@@ -204,6 +204,13 @@
       "when": 1796753189453,
       "tag": "0028_deprecate_bak_277_bain_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796755898509,
+      "tag": "0029_unknown_sessions_and_orphan_venue_stats",
+      "breakpoints": true
     }
   ]
 }
