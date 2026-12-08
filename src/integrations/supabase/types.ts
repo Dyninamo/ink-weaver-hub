@@ -565,6 +565,28 @@ export type Database = {
         }
         Relationships: []
       }
+      _bak_277_bain_sessions: {
+        Row: {
+          edited_at: string | null
+          id: string | null
+          venue_id: string | null
+          venue_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          edited_at?: string | null
+          id?: string | null
+          venue_id?: string | null
+          venue_name?: string | null
+        }
+        Update: {
+          edited_at?: string | null
+          id?: string | null
+          venue_id?: string | null
+          venue_name?: string | null
+        }
+        Relationships: []
+      }
       advice_tactical_plans: {
         Row: {
           flies: string
@@ -5642,6 +5664,7 @@ export type Database = {
           default_species_river: string
           default_species_stillwater: string
           hide_edit_sync_warning: boolean
+          share_diary_for_advice: boolean
           size_mode: string
           size_unit: string
           updated_at: string
@@ -5655,6 +5678,7 @@ export type Database = {
           default_species_river?: string
           default_species_stillwater?: string
           hide_edit_sync_warning?: boolean
+          share_diary_for_advice?: boolean
           size_mode?: string
           size_unit?: string
           updated_at?: string
@@ -5667,6 +5691,7 @@ export type Database = {
           default_species_river?: string
           default_species_stillwater?: string
           hide_edit_sync_warning?: boolean
+          share_diary_for_advice?: boolean
           size_mode?: string
           size_unit?: string
           updated_at?: string

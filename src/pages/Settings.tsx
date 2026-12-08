@@ -66,6 +66,10 @@ export default function Settings() {
   const [sizeMode, setSizeMode] = useState<"weight" | "length">("weight");
   const [sizeUnits, setSizeUnits] = useState<"imperial" | "metric">("imperial");
   const [confirmDelete, setConfirmDelete] = useState(true);
+  // 277: user_preferences.share_diary_for_advice; no row counts as on.
+  const [shareDiary, setShareDiary] = useState(true);
+  const [shareDiaryReady, setShareDiaryReady] = useState(false);
+  const [savingShareDiary, setSavingShareDiary] = useState(false);
 
   // Appearance
   const [theme, setTheme] = useState<"day" | "dusk" | "system">("system");
@@ -103,6 +107,28 @@ export default function Settings() {
         if (typeof data.default_keep_limit === "number") setKeepLimit(String(data.default_keep_limit));
       }
     })();
+  }, [user]);
+
+  // 277: read the sharing setting; a user with no preferences row is sharing.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase
+        .from("user_preferences")
+        .select("share_diary_for_advice")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (cancelled) return;
+      if (error) {
+        console.error("[Settings] could not read share_diary_for_advice:", error);
+        toast.error(`Couldn't load your diary sharing setting: ${error.message}`);
+        return; // the switch stays disabled: never save over a value we could not read
+      }
+      setShareDiary(data?.share_diary_for_advice ?? true);
+      setShareDiaryReady(true);
+    })();
+    return () => { cancelled = true; };
   }, [user]);
 
   // Local-only appearance prefs
@@ -221,6 +247,23 @@ export default function Settings() {
       .then(() => refreshProfile());
   }
 
+  // 277: writes only this one column, so the preferences the phone app writes are left alone.
+  async function handleShareDiaryToggle(v: boolean) {
+    if (!user || savingShareDiary) return;
+    const previous = shareDiary;
+    setShareDiary(v);
+    setSavingShareDiary(true);
+    const { error } = await supabase
+      .from("user_preferences")
+      .upsert({ user_id: user.id, share_diary_for_advice: v }, { onConflict: "user_id" });
+    setSavingShareDiary(false);
+    if (error) {
+      console.error("[Settings] could not save share_diary_for_advice:", error);
+      setShareDiary(previous);
+      toast.error(`Couldn't save that setting: ${error.message}`);
+    }
+  }
+
   const initial = (profile?.display_name || user?.email || "A").charAt(0).toUpperCase();
 
   return (
@@ -319,6 +362,27 @@ export default function Settings() {
             <Switch checked={confirmDelete} onCheckedChange={handleConfirmDeleteToggle} aria-label="Ask before deleting sessions" />
           </div>
         </div>
+
+        {user && (
+          <div className="settings-row">
+            <div className="settings-row-main">
+              <div className="settings-row-label">Use my diary to improve advice for everyone</div>
+              <div className="settings-row-help">
+                Your entries are never shown to other anglers. Only what they show about where and
+                how fish were caught helps build advice. Turn this off and your diary is used for
+                your own advice only.
+              </div>
+            </div>
+            <div className="settings-row-control">
+              <Switch
+                checked={shareDiary}
+                disabled={!shareDiaryReady || savingShareDiary}
+                onCheckedChange={handleShareDiaryToggle}
+                aria-label="Use my diary to improve advice for everyone"
+              />
+            </div>
+          </div>
+        )}
 
         {/* Appearance */}
         <div className="settings-section-label">Appearance</div>

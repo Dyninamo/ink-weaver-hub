@@ -176,6 +176,13 @@
       "when": 1796738231590,
       "tag": "0024_grafham_owner_and_test_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796750350443,
+      "tag": "0025_share_diary_setting_and_bain_sessions",
+      "breakpoints": true
     }
   ]
 }

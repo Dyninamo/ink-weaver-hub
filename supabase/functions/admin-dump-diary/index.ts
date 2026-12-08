@@ -13,6 +13,7 @@ const ALLOWED_TABLES = new Set([
   "session_trails", "fly_colour_requests",
   "diary_tombstones", // 272: deletes, so master's pull can apply them
   "test_fixtures", // 273: master's pull skips fixture users and venues from this list
+  "user_preferences", // 277: master reads share_diary_for_advice (only that; see below)
 ]);
 
 const MAX_LIMIT = 5000;
@@ -63,7 +64,11 @@ serve(async (req) => {
     requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
   );
 
-  let query = supabase.from(table).select("*").order("id", { ascending: true });
+  // 277: user_preferences has no id (its key is user_id), and master needs only the sharing
+  // setting; units, species and retrieve preferences do not leave the database.
+  let query = table === "user_preferences"
+    ? supabase.from(table).select("user_id, share_diary_for_advice, updated_at").order("user_id", { ascending: true })
+    : supabase.from(table).select("*").order("id", { ascending: true });
   if (table === "diary_tombstones") {
     // 272: (kind, id) is the key, and `since` limits the pull to newer deletes.
     query = query.order("kind", { ascending: true });
