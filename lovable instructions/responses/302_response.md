@@ -98,7 +98,7 @@ address does not return them. What I can say:
 - The app never sends a fixed address: every sign-up, reset and confirm link is built from
   `window.location.origin` (`/auth?redirect=…`, `/auth`, `/reset-password`).
 - Auth requests in the last 14 days came from `https://app.itscatching.uk` and from the Lovable preview.
-The owner can read both values in Lovable under Cloud → Users → Auth settings.
+I cannot confirm from here which of the owner's Lovable screens shows the two values.
 
 **D2.** From the public auth settings (`GET /auth/v1/settings`):
 - **On:** email (password; email confirmation required, sign-ups open) and **Google**.
@@ -197,7 +197,4 @@ voice_transcript, input_method, client_event_id, edited_at, position_source`.
    note that says "Google/Apple OAuth" is out of date.
 3. `create-share-link` builds links on `https://itscatching.uk` (no `app.`), fixed in code, while
    `share-via-email` uses `PUBLIC_SITE_URL`. Both need a decision for the `.fish` move.
-4. D1, the Google callback URL and the default email templates could not be read from here; the owner
-   can read the first two in Lovable's Cloud settings.
-5. A summary changes nothing here, but 299's dead-space remark stands: `fishing_sessions` is 39 rows in
-   30 MB.
+4. D1, the Google callback URL and the default email templates could not be read from here.
