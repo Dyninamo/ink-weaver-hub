@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
-import { hiddenTestVenueIds, withoutHidden } from "@/lib/testFixtures";
 import { toast } from "sonner";
 import { logEvent } from "@/services/eventLogger";
 import { eventFixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
@@ -52,11 +51,9 @@ export default function VenuePickerOverlay({
         .eq("is_searchable", true)
         .order("name")
         .limit(2000);
-      // 271: the test venue shows only to test accounts.
-      const { data: { session: authSession } } = await supabase.auth.getSession();
-      const hidden = await hiddenTestVenueIds(authSession?.user?.id);
+      // 292: the database already left out test venues that are not this user's.
       if (cancelled) return;
-      const list: VenueOption[] = withoutHidden((data ?? []) as any[], hidden).map((v: any) => ({
+      const list: VenueOption[] = ((data ?? []) as any[]).map((v: any) => ({
         name: v.name,
         waterType: classifyWaterType(v.water_types?.water_type),
       }));

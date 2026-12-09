@@ -7,7 +7,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { hiddenTestVenueIds, withoutHidden } from "@/lib/testFixtures";
 import { useToast } from "@/hooks/use-toast";
 import { Search, X, Star, ChevronRight, ChevronDown, ArrowRight, Loader2, MapPin, Navigation, AlertCircle } from "lucide-react";
 import { format, addDays, nextSaturday, isSaturday, isSunday, formatDistanceToNow } from "date-fns";
@@ -193,8 +192,7 @@ const VenueSearch = ({ onAdviceRequest, isLoading = false, loadingMessage = "" }
         .order("created_at", { ascending: false });
 
       if (data) {
-        const hidden = await hiddenTestVenueIds(user.id); // 271
-        const rows = withoutHidden(data as unknown as FavouriteRow[], hidden);
+        const rows = data as unknown as FavouriteRow[];
         const ids = new Set(rows.map((r) => r.venue_id));
         setFavouritedIds(ids);
 
@@ -215,8 +213,7 @@ const VenueSearch = ({ onAdviceRequest, isLoading = false, loadingMessage = "" }
         .limit(50);
 
       if (data) {
-        const hidden = await hiddenTestVenueIds(user.id); // 271
-        const rows = withoutHidden(data as unknown as HistoryRow[], hidden);
+        const rows = data as unknown as HistoryRow[];
         const seen = new Set<string>();
         const deduped: { venue: VenueResult; timestamp: string }[] = [];
         for (const r of rows) {
@@ -272,9 +269,8 @@ const VenueSearch = ({ onAdviceRequest, isLoading = false, loadingMessage = "" }
         setSearchError("Unable to search — check your connection");
         setResults([]);
       } else {
-        // 271: the test venue shows only to test accounts.
-        const hidden = await hiddenTestVenueIds(user?.id);
-        setResults(withoutHidden((data as VenueResult[]) || [], hidden));
+        // 292: the database already left out test venues that are not this user's.
+        setResults((data as VenueResult[]) || []);
       }
       setIsSearching(false);
     };

@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Crosshair, Maximize2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { hiddenTestVenueIds, withoutHidden } from '@/lib/testFixtures';
 import { getActiveSession, getSessionEvents } from '@/services/diaryService';
 import type { FishingSession, SessionEvent } from '@/services/diaryService';
 import MapShell, { MapShellHandle } from '@/components/map/MapShell';
@@ -82,9 +81,8 @@ export default function MapPage() {
         .not('latitude', 'is', null)
         .not('longitude', 'is', null)
         .limit(2000);
-      const hidden = await hiddenTestVenueIds(user?.id); // 271: test venue shows only to test accounts
       if (cancelled) return;
-      if (!error && data) setVenues(withoutHidden(data as unknown as VenuePin[], hidden));
+      if (!error && data) setVenues(data as unknown as VenuePin[]); // 292: the database already left out test venues that are not this user's
       setLoadingVenues(false);
     })();
     return () => {

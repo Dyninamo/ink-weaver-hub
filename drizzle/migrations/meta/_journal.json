@@ -288,6 +288,13 @@
       "when": 1796818536243,
       "tag": "0040_sindri_test_login",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796819638141,
+      "tag": "0041_test_fixtures_hidden_in_the_database",
+      "breakpoints": true
     }
   ]
 }

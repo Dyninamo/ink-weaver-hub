@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { logEvent } from "@/services/eventLogger";
-import { loadTestFixtures, isTestSession } from "@/lib/testFixtures";
+import { isTestSessionFor } from "@/lib/testFixtures";
 import { compareEventTime, eventTimeMs } from "@/lib/eventTime";
 
 // ============================================================
@@ -334,7 +334,7 @@ export async function endSession(id: string, wrapUp: {
 
       // 271: a test session (fixture user or fixture venue) adds no favourite.
       const testSession = venue
-        ? await loadTestFixtures().then((f) => isTestSession(f, currentUser.id, venue.venue_id)).catch(() => false)
+        ? await isTestSessionFor(currentUser.id, venue.venue_id) // 292: a failed read counts as a test session
         : false;
       if (venue && testSession) {
         await supabase.from('user_venue_history').insert({ user_id: currentUser.id, venue_id: venue.venue_id, action: 'diary' });

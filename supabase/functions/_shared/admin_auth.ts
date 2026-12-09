@@ -4,7 +4,8 @@
  *
  * Accepts EITHER:
  *   1. X-Admin-Secret: <secret>  matching ADMIN_API_SECRET env var
- *   2. Bearer JWT belonging to an email in ADMIN_EMAILS
+ *   2. Bearer JWT belonging to an email in public.app_admins (prompt 292: the one admin list,
+ *      also read by SQL is_admin(); there is no list in code)
  *
  * Usage:
  *   const auth = await requireAdmin(req);
@@ -14,10 +15,14 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireEnv } from "./env.ts";
 
-// Admins identified by email. Keep this list tiny — currently just Nick.
-const ADMIN_EMAILS = new Set<string>([
-  "nick.dyne@gmail.com",
-]);
+/** 292: admins are the rows of public.app_admins, read with the service role. A failed read admits nobody. */
+async function isAdminEmail(email: string): Promise<boolean> {
+  if (!email) return false;
+  const admin = createClient(requireEnv("SUPABASE_URL"), requireEnv("SUPABASE_SERVICE_ROLE_KEY"));
+  const { data, error } = await admin.from("app_admins").select("email").eq("email", email.toLowerCase()).maybeSingle();
+  if (error) { console.error("app_admins read failed:", error.message); return false; }
+  return !!data;
+}
 
 export type AdminAuthOk = { ok: true; via: "secret" | "user"; user?: { id: string; email: string } };
 export type AdminAuthErr = { ok: false; status: 401 | 403; error: string };
@@ -52,7 +57,7 @@ export async function requireAdmin(req: Request): Promise<AdminAuthResult> {
     return { ok: false, status: 401, error: "Invalid Bearer token" };
   }
   const email = userData.user.email ?? "";
-  if (!ADMIN_EMAILS.has(email.toLowerCase())) {
+  if (!(await isAdminEmail(email))) {
     return { ok: false, status: 403, error: "Not an admin" };
   }
   return { ok: true, via: "user", user: { id: userData.user.id, email } };

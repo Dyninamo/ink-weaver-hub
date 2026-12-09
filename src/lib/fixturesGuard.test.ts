@@ -4,7 +4,6 @@ import {
   checkFixtureRows, checkFixtureDeleteIds, checkFixtureDeleteTargets,
 } from "../../supabase/functions/admin-upsert/fixtures_guard";
 import { parsePurgeBody } from "../../supabase/functions/admin-purge-test-data/body";
-import { hiddenVenueIds } from "./testFixtures";
 
 describe("291 test_fixtures guard", () => {
   it("accepts a venue row", () => {
@@ -27,13 +26,5 @@ describe("291 sindri is a third agent", () => {
     expect(parsePurgeBody({ agent: "sindri" })).toEqual({ ok: true, agent: "sindri", dry_run: true });
     expect(parsePurgeBody({ agent: "owner" }).ok).toBe(false);
   });
-  it("Sindri sees only his own test venues, and nobody else sees his", () => {
-    const f = {
-      users: ["s", "l"], venues: ["SV", "LV"],
-      agents: { s: "sindri", l: "lovable", SV: "sindri", LV: "lovable" } as const,
-    };
-    expect([...hiddenVenueIds(f, "s")]).toEqual(["LV"]);
-    expect([...hiddenVenueIds(f, "l")]).toEqual(["SV"]);
-    expect([...hiddenVenueIds(f, "real-user")].sort()).toEqual(["LV", "SV"]);
-  });
+  // 292: who sees which test venue is now decided by the database (checked in supabase/tests/292_*.sql).
 });

@@ -1011,6 +1011,19 @@ export type Database = {
         }
         Relationships: []
       }
+      app_admins: {
+        Row: {
+          email: string
+        }
+        ComputedFields: never
+        Insert: {
+          email: string
+        }
+        Update: {
+          email?: string
+        }
+        Relationships: []
+      }
       app_events: {
         Row: {
           app_version: string | null
@@ -8350,11 +8363,15 @@ export type Database = {
         }[]
       }
       increment_share_view: { Args: { p_token: string }; Returns: undefined }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_group_admin: { Args: { target_group_id: string }; Returns: boolean }
+      is_hidden_test_venue: { Args: { v: string }; Returns: boolean }
+      is_hidden_test_venue_name: { Args: { n: string }; Returns: boolean }
       merge_venue: {
         Args: { p_dry_run?: boolean; p_from: string; p_to: string }
         Returns: Json
       }
+      my_test_status: { Args: Record<PropertyKey, never>; Returns: Json }
       purge_expired_verification_codes: {
         Args: Record<PropertyKey, never>
         Returns: number

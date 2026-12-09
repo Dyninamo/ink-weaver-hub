@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { hiddenTestVenueIds, withoutHidden } from "@/lib/testFixtures";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -76,9 +75,8 @@ export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) 
         .ilike("search_text", `%${venueQuery.trim()}%`)
         .eq("is_searchable", true)
         .limit(8);
-      const hidden = await hiddenTestVenueIds(user?.id); // 271: test venue shows only to test accounts
       setSearching(false);
-      if (!error && data) setVenueResults(withoutHidden(data as VenueResult[], hidden));
+      if (!error && data) setVenueResults(data as VenueResult[]);
     }, 280);
     return () => clearTimeout(t);
   }, [venueQuery, step]);

@@ -1,54 +1,45 @@
-// Prompts 271/273 — a test venue is invisible to everyone but its own agent's test accounts, and a test session
-// (fixture user OR fixture venue) triggers none of the shared side-effects.
+// Prompt 292 — the database hides test venues (venues_new filters itself), so no screen hides anything.
+// The client only asks "am I a test login, and which test venues may I see?" through my_test_status(),
+// which returns the caller's own answer and never another user's id. `test_fixtures` is not readable here.
+// A test session (271) triggers none of the shared side-effects; if the question cannot be answered the
+// session is treated as a test session, so a failed read never adds a test session to shared figures.
 import { supabase } from "@/integrations/supabase/client";
 
 export type FixtureAgent = "claude" | "lovable" | "sindri";
-export interface TestFixtures {
-  users: string[];
-  venues: string[];
-  /** 273: which agent each fixture belongs to, by fixture id. */
-  agents?: Record<string, FixtureAgent | null | undefined>;
+export interface TestStatus {
+  is_test_login: boolean;
+  agent: FixtureAgent | null;
+  /** Only the test venues this caller may see: their agent's, all of them for an admin, none for a real user. */
+  test_venue_ids: string[];
 }
 
-let cached: Promise<TestFixtures> | null = null;
+const cache = new Map<string, Promise<TestStatus>>();
 
-/** Read once per page load; a failed read is not cached. */
-export function loadTestFixtures(): Promise<TestFixtures> {
-  if (!cached) {
-    cached = (async () => {
-      const { data, error } = await (supabase as any).from("test_fixtures").select("kind, id, agent");
-      if (error) { cached = null; throw error; }
-      const rows = (data ?? []) as Array<{ kind: string; id: string; agent: FixtureAgent | null }>;
+/** Asked once per signed-in user per page load; a failed call is not cached. */
+export function loadTestStatus(userId: string): Promise<TestStatus> {
+  let p = cache.get(userId);
+  if (!p) {
+    p = (async () => {
+      const { data, error } = await (supabase as any).rpc("my_test_status");
+      if (error || !data) { cache.delete(userId); throw error ?? new Error("my_test_status returned nothing"); }
       return {
-        users: rows.filter((r) => r.kind === "user").map((r) => r.id),
-        venues: rows.filter((r) => r.kind === "venue").map((r) => r.id),
-        agents: Object.fromEntries(rows.map((r) => [r.id, r.agent])),
+        is_test_login: data.is_test_login === true,
+        agent: (data.agent ?? null) as FixtureAgent | null,
+        test_venue_ids: Array.isArray(data.test_venue_ids) ? data.test_venue_ids : [],
       };
     })();
+    cache.set(userId, p);
   }
-  return cached;
+  return p;
 }
 
-/**
- * Venue ids this user must not see (273): a fixture venue shows only to a fixture user of the
- * same agent. The owner, every real user and a signed-out visitor see none of them.
- */
-export function hiddenVenueIds(f: TestFixtures, userId: string | null | undefined): Set<string> {
-  const agent = userId && f.users.includes(userId) ? f.agents?.[userId] : null;
-  if (!agent) return new Set(f.venues);
-  return new Set(f.venues.filter((v) => f.agents?.[v] !== agent));
+/** The caller is a test login, or the venue is one of the test venues they may see. */
+export function isTestSession(s: TestStatus, venueId: string | null | undefined): boolean {
+  return s.is_test_login || (!!venueId && s.test_venue_ids.includes(venueId));
 }
 
-export function isTestSession(f: TestFixtures, userId: string | null | undefined, venueId: string | null | undefined): boolean {
-  return (!!userId && f.users.includes(userId)) || (!!venueId && f.venues.includes(venueId));
-}
-
-export function withoutHidden<T extends { venue_id?: string | null }>(rows: T[], hidden: Set<string>): T[] {
-  return hidden.size === 0 ? rows : rows.filter((r) => !r.venue_id || !hidden.has(r.venue_id));
-}
-
-/** Hidden venue ids for this user. If the list cannot be read, nothing is hidden (search keeps working). */
-export async function hiddenTestVenueIds(userId: string | null | undefined): Promise<Set<string>> {
-  try { return hiddenVenueIds(await loadTestFixtures(), userId); }
-  catch (e) { console.warn("[testFixtures] could not read test_fixtures", e); return new Set(); }
+/** Fails closed: when the status cannot be read, the session counts as a test session. */
+export async function isTestSessionFor(userId: string, venueId: string | null | undefined): Promise<boolean> {
+  try { return isTestSession(await loadTestStatus(userId), venueId); }
+  catch (e) { console.warn("[testFixtures] my_test_status failed; treating the session as a test session", e); return true; }
 }
