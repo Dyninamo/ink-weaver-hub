@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import DisplayNameGate from "@/components/DisplayNameGate";
 import OnboardingGate from "@/components/onboarding/OnboardingGate";
+import TwoStepGate from "@/components/TwoStepGate";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -45,7 +46,8 @@ const ProtectedRoute = ({ children, requireDisplayName = false }: ProtectedRoute
   // Onboarding gate runs first — collects display name + defaults + home water.
   // requireDisplayName remains as a stricter fallback for legacy paths.
   const inner = requireDisplayName ? <DisplayNameGate>{children}</DisplayNameGate> : <>{children}</>;
-  return <OnboardingGate>{inner}</OnboardingGate>;
+  // 293: an account with an authenticator app finishes signing in with its code first.
+  return <TwoStepGate><OnboardingGate>{inner}</OnboardingGate></TwoStepGate>;
 };
 
 export default ProtectedRoute;

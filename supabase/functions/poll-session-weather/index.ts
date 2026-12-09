@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
+import { pickWeatherPosition } from "./position.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -46,7 +47,7 @@ serve(async (req) => {
     // ── Fetch session ──────────────────────────────────────────
     const { data: session, error: sessionErr } = await supabase
       .from("fishing_sessions")
-      .select("id, user_id, venue_name, weather_log, is_active")
+      .select("id, user_id, venue_name, venue_id, latitude, longitude, end_latitude, end_longitude, gps_start_lat, gps_start_lon, weather_log, is_active")
       .eq("id", session_id)
       .single();
 
@@ -67,44 +68,53 @@ serve(async (req) => {
       );
     }
 
-    // ── Look up venue coordinates (venues_new is canonical; venue_metadata fallback) ─
-    let venue: { latitude: number | null; longitude: number | null } | null = null;
-    {
-      const { data } = await supabase
-        .from("venues_new")
-        .select("latitude, longitude")
-        .ilike("name", session.venue_name)
-        .not("latitude", "is", null)
-        .not("longitude", "is", null)
-        .limit(1)
-        .maybeSingle();
-      venue = data;
+    // ── Where the weather is for (prompt 294) ───────────────────
+    // The venue by id; with no venue_id (Home, or a name that matched no venue) the angler's own
+    // latest position for this session. Never a name match: "Home" used to match "Home Fishery".
+    const s = session as any;
+    let venueRow: { latitude: number | null; longitude: number | null } | null = null;
+    let trailPoint: { latitude: number | null; longitude: number | null } | null = null;
+    let eventPoint: { latitude: number | null; longitude: number | null } | null = null;
+    if (s.venue_id) {
+      const { data, error } = await supabase
+        .from("venues_new").select("latitude, longitude").eq("venue_id", s.venue_id).maybeSingle();
+      if (error) console.warn("poll-session-weather venue read failed:", error.message);
+      venueRow = data;
     }
-    if (!venue?.latitude || !venue?.longitude) {
-      const { data } = await supabase
-        .from("venues_new")
-        .select("latitude, longitude")
-        .ilike("name", `%${session.venue_name}%`)
-        .not("latitude", "is", null)
-        .not("longitude", "is", null)
-        .limit(1)
-        .maybeSingle();
-      venue = data;
+    if (!venueRow?.latitude || !venueRow?.longitude) {
+      const [trail, event] = await Promise.all([
+        supabase.from("session_trails").select("latitude, longitude")
+          .eq("session_id", session_id)
+          .not("latitude", "is", null).not("longitude", "is", null)
+          .order("timestamp", { ascending: false, nullsFirst: false })
+          .order("sort_order", { ascending: false })
+          .limit(1).maybeSingle(),
+        supabase.from("session_events").select("latitude, longitude")
+          .eq("session_id", session_id)
+          .not("latitude", "is", null).not("longitude", "is", null)
+          .order("event_time", { ascending: false, nullsFirst: false })
+          .order("sort_order", { ascending: false })
+          .limit(1).maybeSingle(),
+      ]);
+      if (trail.error) console.warn("poll-session-weather trail read failed:", trail.error.message);
+      if (event.error) console.warn("poll-session-weather event read failed:", event.error.message);
+      trailPoint = trail.data; eventPoint = event.data;
     }
-    if (!venue?.latitude || !venue?.longitude) {
-      const { data } = await supabase
-        .from("venue_metadata")
-        .select("latitude, longitude")
-        .ilike("name", `%${session.venue_name}%`)
-        .limit(1)
-        .maybeSingle();
-      venue = data;
-    }
+    const venue = pickWeatherPosition({
+      venue: venueRow,
+      latestTrailPoint: trailPoint,
+      latestEventWithPosition: eventPoint,
+      sessionPositions: [
+        { latitude: s.end_latitude, longitude: s.end_longitude },
+        { latitude: s.latitude, longitude: s.longitude },
+        { latitude: s.gps_start_lat, longitude: s.gps_start_lon },
+      ],
+    });
 
-    if (!venue?.latitude || !venue?.longitude) {
+    if (!venue) {
       return new Response(
-        JSON.stringify({ error: `No coordinates for venue: ${session.venue_name}` }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ skipped: "no position" }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -150,6 +160,7 @@ serve(async (req) => {
       pressure: owm.main.pressure,                                     // hPa
       humidity: owm.main.humidity,                                     // %
       conditions: owm.weather?.[0]?.description ?? null,               // "overcast clouds" etc.
+      position_source: venue.position_source,                          // 294: "venue" | "angler"
     };
 
     // ── Append to weather_log ──────────────────────────────────

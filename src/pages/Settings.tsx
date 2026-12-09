@@ -1,3 +1,4 @@
+import TwoStepSettings from "@/components/admin/TwoStepSettings";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -435,6 +436,9 @@ export default function Settings() {
           sub="Sessions, weather snapshots, fly choices."
           onClick={() => setStorageOpen(true)}
         />
+
+        {/* 293: admins only — two-step sign-in and the read-only diary view */}
+        <TwoStepSettings />
 
         {/* Help */}
         <div className="settings-section-label">Help</div>

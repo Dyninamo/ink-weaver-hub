@@ -694,6 +694,34 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_access_log: {
+        Row: {
+          action: string
+          admin_email: string
+          angler_id: string
+          at: string
+          id: number
+          session_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          admin_email: string
+          angler_id: string
+          at?: string
+          id?: never
+          session_id?: string | null
+        }
+        Update: {
+          action?: string
+          admin_email?: string
+          angler_id?: string
+          at?: string
+          id?: never
+          session_id?: string | null
+        }
+        Relationships: []
+      }
       advice_tactical_plans: {
         Row: {
           flies: string

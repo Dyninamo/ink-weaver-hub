@@ -18,6 +18,8 @@ const ALLOWED_TABLES = new Set([
   "user_presets", "user_rod_setups", "angler_lines", "angler_rigs", "session_rods",
   // 285: passport catch returns, moved out of the diary tables
   "catch_returns", "catch_return_fish",
+  // 293: who looked at whose diary (read-only record)
+  "admin_access_log",
 ]);
 
 // 286: positions stored as `real` are printed by the API with 6 significant digits (about 11 m).

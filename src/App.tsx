@@ -27,6 +27,9 @@ import AdminTestAdvice from "./pages/AdminTestAdvice";
 import AdminRecompute from "./pages/AdminRecompute";
 import AdminVenueSubmissions from "./pages/AdminVenueSubmissions";
 import AdminEvents from "./pages/AdminEvents";
+import AdminAnglers from "./pages/AdminAnglers";
+import AdminAnglerSessions from "./pages/AdminAnglerSessions";
+import AdminAnglerSession from "./pages/AdminAnglerSession";
 import SocialFeed from "./pages/SocialFeed";
 import Leaderboard from "./pages/Leaderboard";
 import SessionShareView from "./pages/SessionShareView";
@@ -135,6 +138,9 @@ const App = () => (
             <Route path="/admin/recompute" element={<Shelled><AdminRecompute /></Shelled>} />
             <Route path="/admin/venue-submissions" element={<Shelled><AdminVenueSubmissions /></Shelled>} />
             <Route path="/admin/events" element={<Shelled><AdminEvents /></Shelled>} />
+            <Route path="/admin/anglers" element={<Shelled><AdminAnglers /></Shelled>} />
+            <Route path="/admin/anglers/:anglerId" element={<Shelled><AdminAnglerSessions /></Shelled>} />
+            <Route path="/admin/anglers/:anglerId/sessions/:sessionId" element={<Shelled><AdminAnglerSession /></Shelled>} />
 
             {/* Manager Portal */}
             <Route path="/manager" element={<Manager><ManagerHome /></Manager>} />
