@@ -1,4 +1,5 @@
 import { corsHeaders } from "../_shared/cors.ts";
+import { pickUsableVenue } from "../_shared/venue_visibility.ts";
 import { callAnthropic } from "../_shared/anthropic.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
@@ -108,20 +109,22 @@ Deno.serve(async (req) => {
     };
 
     if (body.venue_id) {
-      const { data: vRow } = await adminClient
+      // 296: a listed venue, or a provisional one this angler asked for.
+      const { data: vRows } = await adminClient
         .from("venues_new")
-        .select("water_type_id, water_types(water_type)")
+        .select("venue_id, lifecycle, water_type_id, water_types(water_type)")
         .eq("venue_id", body.venue_id)
-        .maybeSingle();
+        .limit(1);
+      const vRow = await pickUsableVenue(adminClient, vRows as any[], user.id);
       waterTypeId = (vRow as any)?.water_type_id ?? null;
       waterTypeLabel = (vRow as any)?.water_types?.water_type ?? null;
     } else if (body.venue_name && body.venue_name !== "Home") {
-      const { data: vRow } = await adminClient
+      const { data: vRows } = await adminClient
         .from("venues_new")
-        .select("water_type_id, water_types(water_type)")
+        .select("venue_id, lifecycle, water_type_id, water_types(water_type)")
         .ilike("name", body.venue_name)
-        .limit(1)
-        .maybeSingle();
+        .limit(10);
+      const vRow = await pickUsableVenue(adminClient, vRows as any[], user.id);
       waterTypeId = (vRow as any)?.water_type_id ?? null;
       waterTypeLabel = (vRow as any)?.water_types?.water_type ?? null;
     }

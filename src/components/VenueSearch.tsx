@@ -553,6 +553,40 @@ const VenueSearch = ({ onAdviceRequest, isLoading = false, loadingMessage = "" }
     }, 150);
   };
 
+  // 296: a request resolved to a venue (a new provisional one, or one we already had).
+  // The database now lets this angler read it; select it and keep it in their favourites.
+  const handleRequestResolved = async (venueId: string, status: "provisional" | "aliased") => {
+    const { data, error } = await supabase
+      .from("venues_new")
+      .select(VENUE_SELECT_FIELDS)
+      .eq("venue_id", venueId)
+      .maybeSingle();
+    if (error || !data) {
+      console.error("Requested venue could not be read:", error);
+      toast({ variant: "destructive", title: "Error", description: "Your water was saved but couldn't be opened. Search for it by name." });
+      setShowAddForm(false);
+      return;
+    }
+    const venue = data as unknown as VenueResult;
+    if (user && !favouritedIds.has(venueId)) {
+      const { error: favError } = await supabase
+        .from("user_venue_favourites")
+        .insert({ user_id: user.id, venue_id: venueId });
+      if (favError && favError.code !== "23505") console.error("Favourite failed:", favError);
+      else {
+        setFavouritedIds((prev) => new Set(prev).add(venueId));
+        setFavouriteVenues((prev) => [venue, ...prev.filter((v) => v.venue_id !== venueId)]);
+      }
+    }
+    toast({
+      title: status === "provisional"
+        ? `Added ${venue.name} for you. Others will see it once we've checked it.`
+        : `That's ${venue.name} — selected.`,
+    });
+    setShowAddForm(false);
+    handleSelectVenue(venue);
+  };
+
   const handleChangeVenue = () => {
     setShowDatePicker(false);
     setIsTransitioning(true);
@@ -707,16 +741,7 @@ const VenueSearch = ({ onAdviceRequest, isLoading = false, loadingMessage = "" }
         <VenueSubmissionForm
           initialName={searchText || debouncedSearch}
           userLocation={userLocation}
-          onRequested={(name) => {
-            setShowAddForm(false);
-            setSearchText(name);
-          }}
-          onSelectExisting={(venueId) => {
-            setShowAddForm(false);
-            const found = results.find((r) => r.venue_id === venueId)
-              || favouriteVenues.find((v) => v.venue_id === venueId);
-            if (found) handleSelectVenue(found);
-          }}
+          onResolved={handleRequestResolved}
           onCancel={() => setShowAddForm(false)}
         />
       </div>

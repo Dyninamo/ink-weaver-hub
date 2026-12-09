@@ -9,5 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Deno tests (run with `deno test`), not Vitest ones.
+    exclude: ["**/node_modules/**", "supabase/functions/**/*.test.ts"],
   },
 });

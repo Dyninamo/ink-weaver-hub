@@ -20,12 +20,20 @@ const ALLOWED_TABLES = new Set([
   "catch_returns", "catch_return_fish",
   // 293: who looked at whose diary (read-only record)
   "admin_access_log",
+  // 296: master's pull of venue requests, and the aliases it published
+  "venue_requests", "venue_aliases",
 ]);
 
 // 286: positions stored as `real` are printed by the API with 6 significant digits (about 11 m).
 // Cast to float8 they come back in full; the cast field comes after `*` and replaces it.
 // Only session_events has `real` position columns: fishing_sessions and session_trails
 // positions are double precision already, so their `*` is complete.
+// 296: tables whose key is not `id`.
+const ORDER_KEYS: Record<string, string[]> = {
+  venue_requests: ["request_id"],
+  venue_aliases: ["alias_norm", "venue_id"],
+};
+
 const PRECISE_POSITIONS: Record<string, string> = {
   session_events: "*, latitude:latitude::float8, longitude:longitude::float8",
 };
@@ -82,7 +90,9 @@ serve(async (req) => {
   // setting; units, species and retrieve preferences do not leave the database.
   let query = table === "user_preferences"
     ? supabase.from(table).select("user_id, share_diary_for_advice, updated_at").order("user_id", { ascending: true })
-    : supabase.from(table).select(PRECISE_POSITIONS[table] ?? "*").order("id", { ascending: true });
+    : supabase.from(table).select(PRECISE_POSITIONS[table] ?? "*").order(ORDER_KEYS[table]?.[0] ?? "id", { ascending: true });
+  // 296: the rest of a key that is not `id`, so paging is stable.
+  for (const column of (ORDER_KEYS[table] ?? []).slice(1)) query = query.order(column, { ascending: true });
   if (table === "diary_tombstones") {
     // 272: (kind, id) is the key, and `since` limits the pull to newer deletes.
     query = query.order("kind", { ascending: true });

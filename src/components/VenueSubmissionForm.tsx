@@ -1,21 +1,22 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { buildVenueRequest, isRequestCapError } from "@/lib/venueRequest";
-import { Loader2, MapPin, ChevronDown, ChevronRight, ArrowLeft } from "lucide-react";
+import {
+  buildRequestVenueBody, formatDistance, isReservedName, newRequestId,
+  type RequestVenueResult, type VenueCandidate,
+} from "@/lib/venueRequest";
+import { Loader2, MapPin, ArrowLeft } from "lucide-react";
 
 interface VenueSubmissionFormProps {
   initialName: string;
   userLocation: { lat: number; lng: number; source: string } | null;
-  /** Prompt 295: a request was filed; there is no venue yet. */
-  onRequested: (name: string) => void;
-  onSelectExisting: (venueId: string) => void;
+  /** Prompt 296: the request resolved to a venue the angler can use now. */
+  onResolved: (venueId: string, status: "provisional" | "aliased") => void;
   onCancel: () => void;
 }
 
@@ -32,48 +33,22 @@ interface Region {
   country: string | null;
 }
 
-interface SimilarVenue {
-  venue_id: string;
-  name: string;
-  county: string | null;
-  level: string;
-}
-
 const UK_POSTCODE_REGEX = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
-
-const RESERVED_NAMES = new Set([
-  "home", "practice", "office", "garden", "test", "tbc", "n/a", "none",
-  "private", "unknown", "anywhere", "everywhere",
-]);
-
-function isReservedName(name: string): boolean {
-  const normalised = name.trim().toLowerCase();
-  if (RESERVED_NAMES.has(normalised)) return true;
-  if (normalised.length < 3) return true;
-  return false;
-}
-
-function stringSimilarity(a: string, b: string): boolean {
-  const al = a.toLowerCase();
-  const bl = b.toLowerCase();
-  return al.includes(bl) || bl.includes(al);
-}
 
 export default function VenueSubmissionForm({
   initialName,
   userLocation,
-  onRequested,
-  onSelectExisting,
+  onResolved,
   onCancel,
 }: VenueSubmissionFormProps) {
   const { user } = useAuth();
 
   const [name, setName] = useState(initialName);
   const [waterType, setWaterType] = useState<"stillwater" | "river" | null>(null);
-  const [showLocation, setShowLocation] = useState(false);
   const [postcode, setPostcode] = useState("");
   const [postcodeError, setPostcodeError] = useState<string | null>(null);
   const [resolvingPostcode, setResolvingPostcode] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [resolvedLat, setResolvedLat] = useState<number | null>(null);
   const [resolvedLng, setResolvedLng] = useState<number | null>(null);
   const [resolvedCounty, setResolvedCounty] = useState<string | null>(null);
@@ -88,15 +63,11 @@ export default function VenueSubmissionForm({
   const [selectedCountyId, setSelectedCountyId] = useState<number | null>(null);
   const [selectedRegionId, setSelectedRegionId] = useState<number | null>(null);
 
-  // Duplicate check
-  const [similarVenues, setSimilarVenues] = useState<SimilarVenue[]>([]);
-  const [duplicateOverridden, setDuplicateOverridden] = useState(false);
-  const [checkingDuplicates, setCheckingDuplicates] = useState(false);
+  // 296: the service's "Is it one of these?" step. One request id covers the question and the answer.
+  const [candidates, setCandidates] = useState<VenueCandidate[] | null>(null);
+  const requestIdRef = useRef<string | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
-
-  // Load counties & regions
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -118,32 +89,11 @@ export default function VenueSubmissionForm({
     });
   }, []);
 
-  // Duplicate check on name change
+  // A changed name, water type or pin is a new question.
   useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (name.trim().length < 3) {
-      setSimilarVenues([]);
-      setDuplicateOverridden(false);
-      return;
-    }
-    debounceRef.current = setTimeout(async () => {
-      setCheckingDuplicates(true);
-      const { data } = await supabase
-        .from("venues_new")
-        .select("venue_id, name, county, level")
-        .ilike("name", `%${name.trim()}%`)
-        .limit(5);
-
-      if (data) {
-        const matches = data.filter((v) => stringSimilarity(v.name, name.trim()));
-        setSimilarVenues(matches as SimilarVenue[]);
-        if (matches.length > 0) {
-          setDuplicateOverridden(false);
-        }
-      }
-      setCheckingDuplicates(false);
-    }, 500);
-  }, [name]);
+    setCandidates(null);
+    requestIdRef.current = null;
+  }, [name, waterType, resolvedLat, resolvedLng]);
 
   // County selection → infer region
   useEffect(() => {
@@ -158,8 +108,6 @@ export default function VenueSubmissionForm({
 
   const inferredRegionId = resolvedRegionId ?? selectedRegionId;
   const inferredCounty = resolvedCounty ?? counties.find((c) => c.county_id === selectedCountyId)?.county_name ?? null;
-  const inferredRegionName = resolvedRegionName ?? regions.find((r) => r.region_id === inferredRegionId)?.region_name ?? null;
-  const inferredCountry = resolvedCountry ?? "England";
   const inferredLat = resolvedLat;
   const inferredLng = resolvedLng;
 
@@ -169,7 +117,8 @@ export default function VenueSubmissionForm({
     ? counties.filter((c) => c.region_id === selectedRegionId)
     : counties;
 
-  const canSubmit = name.trim().length > 0 && waterType != null && !submitting && (similarVenues.length === 0 || duplicateOverridden);
+  const hasPin = inferredLat != null && inferredLng != null;
+  const canSubmit = name.trim().length > 0 && waterType != null && hasPin && !submitting;
 
   const handlePostcodeResolve = async () => {
     const pc = postcode.trim();
@@ -211,15 +160,36 @@ export default function VenueSubmissionForm({
   };
 
   const handleUseGps = () => {
-    if (userLocation) {
-      setResolvedLat(userLocation.lat);
-      setResolvedLng(userLocation.lng);
+    const use = (lat: number, lng: number) => {
+      setResolvedLat(lat);
+      setResolvedLng(lng);
       setLocationSource("gps");
+      setPostcodeError(null);
+    };
+    if (userLocation) return use(userLocation.lat, userLocation.lng);
+    if (!navigator.geolocation) {
+      setPostcodeError("Your location isn't available — enter a postcode instead");
+      return;
     }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => { use(position.coords.latitude, position.coords.longitude); setLocating(false); },
+      () => { setPostcodeError("Your location isn't available — enter a postcode instead"); setLocating(false); },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 },
+    );
   };
 
-  const handleSubmit = async () => {
-    if (!user || !canSubmit || !waterType) return;
+  const clearPin = () => {
+    setResolvedLat(null);
+    setResolvedLng(null);
+    setLocationSource(null);
+    setResolvedCounty(null);
+    setResolvedRegionId(null);
+    setResolvedRegionName(null);
+  };
+
+  const submit = async (choice: { confirmVenueId?: string; forceNew?: boolean } = {}) => {
+    if (!user || !canSubmit || !waterType || inferredLat == null || inferredLng == null) return;
     if (isReservedName(name)) {
       toast.error(
         "That name is reserved. Use the Dashboard's built-in Home option for practice " +
@@ -230,34 +200,36 @@ export default function VenueSubmissionForm({
     setSubmitting(true);
 
     try {
-      // Prompt 295: one request row; the venue itself is added by hand after a check.
-      const request = buildVenueRequest({
-        userId: user.id,
+      requestIdRef.current ??= newRequestId();
+      const body = buildRequestVenueBody({
         name,
         waterType,
         county: inferredCounty,
-        regionName: inferredRegionName,
+        regionId: inferredRegionId,
         latitude: inferredLat,
         longitude: inferredLng,
         postcode,
-      });
-      const { error } = await supabase.from("venue_requests").insert(request);
-      if (error) throw error;
-
-      toast.success(
-        `Thanks — we've asked for ${request.queried_name} to be added. We check new waters by hand, ` +
-        "usually within a few days. You can log a session there now by typing its name; " +
-        "it will be linked to the venue once it's added.",
-        { duration: 12000 },
-      );
-      onRequested(request.queried_name);
+      }, requestIdRef.current, choice);
+      const { data, error } = await supabase.functions.invoke("request-venue", { body });
+      if (error) {
+        const response = (error as { context?: Response }).context;
+        const detail = response ? await response.json().catch(() => null) : null;
+        if (response?.status === 429) {
+          toast.error("You have several waters waiting for a check already — we'll get to them first.");
+        } else {
+          toast.error(detail?.error || error.message || "Failed to request venue");
+        }
+        return;
+      }
+      const result = data as RequestVenueResult;
+      if (result.status === "candidates") {
+        setCandidates(result.candidates);
+        return;
+      }
+      onResolved(result.venue_id, result.status);
     } catch (err: any) {
       console.error("Venue request failed:", err);
-      if (isRequestCapError(err)) {
-        toast.error("You have several waters waiting for a check already — we'll get to them first.");
-      } else {
-        toast.error(err.message || "Failed to request venue");
-      }
+      toast.error(err.message || "Failed to request venue");
     } finally {
       setSubmitting(false);
     }
@@ -267,7 +239,7 @@ export default function VenueSubmissionForm({
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center gap-2">
-        <button type="button" onClick={onCancel} className="text-muted-foreground hover:text-foreground">
+        <button type="button" onClick={onCancel} aria-label="Back" className="text-muted-foreground hover:text-foreground">
           <ArrowLeft className="w-5 h-5" />
         </button>
         <h3 className="font-semibold text-foreground">Add a water</h3>
@@ -279,8 +251,9 @@ export default function VenueSubmissionForm({
 
       {/* Name */}
       <div>
-        <Label>Venue name *</Label>
+        <Label htmlFor="venue-request-name">Venue name *</Label>
         <Input
+          id="venue-request-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Pitsford Water"
@@ -306,56 +279,49 @@ export default function VenueSubmissionForm({
         </div>
       </div>
 
-      {/* Location (expandable) */}
+      {/* Location: needed so we can tell whether we already know this water */}
       <div>
-        <button
-          type="button"
-          className="text-sm text-primary hover:underline flex items-center gap-1"
-          onClick={() => setShowLocation(!showLocation)}
-        >
-          {showLocation ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-          Add approximate location (optional)
-        </button>
-
-        {showLocation && (
-          <div className="mt-2 space-y-3 pl-1">
-            {/* GPS shortcut */}
-            {userLocation && !locationSource && (
-              <button
-                type="button"
-                className="text-xs text-primary hover:underline flex items-center gap-1"
-                onClick={handleUseGps}
-              >
-                <MapPin className="w-3 h-3" /> Use my current location
-              </button>
-            )}
-
-            {locationSource === "gps" && resolvedLat != null && (
-              <p className="text-xs text-muted-foreground">📍 Using your GPS location</p>
-            )}
-
-            {/* Postcode */}
-            {locationSource !== "gps" && (
+        <Label htmlFor="venue-request-postcode">Where is it? *</Label>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          A postcode or your current location, so we can check whether we already know this water.
+        </p>
+        <div className="mt-2 space-y-2">
+          {hasPin ? (
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <span className="text-muted-foreground">
+                📍 {locationSource === "gps" ? "Using your current location" : `Postcode ${postcode.trim().toUpperCase()}`}
+                {resolvedCounty && resolvedRegionName ? ` — ${resolvedCounty}, ${resolvedRegionName}` : ""}
+              </span>
+              <button type="button" className="text-xs text-primary hover:underline" onClick={clearPin}>Change</button>
+            </div>
+          ) : (
+            <>
               <div className="flex gap-2">
                 <Input
+                  id="venue-request-postcode"
                   value={postcode}
                   onChange={(e) => { setPostcode(e.target.value); setPostcodeError(null); }}
                   placeholder="e.g. NN11 3DL"
-                  className="flex-1 h-9 text-sm"
+                  className="flex-1 h-10 text-sm"
                   onKeyDown={(e) => e.key === "Enter" && handlePostcodeResolve()}
                 />
-                <Button size="sm" onClick={handlePostcodeResolve} disabled={resolvingPostcode || !postcode.trim()} className="h-9">
+                <Button size="sm" onClick={handlePostcodeResolve} disabled={resolvingPostcode || !postcode.trim()} className="h-10">
                   {resolvingPostcode ? <Loader2 className="w-4 h-4 animate-spin" /> : "Look up"}
                 </Button>
               </div>
-            )}
-            {postcodeError && <p className="text-xs text-destructive">{postcodeError}</p>}
-
-            {resolvedCounty && resolvedRegionName && (
-              <p className="text-xs text-muted-foreground">📍 Located in {resolvedCounty}, {resolvedRegionName}</p>
-            )}
-          </div>
-        )}
+              <button
+                type="button"
+                className="text-sm text-primary hover:underline flex items-center gap-1 min-h-[32px]"
+                onClick={handleUseGps}
+                disabled={locating}
+              >
+                {locating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MapPin className="w-3.5 h-3.5" />}
+                Use my current location
+              </button>
+            </>
+          )}
+          {postcodeError && <p className="text-xs text-destructive">{postcodeError}</p>}
+        </div>
       </div>
 
       {/* County dropdown (if not inferred) */}
@@ -392,43 +358,54 @@ export default function VenueSubmissionForm({
         </div>
       )}
 
-      {/* Duplicate matches */}
-      {similarVenues.length > 0 && !duplicateOverridden && (
+      {/* 296: the service knows waters like this one */}
+      {candidates && candidates.length > 0 && (
         <Card className="border-amber-300 bg-amber-50 dark:bg-amber-950/20">
           <CardContent className="p-3 space-y-2">
-            <p className="text-sm font-medium text-foreground">Did you mean one of these?</p>
-            {similarVenues.map((v) => (
-              <button
-                key={v.venue_id}
-                type="button"
-                className="w-full text-left px-2 py-1.5 rounded hover:bg-muted/60 text-sm"
-                onClick={() => onSelectExisting(v.venue_id)}
+            <p className="text-sm font-medium text-foreground">Is it one of these?</p>
+            {candidates.map((c) => (
+              <Button
+                key={c.venue_id}
+                variant="outline"
+                className="w-full h-auto min-h-[44px] justify-start text-left whitespace-normal py-2"
+                disabled={submitting}
+                onClick={() => submit({ confirmVenueId: c.venue_id })}
               >
-                <span className="font-medium">{v.name}</span>
-                {v.county && <span className="text-muted-foreground"> — {v.county}</span>}
-              </button>
-            ))}
-            <div className="flex gap-2 pt-1">
-              <Button variant="outline" size="sm" onClick={() => setDuplicateOverridden(true)}>
-                No, add as new
+                <span>
+                  <span className="font-medium">{c.name}</span>
+                  {formatDistance(c.distance_m) && (
+                    <span className="text-muted-foreground"> — {formatDistance(c.distance_m)}</span>
+                  )}
+                  {c.provisional && <span className="text-muted-foreground"> (requested, not yet added)</span>}
+                </span>
               </Button>
-            </div>
+            ))}
+            <Button
+              variant="ghost"
+              className="w-full min-h-[44px]"
+              disabled={submitting}
+              onClick={() => submit({ forceNew: true })}
+            >
+              No — it's a different water
+            </Button>
           </CardContent>
         </Card>
       )}
 
       {/* Submit */}
-      <Button
-        onClick={handleSubmit}
-        disabled={!canSubmit}
-        className="w-full min-h-[48px] text-base"
-      >
-        {submitting ? (
-          <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Adding...</>
-        ) : (
-          `Add ${name.trim() || "venue"}`
-        )}
-      </Button>
+      {!candidates && (
+        <Button
+          onClick={() => submit()}
+          disabled={!canSubmit}
+          className="w-full min-h-[48px] text-base"
+        >
+          {submitting ? (
+            <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Checking...</>
+          ) : (
+            `Add ${name.trim() || "venue"}`
+          )}
+        </Button>
+      )}
     </div>
   );
 }

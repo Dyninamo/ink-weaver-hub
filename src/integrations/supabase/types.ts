@@ -6631,6 +6631,43 @@ export type Database = {
           },
         ]
       }
+      venue_aliases: {
+        Row: {
+          alias_norm: string
+          alias_raw: string
+          confidence: number | null
+          confirmed_by: string | null
+          created_at: string
+          match_method: string | null
+          source: string
+          status: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alias_norm: string
+          alias_raw: string
+          confidence?: number | null
+          confirmed_by?: string | null
+          created_at: string
+          match_method?: string | null
+          source: string
+          status?: string
+          venue_id: string
+        }
+        Update: {
+          alias_norm?: string
+          alias_raw?: string
+          confidence?: number | null
+          confirmed_by?: string | null
+          created_at?: string
+          match_method?: string | null
+          source?: string
+          status?: string
+          venue_id?: string
+        }
+        Relationships: []
+      }
       venue_catch_points: {
         Row: {
           built_at: string
@@ -7160,15 +7197,26 @@ export type Database = {
         Row: {
           county: string | null
           created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision: string | null
+          decision_applied_at: string | null
+          decision_reason: string | null
+          demand_sessions: number
+          demand_users: number
           extracted_name: string | null
           facebook_url: string | null
           full_query: string
           latitude: number | null
           longitude: number | null
+          merge_target_venue_id: string | null
           notes: string | null
           processed_at: string | null
+          provisional_venue_id: string | null
+          pulled_at: string | null
           queried_name: string
           request_id: string
+          snooze_until: string | null
           source: string
           status: string
           user_id: string | null
@@ -7182,15 +7230,26 @@ export type Database = {
         Insert: {
           county?: string | null
           created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision?: string | null
+          decision_applied_at?: string | null
+          decision_reason?: string | null
+          demand_sessions?: number
+          demand_users?: number
           extracted_name?: string | null
           facebook_url?: string | null
           full_query: string
           latitude?: number | null
           longitude?: number | null
+          merge_target_venue_id?: string | null
           notes?: string | null
           processed_at?: string | null
+          provisional_venue_id?: string | null
+          pulled_at?: string | null
           queried_name: string
           request_id: string
+          snooze_until?: string | null
           source?: string
           status?: string
           user_id?: string | null
@@ -7203,15 +7262,26 @@ export type Database = {
         Update: {
           county?: string | null
           created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision?: string | null
+          decision_applied_at?: string | null
+          decision_reason?: string | null
+          demand_sessions?: number
+          demand_users?: number
           extracted_name?: string | null
           facebook_url?: string | null
           full_query?: string
           latitude?: number | null
           longitude?: number | null
+          merge_target_venue_id?: string | null
           notes?: string | null
           processed_at?: string | null
+          provisional_venue_id?: string | null
+          pulled_at?: string | null
           queried_name?: string
           request_id?: string
+          snooze_until?: string | null
           source?: string
           status?: string
           user_id?: string | null
@@ -7444,6 +7514,7 @@ export type Database = {
           last_successful_crawl: string | null
           latitude: number | null
           level: string
+          lifecycle: string
           longitude: number | null
           name: string
           parent_id: string | null
@@ -7501,6 +7572,7 @@ export type Database = {
           last_successful_crawl?: string | null
           latitude?: number | null
           level: string
+          lifecycle?: string
           longitude?: number | null
           name: string
           parent_id?: string | null
@@ -7557,6 +7629,7 @@ export type Database = {
           last_successful_crawl?: string | null
           latitude?: number | null
           level?: string
+          lifecycle?: string
           longitude?: number | null
           name?: string
           parent_id?: string | null
@@ -8396,6 +8469,10 @@ export type Database = {
       _diary_upload_prepare: { Args: { p_rows: Json }; Returns: Json }
       _js_round: { Args: { x: number }; Returns: number }
       _venue_repoint: { Args: { p_from: string; p_to: string }; Returns: Json }
+      admin_update_venue_requests: {
+        Args: { p_insert: Json; p_rows: Json }
+        Returns: Json
+      }
       apply_rod_tree: {
         Args: { p_dry_run?: boolean; p_tree: Json; p_user: string }
         Returns: Json
@@ -8409,10 +8486,32 @@ export type Database = {
           ended_venue_name: string
         }[]
       }
+      can_see_venue: {
+        Args: { p_lifecycle: string; p_venue_id: string }
+        Returns: boolean
+      }
+      can_see_venue_id: { Args: { p_venue_id: string }; Returns: boolean }
       clear_table: { Args: { target_table: string }; Returns: undefined }
       consume_ai_quota: {
         Args: { p_function: string; p_limit: number; p_user: string }
         Returns: boolean
+      }
+      create_provisional_venue_request: {
+        Args: {
+          p_county: string
+          p_facebook_url: string
+          p_latitude: number
+          p_longitude: number
+          p_name: string
+          p_notes: string
+          p_region_id: number
+          p_request_id: string
+          p_source: string
+          p_user: string
+          p_water_type: string
+          p_website_url: string
+        }
+        Returns: Json
       }
       current_user_managed_venue_ids: {
         Args: Record<PropertyKey, never>

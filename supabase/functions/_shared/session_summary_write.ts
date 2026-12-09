@@ -9,6 +9,7 @@
 //  - figures themselves are computed in SQL (recompute_angler_venue_stats / recompute_venue_stats),
 //    which also runs from a trigger on session_summaries, so a session delete refreshes them too.
 import { summariseSession, fallbackWeatherFromEvents } from "./session_allocation.ts";
+import { pickUsableVenue } from './venue_visibility.ts'
 import { isTestSession, type TestFixtures } from "./test_fixtures.ts";
 
 // 269: a practice session counts toward no venue.
@@ -36,7 +37,7 @@ export interface SummaryWriteResult {
 }
 
 // deno-lint-ignore no-explicit-any
-async function resolveVenueId(supabase: any, venueName: string | null | undefined): Promise<string | null> {
+async function resolveVenueId(supabase: any, venueName: string | null | undefined, userId: string | null | undefined): Promise<string | null> {
   // session_venue_map first, then a case-insensitive name match in venues_new.
   const { data: venueMap } = await supabase
     .from('session_venue_map')
@@ -45,12 +46,13 @@ async function resolveVenueId(supabase: any, venueName: string | null | undefine
     .limit(1)
     .maybeSingle()
   if (venueMap?.venue_id) return venueMap.venue_id
-  const { data: venueRow } = await supabase
+  // 296: a listed venue, else a provisional one this angler asked for; never someone else's.
+  const { data: venueRows } = await supabase
     .from('venues_new')
-    .select('venue_id')
+    .select('venue_id, lifecycle')
     .ilike('name', venueName || '')
-    .limit(1)
-    .maybeSingle()
+    .limit(10)
+  const venueRow = await pickUsableVenue(supabase, venueRows, userId)
   // 269: no "home water" fallback; a name that matches no venue counts toward no venue.
   return venueRow?.venue_id || null
 }
@@ -71,7 +73,7 @@ export async function writeSessionSummary(supabase: any, session: any, fixtures:
   const oldUserId: string | null = existing?.user_id ?? null
 
   const practice = isPracticeVenue(session.venue_name)
-  const venueId = practice ? null : await resolveVenueId(supabase, session.venue_name)
+  const venueId = practice ? null : await resolveVenueId(supabase, session.venue_name, session.user_id)
 
   const affected: FigurePair[] = []
   const add = (userId: string | null, vId: string | null) => {

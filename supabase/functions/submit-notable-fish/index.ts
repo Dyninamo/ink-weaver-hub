@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
+import { pickUsableVenue } from "../_shared/venue_visibility.ts";
 import { loadTestFixtures, isTestSession } from "../_shared/test_fixtures.ts";
 
 Deno.serve(async (req) => {
@@ -64,11 +65,13 @@ Deno.serve(async (req) => {
     }
 
     // Validate venue_id exists
-    const { data: venueRow } = await supabase
+    // 296: a listed venue, or a provisional one this angler asked for.
+    const { data: venueRows } = await supabase
       .from('venues_new')
-      .select('venue_id')
+      .select('venue_id, lifecycle')
       .eq('venue_id', venue_id)
-      .maybeSingle()
+      .limit(1)
+    const venueRow = await pickUsableVenue(supabase, venueRows, user.id)
 
     if (!venueRow) {
       return new Response(

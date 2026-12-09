@@ -9,6 +9,7 @@ import type { PredictionParams } from "../_shared/prediction-params.ts";
 import { callAnthropic } from "../_shared/anthropic.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
+import { LISTED_LIFECYCLES, pickUsableVenue } from "../_shared/venue_visibility.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
 
 const corsHeaders = {
@@ -360,6 +361,7 @@ serve(async (req) => {
         .from("venues_new")
         .select("name")
         .in("water_type_id", wtIds)
+        .in("lifecycle", LISTED_LIFECYCLES) // 296
         .limit(5000);
       const archVenueNames = (archVenues ?? [])
         .map((v: any) => (v?.name ?? "").toLowerCase())
@@ -572,12 +574,13 @@ Use UK fly fishing terminology. Be conversational but concrete. Don't invent ven
     // venue_metadata is a 229-row legacy snapshot; venues_new (918 rows)
     // is what the picker reads. Using it eliminates the silent
     // degradation for ~75% of pickable venues.
-    const { data: venue } = await supabase
+    // 296: a listed venue, or a provisional one this angler asked for.
+    const { data: venueRows } = await supabase
       .from("venues_new")
-      .select("venue_id, name, latitude, longitude, water_type_id, level, river_name")
+      .select("venue_id, name, latitude, longitude, water_type_id, level, river_name, lifecycle")
       .ilike("name", venue_name)
-      .limit(1)
-      .maybeSingle();
+      .limit(10);
+    const venue = await pickUsableVenue(supabase, venueRows as any[], user.id);
 
     const venueId = (venue as any)?.venue_id ?? null;
 
@@ -611,6 +614,7 @@ Use UK fly fishing terminology. Be conversational but concrete. Don't invent ven
           const { data: matches } = await supabase
             .from("venues_new")
             .select("venue_id, name")
+            .in("lifecycle", LISTED_LIFECYCLES) // 296
             .ilike("name", `%${term}%`)
             .limit(5);
           for (const m of (matches ?? []) as any[]) {

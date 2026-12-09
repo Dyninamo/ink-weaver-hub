@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser } from "../_shared/user_auth.ts";
+import { isListed, pickUsableVenue } from "../_shared/venue_visibility.ts";
 import { buildReadText, buildTacticalPlan, filterFliesForMonth, resolveArchetype, seasonBucket, waterKindFor } from "../_shared/advice_templates.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
 import { callAnthropic } from "../_shared/anthropic.ts";
@@ -311,7 +312,9 @@ Deno.serve(async (req) => {
     let venueQuery = sb.from('venues_new').select('*')
     if (venueId) venueQuery = venueQuery.eq('venue_id', venueId)
     else venueQuery = venueQuery.ilike('name', venueName!)
-    const { data: venue } = await venueQuery.limit(1).maybeSingle()
+    // 296: a listed venue, or a provisional one this angler asked for; anything else is "not found".
+    const { data: venueRows } = await venueQuery.limit(10)
+    const venue = await pickUsableVenue(sb, venueRows, auth.user.id)
 
     if (!venue) {
       if (!SAVE_QUERY_V5) {
@@ -742,7 +745,8 @@ Deno.serve(async (req) => {
     /* ── cache the response ── */
     // A prose request whose prose failed is returned but not cached, so the next call retries the
     // AI rather than serving empty advice for 6 hours.
-    if (!includeProse || structured.prose) {
+    // 296: advice for a provisional venue is never cached: the cache is shared by everyone.
+    if ((!includeProse || structured.prose) && isListed(venue.lifecycle)) {
       const expiresAt = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString()
       await sb.from('query_cache').upsert({
         cache_key: cacheKey,

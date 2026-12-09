@@ -93,9 +93,29 @@ Deno.serve(async (req) => {
     await byFilter("angler_venue_stats", [["user_id", users], ["venue_id", venues]]);
     await byFilter("user_venue_history", [["user_id", users], ["venue_id", venues]]);
     await byFilter("user_venue_favourites", [["user_id", users], ["venue_id", venues]]);
+    // 296: provisional venues asked for only by these test users go with their requests.
+    let provisionalOnlyTheirs: string[] = [];
+    if (users.length > 0) {
+      const { data: mine, error: mineErr } = await sb.from("venue_requests")
+        .select("provisional_venue_id").in("user_id", users).not("provisional_venue_id", "is", null);
+      if (mineErr) throw new Error(`venue_requests: ${mineErr.message}`);
+      const ids = [...new Set((mine ?? []).map((r) => r.provisional_venue_id as string))];
+      if (ids.length > 0) {
+        const { data: all, error: allErr } = await sb.from("venue_requests")
+          .select("provisional_venue_id, user_id").in("provisional_venue_id", ids);
+        if (allErr) throw new Error(`venue_requests: ${allErr.message}`);
+        const shared = new Set((all ?? []).filter((r) => !users.includes(r.user_id as string))
+          .map((r) => r.provisional_venue_id as string));
+        provisionalOnlyTheirs = ids.filter((id) => !shared.has(id));
+      }
+    }
     await byFilter("venue_requests", [["user_id", users]]); // 295
     // Last: events, rods, trail, weather log and any remaining summary go with the session.
     await byFilter("fishing_sessions", [["user_id", users], ["venue_id", venues], ["venue_name", names]]);
+    // 296: only venues that are still provisional and were made by a request (UR-).
+    deleted.venues_new = provisionalOnlyTheirs.length > 0
+      ? await run("venues_new", (q) => q.in("venue_id", provisionalOnlyTheirs).eq("lifecycle", "provisional").like("venue_id", "UR-%"))
+      : 0;
 
     return json(200, { agent, dry_run, deleted });
   } catch (e) {
