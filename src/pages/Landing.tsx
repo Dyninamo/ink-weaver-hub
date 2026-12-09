@@ -22,7 +22,7 @@ const Landing = () => {
 
         <div className="relative z-10 max-w-4xl mx-auto px-4 text-center">
           <h1 className="text-3xl md:text-6xl font-bold text-white mb-6 drop-shadow-lg">
-            AI-Powered Fishing Advice
+            Your Pocket Guide
           </h1>
           <p className="text-base md:text-xl text-white/95 mb-5 md:mb-8 drop-shadow-md max-w-2xl mx-auto">
             Get personalized fishing recommendations powered by AI. Real-time weather, interactive
