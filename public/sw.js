@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fishing-intel-v2';
+const CACHE_NAME = 'fishing-intel-v3';
 const PRECACHE = ['/', '/favicon.ico', '/manifest.json'];
 
 self.addEventListener('install', (e) => {
@@ -19,6 +19,8 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // Prompt 303: Google sign-in hand-off pages must always come from the network, never the cache.
+  if (new URL(e.request.url).pathname.startsWith('/~oauth')) return;
   const isNavigation = e.request.mode === 'navigate' ||
     (e.request.method === 'GET' && e.request.headers.get('accept')?.includes('text/html'));
 

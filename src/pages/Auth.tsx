@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
+import { REDIRECT_KEY, safeRedirect } from "@/lib/authRedirect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,18 +17,25 @@ export default function Auth() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const redirect = searchParams.get("redirect") || "/dashboard";
+  // Prompt 303: after a Google sign-in the browser may come back without the query string,
+  // so the destination is also kept for this tab and read back here.
+  const redirect = safeRedirect(searchParams.get("redirect"))
+    ?? safeRedirect(sessionStorage.getItem(REDIRECT_KEY))
+    ?? "/dashboard";
 
   const [mode, setMode] = useState<AuthMode>("sign_in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [signedUpEmail, setSignedUpEmail] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
 
   // If already authenticated, redirect immediately
   useEffect(() => {
-    if (user) navigate(redirect, { replace: true });
+    if (!user) return;
+    sessionStorage.removeItem(REDIRECT_KEY);
+    navigate(redirect, { replace: true });
   }, [user, navigate, redirect]);
 
   // Handle OAuth callback (Supabase appends tokens to URL hash)
@@ -102,7 +111,28 @@ export default function Auth() {
     // Navigation handled by onAuthStateChange above
   };
 
-  // OAuth removed per prompt 149 §2.1 (RN parity).
+  // Prompt 303: Google sign-in (web only; the phone app has none yet).
+  const handleGoogle = async () => {
+    setGoogleBusy(true);
+    sessionStorage.setItem(REDIRECT_KEY, redirect);
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin + "/auth?redirect=" + encodeURIComponent(redirect),
+      });
+      if (result.redirected) return; // the browser is leaving for Google
+      if (result.error) {
+        console.error("Google sign-in failed:", result.error);
+        toast.error(result.error.message || "Google sign-in failed.");
+        setGoogleBusy(false);
+        return;
+      }
+      // Session is set; the "already signed in" effect above does the redirect.
+    } catch (err) {
+      console.error("Google sign-in failed:", err);
+      toast.error(err instanceof Error ? err.message : "Google sign-in failed.");
+      setGoogleBusy(false);
+    }
+  };
 
   const title = mode === "sign_in" ? "Sign In"
     : mode === "sign_up" ? "Create Account"
@@ -186,6 +216,25 @@ export default function Auth() {
             </div>
           ) : (
             <>
+              {mode !== "forgot" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleGoogle}
+                    disabled={googleBusy || busy}
+                    className="w-full h-10 inline-flex items-center justify-center gap-[10px] rounded-md border border-[#747775] bg-white px-3 text-sm leading-5 font-medium text-[#1F1F1F] transition-colors hover:bg-[#F8F8F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60 disabled:pointer-events-none"
+                  >
+                    <svg aria-hidden="true" width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+                    {googleBusy ? "Opening Google…" : "Continue with Google"}
+                  </button>
+                  <div className="flex items-center gap-3" role="separator">
+                    <span className="h-px flex-1 bg-border" />
+                    <span className="text-xs text-muted-foreground">or use your email</span>
+                    <span className="h-px flex-1 bg-border" />
+                  </div>
+                </>
+              )}
+
               {/* Email/password form */}
               <form onSubmit={handleSubmit} className="space-y-3">
                 <div className="space-y-1">

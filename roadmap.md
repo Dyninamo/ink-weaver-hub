@@ -77,3 +77,5 @@
 - [ ] 300 open: publish (Update) for Settings; `share-via-email` / `send-venue-report` not called; the Resend key is still refused (302).
 - [x] 301 applied 2026-12-09 (0046): 17 tables and 2 views moved to schema `retired` (nothing dropped); upload functions no longer offer them (400). Verify 1–4 passed as the Lovable test login.
 - [ ] 301 open: the drop (later prompt, after 30 days); `flies_legacy_20260423` keeps an FK to `fly_types`; `clear_table()` still lists `venues`; master's stage 1 not visible from here.
+- [x] 303 applied 2026-12-09: "Continue with Google" on sign-in and sign-up; destination kept across the hand-off; only in-app paths accepted as `redirect`; offline worker leaves `/~oauth` alone. Email sign-in checked as the Lovable test login.
+- [ ] 303 open: publish (Update); a real Google sign-in was not completed (Nick's check after publishing: same account, diary, rigs, admin).
