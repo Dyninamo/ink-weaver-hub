@@ -377,7 +377,7 @@ export default function DiaryEntry() {
     return parts.length ? parts.join(' · ') : 'Setup change';
   }
 
-  // 274: no time when the event has none (passport returns rarely record one).
+  // An event may have no recorded time; then no time is shown.
   const formatTime = formatEventTime;
 
   function formatDate(dateStr: string): string {

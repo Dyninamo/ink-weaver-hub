@@ -111,8 +111,8 @@ export function sessionClock(session: SessionTimes, events: any[], weatherLog: W
 }
 
 /**
- * 274: a passport event has no time unless the return recorded one (event_time NULL). Such an
- * event is still counted, but it is never given a clock time: not the session's start, not now.
+ * An event may have no recorded time (e.g. placed by hand); it is counted but never given a clock
+ * time: not the session's start, not now.
  */
 export function hasEventTime(e: any): boolean {
   return !!e && e.event_time != null && !Number.isNaN(Date.parse(e.event_time))

@@ -100,7 +100,7 @@ export async function writeSessionSummary(supabase: any, session: any, fixtures:
     .from('session_events')
     .select('*')
     .eq('session_id', sessionId)
-    // 274: a passport event may have no time; those sort last, in sort_order.
+    // An event may have no recorded time (e.g. placed by hand); those sort last, in sort_order.
     .order('event_time', { ascending: true, nullsFirst: false })
     .order('sort_order', { ascending: true })
   if (eventsErr) throw new Error(`Events fetch failed: ${eventsErr.message}`)

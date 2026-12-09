@@ -1,4 +1,4 @@
-// 274: a passport catch has a time only when the return recorded one, so event_time can be NULL.
+// An event may have no recorded time, so event_time can be NULL.
 // NULL means "not recorded": it sorts after the timed events (then by sort_order) and shows no time.
 
 type Timed = { event_time?: string | null; sort_order?: number | null };

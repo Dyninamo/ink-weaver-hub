@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
       const affected: FigurePair[] = []
       let processed = 0, skippedNoVenue = 0, skippedNoOwner = 0, summariesDeleted = 0, totalFishAll = 0
       for (const session of found.values()) {
-        // 275: a session with no owner (a passport return) has no summary and reaches no shared figure.
+        // a session with no owner has no summary and reaches no shared figure
         if (!session.user_id) { skippedNoOwner++; continue }
         try {
           const result = await writeSessionSummary(supabase, session, fixtures)
@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
       .from('fishing_sessions')
       .select('id', { count: 'exact', head: true })
       .eq('is_active', false)
-      // 275: passport returns have no owner and no summary; they stay out of shared figures (phase 5 moves them out of fishing_sessions).
+      // a session with no owner has no summary and reaches no shared figure
       .not('user_id', 'is', null)
 
     if (venueFilter) totalQuery = totalQuery.eq('venue_name', venueFilter)
@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
       .from('fishing_sessions')
       .select('id, venue_name, session_date, user_id')
       .eq('is_active', false)
-      // 275: passport returns have no owner and no summary; they stay out of shared figures (phase 5 moves them out of fishing_sessions).
+      // a session with no owner has no summary and reaches no shared figure
       .not('user_id', 'is', null)
       .order('session_date', { ascending: true })
       .limit(1000)
@@ -179,7 +179,7 @@ Deno.serve(async (req) => {
           .eq('id', sess.id)
           .single()
         if (sessErr || !session) throw new Error(`Session not found: ${sessErr?.message || 'no data'}`)
-        // 275: belt and braces; a session with no owner never reaches the shared figures.
+        // a session with no owner has no summary and reaches no shared figure
         if (!session.user_id) {
           skippedNoOwner++
           continue

@@ -1743,9 +1743,10 @@ export type Database = {
           fishing_type_raw: string | null
           id: string
           notes: string | null
+          outcome: string | null
           rods: number | null
           session_date: string | null
-          source_id: string | null
+          source_id: string
           updated_at: string | null
           venue_id: string | null
           venue_name: string | null
@@ -1766,9 +1767,10 @@ export type Database = {
           fishing_type_raw?: string | null
           id: string
           notes?: string | null
+          outcome?: string | null
           rods?: number | null
           session_date?: string | null
-          source_id?: string | null
+          source_id: string
           updated_at?: string | null
           venue_id?: string | null
           venue_name?: string | null
@@ -1788,9 +1790,10 @@ export type Database = {
           fishing_type_raw?: string | null
           id?: string
           notes?: string | null
+          outcome?: string | null
           rods?: number | null
           session_date?: string | null
-          source_id?: string | null
+          source_id?: string
           updated_at?: string | null
           venue_id?: string | null
           venue_name?: string | null
