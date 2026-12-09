@@ -868,7 +868,18 @@ Use UK fly fishing terminology. Be conversational but concrete. Don't invent ven
           .eq("venue_id", venueId),
       ]);
 
-      const summaries = summariesRes.data ?? [];
+      // 284: an angler who turned off "Use my diary to improve advice for everyone" is left out
+      // of this shared section. The caller's own sessions still feed the caller's own advice.
+      const { data: optedOutRows, error: optedOutErr } = await supabase
+        .from("user_preferences")
+        .select("user_id")
+        .eq("share_diary_for_advice", false);
+      // If the setting cannot be read, nobody else's diary is used (only the caller's own).
+      if (optedOutErr) console.error("user_preferences read failed; shared diary section limited to the caller:", optedOutErr);
+      const optedOut = new Set((optedOutRows ?? []).map((r: any) => r.user_id));
+      const summaries = (summariesRes.data ?? []).filter(
+        (s: any) => s.user_id === user.id || (!optedOutErr && !optedOut.has(s.user_id)),
+      );
       const abilityMap = new Map(
         (anglerStatsRes.data ?? []).map((a: any) => [a.user_id, a.general_ability ?? 1.0])
       );

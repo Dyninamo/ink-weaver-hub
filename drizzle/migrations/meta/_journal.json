@@ -232,6 +232,27 @@
       "when": 1796767207547,
       "tag": "0032_session_events_position_source",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796805816602,
+      "tag": "0033_venue_diary_detail_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796806024805,
+      "tag": "0034_venue_diary_detail_no_anon_grant",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796806090949,
+      "tag": "0035_passport_returns_out_of_diary_tables",
+      "breakpoints": true
     }
   ]
 }

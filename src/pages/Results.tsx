@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ArrowLeft, Fish, MapPin, Wind, Thermometer, Clock,
   TrendingUp, Target, User, BarChart3, Shield, ShoppingBag, Loader2,
-  Droplets, Cloud, Waves, Bug, Lightbulb, ListChecks, Eye,
+  Droplets, Cloud, Waves, Bug, Lightbulb, ListChecks, Eye, BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AdviceV2Response, FishingAdviceResponse, VenueAdviceResponse } from "@/services/adviceService";
@@ -526,6 +526,16 @@ export default function Results() {
     return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   };
 
+  // 284
+  const dd = va?.diary_detail ?? null;
+  const pr = va?.personal_record ?? null;
+  const vaMonth = va?.date
+    ? new Date(va.date + "T12:00:00").toLocaleDateString("en-GB", { month: "long" })
+    : "this month";
+  const notRecorded = (v: string) => (v === "not_recorded" ? "not recorded" : v);
+  const hoursText = (h: { from: number; to: number }) => `${h.from}:00–${h.to + 1}:00`;
+  const nSessions = (n: number) => `${n} ${n === 1 ? "session" : "sessions"}`;
+
   const venueAdviceLayout = va && (
     <>
       {/* Weather bar, or the note when there is no forecast */}
@@ -651,6 +661,95 @@ export default function Results() {
                 </div>
               ))}
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* 284: what shared diaries show here */}
+      {dd && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <BookOpen className="h-4 w-4" /> From anglers' diaries
+            </CardTitle>
+            <p className="text-xs text-muted-foreground">
+              {dd.n_catches > 0
+                ? `${dd.n_catches} fish from ${nSessions(dd.n_sessions)} logged here in ${vaMonth}`
+                : `No diary catches here in ${vaMonth} yet; ${dd.points?.length ?? 0} across the year`}
+            </p>
+          </CardHeader>
+          <CardContent className="pt-0 space-y-3">
+            {(dd.month_flies?.length ?? 0) > 0 && (
+              <div>
+                <p className="text-[10px] font-mono uppercase text-muted-foreground mb-1">Flies</p>
+                <p className="text-sm">{dd.month_flies.map((f) => `${f.fly} · ${f.n}`).join(", ")}</p>
+              </div>
+            )}
+            {(dd.depth_retrieve?.length ?? 0) > 0 && (
+              <div>
+                <p className="text-[10px] font-mono uppercase text-muted-foreground mb-1">Depth and retrieve</p>
+                <div className="space-y-1">
+                  {dd.depth_retrieve.slice(0, 3).map((r, i) => (
+                    <p key={i} className="text-sm">
+                      {[r.depth_zone, r.retrieve, r.line_type].map(notRecorded).join(" · ")} — {r.n_catches} fish
+                    </p>
+                  ))}
+                </div>
+              </div>
+            )}
+            {dd.best_hours && (
+              <div>
+                <p className="text-[10px] font-mono uppercase text-muted-foreground mb-1">Time of day</p>
+                <p className="text-sm">Most fish {hoursText(dd.best_hours)}</p>
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">
+              From anglers who share their diary. No angler or session is shown.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* 284: the angler's own record here */}
+      {pr && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <User className="h-4 w-4" /> Your record here
+            </CardTitle>
+            <p className="text-xs text-muted-foreground">
+              {nSessions(pr.n_sessions)}, {pr.n_catches} fish here ({nSessions(pr.n_sessions_month)} in {vaMonth})
+            </p>
+          </CardHeader>
+          <CardContent className="pt-0 space-y-3">
+            {pr.contrast && (
+              <p className="text-sm px-3 py-2 rounded-md bg-primary/10 text-foreground">{pr.contrast}</p>
+            )}
+            {(pr.flies?.length ?? 0) > 0 && (
+              <div>
+                <p className="text-[10px] font-mono uppercase text-muted-foreground mb-1">Your top flies</p>
+                <p className="text-sm">{pr.flies.map((f) => `${f.fly} · ${f.n}`).join(", ")}</p>
+              </div>
+            )}
+            {(pr.depths?.length ?? 0) > 0 && (
+              <div>
+                <p className="text-[10px] font-mono uppercase text-muted-foreground mb-1">Your depths</p>
+                <p className="text-sm">{pr.depths.map((d) => `${d.depth_zone} · ${d.n}`).join(", ")}</p>
+              </div>
+            )}
+            {pr.best_hours && (
+              <div>
+                <p className="text-[10px] font-mono uppercase text-muted-foreground mb-1">Your best hours</p>
+                <p className="text-sm">Most fish {hoursText(pr.best_hours)}</p>
+              </div>
+            )}
+            {(pr.blended_flies?.length ?? 0) > 0 && (
+              <div>
+                <p className="text-[10px] font-mono uppercase text-muted-foreground mb-1">Best bets for you</p>
+                <p className="text-sm">{pr.blended_flies.map((f) => f.fly).join(", ")}</p>
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">Only you see this.</p>
           </CardContent>
         </Card>
       )}

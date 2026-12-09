@@ -308,6 +308,29 @@ export interface VenueAdviceResponse {
   river_note?: string | null
   venue_tips?: { title: string; content: string }[]
   slice_built_at?: string | null
+  /** 284: what shared diaries show at this venue; null when there is nothing. Same for everyone. */
+  diary_detail?: {
+    points: { latitude: number; longitude: number; month: number; year: number; species?: string | null; fly_name?: string | null }[]
+    month_points: number
+    month_flies: { fly: string; n: number }[]
+    depth_retrieve: { depth_zone: string; retrieve: string; line_type: string; n_catches: number; n_sessions: number }[]
+    catch_times: { hour_local: number; n_catches: number }[]
+    best_hours: { from: number; to: number; n_catches: number } | null
+    n_catches: number
+    n_sessions: number
+  } | null
+  /** 284: the signed-in angler's own record at this venue; null with no diary session there. */
+  personal_record?: {
+    n_sessions: number
+    n_catches: number
+    n_sessions_month: number
+    n_catches_month: number
+    flies: { fly: string; n: number }[]
+    depths: { depth_zone: string; n: number }[]
+    best_hours: { from: number; to: number; n_catches: number } | null
+    blended_flies: { fly: string; score: number; own_n: number; shared_n: number }[]
+    contrast: string | null
+  } | null
 }
 
 /** Wind as people read it: mean m/s from the service, shown in whole mph. */

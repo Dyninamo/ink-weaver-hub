@@ -78,7 +78,7 @@ export default function VenueDetail() {
       const { data } = await supabase
         .from('venues_new')
         .select(
-          'venue_id, name, full_name, water_type_id, region_id, county, latitude, longitude, archetype, stillwater_size_class, postcode, phone, email, website, address, is_day_ticket, is_season, is_syndicate, is_club, is_private, acreage'
+          'venue_id, name, full_name, water_type_id, region_id, county, latitude:latitude::float8, longitude:longitude::float8, archetype, stillwater_size_class, postcode, phone, email, website, address, is_day_ticket, is_season, is_syndicate, is_club, is_private, acreage'
         )
         .eq('venue_id', venueId)
         .maybeSingle();

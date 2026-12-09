@@ -5,6 +5,8 @@ import { requireUser } from "../_shared/user_auth.ts";
 import { buildReadText, buildTacticalPlan, filterFliesForMonth, resolveArchetype, seasonBucket, waterKindFor } from "../_shared/advice_templates.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
 import { callAnthropic } from "../_shared/anthropic.ts";
+import { buildDiaryDetail, buildPersonalRecord, diaryFactsLine } from "./diary_detail.ts";
+import type { DiaryDetail, OwnCatch, OwnSession, PersonalRecord } from "./diary_detail.ts";
 
 // 261: match advice by condition type with the master's bands. false = the pre-261 behaviour,
 // exactly (the old queries, filters and cache keys). Flip this to roll 261 back.
@@ -18,7 +20,13 @@ const PROSE_FACTS_V4 = true
 // 264: "did you mean" suggestions for an unknown venue (422) and saving the query when the caller
 // sends save_query. false = today's behaviour, exactly (404 'Venue not found', nothing saved).
 const SAVE_QUERY_V5 = true
-const PROSE_SYSTEM = 'You are a concise UK fly fishing advisor. Write 2-3 short paragraphs of practical advice based on the data provided. Be specific about flies, methods, and timing. No disclaimers.'
+// 284: what shared diaries show at the venue (`diary_detail`, cached, the same for everyone) and
+// the caller's own record there (`personal_record`, per user, never cached). Needs ADVICE_V3.
+// false = the 264 response, exactly (no new reads, fields, prose line or cache suffix).
+const DIARY_DETAIL_V6 = true
+const DIARY_ON = DIARY_DETAIL_V6 && ADVICE_V3
+const PROSE_SYSTEM = 'You are a concise UK fly fishing advisor. Write 2-3 short paragraphs of practical advice based on the data provided. Be specific about flies, methods, and timing. No disclaimers.' +
+  (DIARY_ON ? ' When diary facts are given, say how many catches they rest on, and do not present a handful of catches as a rule.' : '')
 
 /* ── helpers ── */
 function classifyTemp(t: number) {
@@ -226,7 +234,19 @@ Deno.serve(async (req) => {
     // whole answer; its id goes on this response only. The row and the id are per user, so they
     // never reach query_cache (the cached object stays the same for everyone).
     // deno-lint-ignore no-explicit-any
-    const respond = async (structured: any) => {
+    const respond = async (cacheable: any) => {
+      // 284: the caller's own record is added here, after the cache read and for cache hits too,
+      // to a copy. The object that is cached is never touched.
+      let structured = cacheable
+      if (DIARY_ON) {
+        let personal: PersonalRecord | null = null
+        try {
+          personal = await readPersonalRecord(cacheable)
+        } catch (e) {
+          console.error('personal_record failed (advice still returned):', e)
+        }
+        structured = { ...cacheable, personal_record: personal }
+      }
       if (!saveQuery) return new Response(JSON.stringify(structured), { headers })
       let queryId: string | null = null
       try {
@@ -246,12 +266,36 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify(queryId ? { ...structured, query_id: queryId } : structured), { headers })
     }
 
+    // 284: the caller's own diary sessions and catches at the venue. Filtered by the signed-in
+    // user (never a body value); an opted-out user is included, because it is shown only to them.
+    // deno-lint-ignore no-explicit-any
+    const readPersonalRecord = async (structured: any): Promise<PersonalRecord | null> => {
+      const vid = structured?.venue?.venue_id as string | undefined
+      if (!vid) return null
+      const { data: sessions, error: sErr } = await sb.from('fishing_sessions')
+        .select('id, session_date, duration_minutes')
+        .eq('user_id', auth.user.id).eq('venue_id', vid).eq('source', 'diary').limit(2000)
+      if (sErr) throw sErr
+      const own = (sessions ?? []) as OwnSession[]
+      if (!own.length) return null
+      const catches: OwnCatch[] = []
+      for (let i = 0; i < own.length; i += 100) {
+        const { data: ev, error: eErr } = await sb.from('session_events')
+          .select('session_id, event_type, fly_pattern, depth_zone, retrieve, line_type, event_time')
+          .in('session_id', own.slice(i, i + 100).map((s) => s.id)).eq('event_type', 'catch').limit(5000)
+        if (eErr) throw eErr
+        catches.push(...((ev ?? []) as OwnCatch[]))
+      }
+      const adviceMonth = new Date(structured.date).getMonth() + 1
+      return buildPersonalRecord(own, catches, adviceMonth, (structured.diary_detail ?? null) as DiaryDetail | null)
+    }
+
     if (!venueId && !venueName) {
       return new Response(JSON.stringify({ error: 'venue_id or venue_name required' }), { status: 400, headers })
     }
 
     /* ── cache check ── */
-    const cacheKey = `venue-advice-${venueId || venueName}-${date}-${premium}-${includeProse ? 'prose' : 'data'}${MATCH_V2 ? '-m2' : ''}${ADVICE_V3 ? '-v3' : ''}${PROSE_FACTS_V4 ? '-p4' : ''}`
+    const cacheKey = `venue-advice-${venueId || venueName}-${date}-${premium}-${includeProse ? 'prose' : 'data'}${MATCH_V2 ? '-m2' : ''}${ADVICE_V3 ? '-v3' : ''}${PROSE_FACTS_V4 ? '-p4' : ''}${DIARY_ON ? '-d6' : ''}`
     const { data: cached } = await sb
       .from('query_cache')
       .select('response_data')
@@ -297,7 +341,7 @@ Deno.serve(async (req) => {
     const month = new Date(date).getMonth() + 1
 
     /* ── parallel data fetch ── */
-    const [weatherResult, confidenceResult, weatherEffectsResult, flyCondResult, seasonalFliesResult, hatchResult, condAdviceResult, wtFliesResult, sliceResult, riverResult] = await Promise.all([
+    const [weatherResult, confidenceResult, weatherEffectsResult, flyCondResult, seasonalFliesResult, hatchResult, condAdviceResult, wtFliesResult, sliceResult, riverResult, catchPointsResult, depthRetrieveResult, catchTimesResult] = await Promise.all([
       // weather
       (venue.latitude && venue.longitude) ? fetchWeather(venue.latitude, venue.longitude, date) : Promise.resolve(null),
       // confidence
@@ -345,6 +389,21 @@ Deno.serve(async (req) => {
             if (!r.ok) console.error('river fetch failed: HTTP', r.status)
             return r.ok ? r.json() : null
           }).catch((e) => { console.error('river fetch failed', e); return { failed: true } })
+        : Promise.resolve(null),
+      // 284: shared diary detail (built on master; no angler, session or event in any of them)
+      DIARY_ON
+        ? sb.from('venue_catch_points')
+            .select('latitude, longitude, month, year, species, fly_name, fly_size, method, depth_zone, retrieve, line_type')
+            .eq('venue_id', venue.venue_id).limit(2000)
+        : Promise.resolve(null),
+      DIARY_ON
+        ? sb.from('venue_depth_retrieve').select('depth_zone, retrieve, line_type, n_catches, n_sessions')
+            .eq('venue_id', venue.venue_id).eq('month', month)
+            .order('n_catches', { ascending: false }).limit(20)
+        : Promise.resolve(null),
+      DIARY_ON
+        ? sb.from('venue_catch_times').select('hour_local, n_catches')
+            .eq('venue_id', venue.venue_id).eq('month', month).limit(24)
         : Promise.resolve(null),
     ])
 
@@ -538,6 +597,16 @@ Deno.serve(async (req) => {
       } : null
       const monthData = advice?.m?.[String(month).padStart(2, '0')] ?? null
 
+      // 284: a read error is logged and treated as no rows; it never fails the advice.
+      let diaryDetail: DiaryDetail | null = null
+      if (DIARY_ON) {
+        if (catchPointsResult?.error) console.error('venue_catch_points read failed', catchPointsResult.error)
+        if (depthRetrieveResult?.error) console.error('venue_depth_retrieve read failed', depthRetrieveResult.error)
+        if (catchTimesResult?.error) console.error('venue_catch_times read failed', catchTimesResult.error)
+        diaryDetail = buildDiaryDetail(
+          catchPointsResult?.data ?? [], depthRetrieveResult?.data ?? [], catchTimesResult?.data ?? [], month)
+      }
+
       v3 = {
       schema_version: 3,
       generated_at: new Date().toISOString(),
@@ -553,6 +622,7 @@ Deno.serve(async (req) => {
         species: h.sp, family: h.fa || null, time_of_day: h.tod || null, notes: h.no || null })),
       monthly_narrative: monthData?.wn || null,
       top_spots: (advice?.sp ?? []).map(([name, mentions]: [string, number]) => ({ name, mentions })),
+      ...(DIARY_ON ? { diary_detail: diaryDetail } : {}), // 284
       venue_tips: (advice?.t ?? []).map(([title, content]: [string, string]) => ({ title, content })),
       n_reports: advice?.n ?? null,
       slice_built_at: sliceResult?.data?.slice_built_at ?? null,
@@ -747,6 +817,10 @@ function buildProsePrompt(data: Record<string, unknown>): string {
     }
     const venueFlies = ((data.venue_flies ?? []) as Array<{ n: string }>).slice(0, 6).map((f) => f.n).join(', ')
     if (venueFlies) prompt += `Venue's own flies this month: ${venueFlies}\n`
+    // 284: one line of diary facts, with the counts they rest on
+    if (DIARY_ON && data.diary_detail) {
+      prompt += `${diaryFactsLine(data.diary_detail as DiaryDetail, new Date(data.date as string).getMonth() + 1)}\n`
+    }
     prompt += `Use only the flies named in the data above; do not name any other fly.\n`
     if (PROSE_FACTS_V4) {
       prompt += `Air and water temperatures are different: quote a water temperature only from "Estimated water temperature", and say it is an estimate. Do not mention air pressure. Write plain paragraphs: no headings, no bullet points, no markdown.\n`

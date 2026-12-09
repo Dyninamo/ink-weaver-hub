@@ -147,7 +147,7 @@ export default function DiaryEntry() {
       // Resolve venue_id from venues_new
       // 283: by venue_id when the session has one, else by name; the position feeds the map.
       if (s.venue_id || s.venue_name) {
-        const q = supabase.from('venues_new').select('venue_id, latitude, longitude');
+        const q = supabase.from('venues_new').select('venue_id, latitude:latitude::float8, longitude:longitude::float8');
         const { data: venue } = await (s.venue_id ? q.eq('venue_id', s.venue_id) : q.ilike('name', s.venue_name))
           .limit(1)
           .maybeSingle();

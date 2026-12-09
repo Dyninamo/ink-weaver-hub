@@ -516,7 +516,7 @@ export async function addEvent(event: Partial<SessionEvent>) {
     const { data, error } = await supabase
       .from('session_events')
       .insert(normalised as any)
-      .select()
+      .select(PRECISE_EVENT_POSITIONS)
       .single();
     if (error) throw error;
     return data as unknown as SessionEvent;
@@ -548,10 +548,19 @@ export async function addEvent(event: Partial<SessionEvent>) {
   }
 }
 
+// 286: session_events positions are stored as `real`, and the API prints a `real` with 6
+// significant digits (about 11 m of latitude). Reading them cast to float8 returns the stored
+// value in full. Every read of session_events that returns a position uses this list, so a new
+// reader cannot forget it. (fishing_sessions and session_trails positions are double precision
+// already and need no cast.) Writes are unchanged.
+export const PRECISE_EVENT_POSITIONS = '*, latitude:latitude::float8, longitude:longitude::float8';
+/** 286: the same for venues_new, appended to an explicit column list. */
+export const PRECISE_VENUE_POSITIONS = 'latitude:latitude::float8, longitude:longitude::float8';
+
 export async function getSessionEvents(sessionId: string) {
   const { data, error } = await supabase
     .from('session_events')
-    .select('*')
+    .select(PRECISE_EVENT_POSITIONS)
     .eq('session_id', sessionId)
     .order('sort_order', { ascending: true });
   if (error) throw error;
@@ -563,7 +572,7 @@ export async function updateEvent(id: string, updates: Partial<SessionEvent>) {
     .from('session_events')
     .update(updates as any)
     .eq('id', id)
-    .select()
+    .select(PRECISE_EVENT_POSITIONS)
     .single();
   if (error) throw error;
   return data;

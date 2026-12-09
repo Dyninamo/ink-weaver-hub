@@ -114,7 +114,7 @@ const UK_POSTCODE_REGEX = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
 
 type FilterMode = "all" | "stillwater" | "river" | "nearme";
 
-const VENUE_SELECT_FIELDS = "venue_id, name, full_name, level, water_type_id, region_id, county, river_name, latitude, longitude, parent_id, session_count, display_context, search_text";
+const VENUE_SELECT_FIELDS = "venue_id, name, full_name, level, water_type_id, region_id, county, river_name, latitude:latitude::float8, longitude:longitude::float8, parent_id, session_count, display_context, search_text";
 
 const VenueSearch = ({ onAdviceRequest, isLoading = false, loadingMessage = "" }: VenueSearchProps) => {
   const { user } = useAuth();

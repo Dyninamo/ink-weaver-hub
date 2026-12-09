@@ -16,7 +16,17 @@ const ALLOWED_TABLES = new Set([
   "user_preferences", // 277: master reads share_diary_for_advice (only that; see below)
   // 280: rod tree migration and pull
   "user_presets", "user_rod_setups", "angler_lines", "angler_rigs", "session_rods",
+  // 285: passport catch returns, moved out of the diary tables
+  "catch_returns", "catch_return_fish",
 ]);
+
+// 286: positions stored as `real` are printed by the API with 6 significant digits (about 11 m).
+// Cast to float8 they come back in full; the cast field comes after `*` and replaces it.
+// Only session_events has `real` position columns: fishing_sessions and session_trails
+// positions are double precision already, so their `*` is complete.
+const PRECISE_POSITIONS: Record<string, string> = {
+  session_events: "*, latitude:latitude::float8, longitude:longitude::float8",
+};
 
 const MAX_LIMIT = 5000;
 const DEFAULT_LIMIT = 1000;
@@ -70,7 +80,7 @@ serve(async (req) => {
   // setting; units, species and retrieve preferences do not leave the database.
   let query = table === "user_preferences"
     ? supabase.from(table).select("user_id, share_diary_for_advice, updated_at").order("user_id", { ascending: true })
-    : supabase.from(table).select("*").order("id", { ascending: true });
+    : supabase.from(table).select(PRECISE_POSITIONS[table] ?? "*").order("id", { ascending: true });
   if (table === "diary_tombstones") {
     // 272: (kind, id) is the key, and `since` limits the pull to newer deletes.
     query = query.order("kind", { ascending: true });

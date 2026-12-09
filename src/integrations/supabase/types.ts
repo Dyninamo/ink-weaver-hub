@@ -1112,6 +1112,34 @@ export type Database = {
         }
         Relationships: []
       }
+      _bak_285_passport_sessions: {
+        Row: {
+          id: string | null
+          is_active: boolean | null
+          latitude: number | null
+          longitude: number | null
+          submission_status: string | null
+          weather_log: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string | null
+          is_active?: boolean | null
+          latitude?: number | null
+          longitude?: number | null
+          submission_status?: string | null
+          weather_log?: Json | null
+        }
+        Update: {
+          id?: string | null
+          is_active?: boolean | null
+          latitude?: number | null
+          longitude?: number | null
+          submission_status?: string | null
+          weather_log?: Json | null
+        }
+        Relationships: []
+      }
       advice_tactical_plans: {
         Row: {
           flies: string
@@ -1658,6 +1686,118 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
         ]
+      }
+      catch_return_fish: {
+        Row: {
+          event_time: string | null
+          fly_pattern: string | null
+          id: string
+          line_type: string | null
+          return_id: string
+          sort_order: number
+          species: string | null
+          style: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          event_time?: string | null
+          fly_pattern?: string | null
+          id: string
+          line_type?: string | null
+          return_id: string
+          sort_order?: number
+          species?: string | null
+          style?: string | null
+        }
+        Update: {
+          event_time?: string | null
+          fly_pattern?: string | null
+          id?: string
+          line_type?: string | null
+          return_id?: string
+          sort_order?: number
+          species?: string | null
+          style?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catch_return_fish_return_id_fkey"
+            columns: ["return_id"]
+            isOneToOne: false
+            referencedRelation: "catch_returns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      catch_returns: {
+        Row: {
+          angler_location: string | null
+          angler_name: string | null
+          area: string | null
+          beat: string | null
+          blank_event_id: string | null
+          blank_fly_pattern: string | null
+          blank_line_type: string | null
+          blank_style: string | null
+          created_at: string | null
+          fishing_type_raw: string | null
+          id: string
+          notes: string | null
+          rods: number | null
+          session_date: string | null
+          source_id: string | null
+          updated_at: string | null
+          venue_id: string | null
+          venue_name: string | null
+          venue_type: string | null
+          weather_conditions: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          angler_location?: string | null
+          angler_name?: string | null
+          area?: string | null
+          beat?: string | null
+          blank_event_id?: string | null
+          blank_fly_pattern?: string | null
+          blank_line_type?: string | null
+          blank_style?: string | null
+          created_at?: string | null
+          fishing_type_raw?: string | null
+          id: string
+          notes?: string | null
+          rods?: number | null
+          session_date?: string | null
+          source_id?: string | null
+          updated_at?: string | null
+          venue_id?: string | null
+          venue_name?: string | null
+          venue_type?: string | null
+          weather_conditions?: string | null
+        }
+        Update: {
+          angler_location?: string | null
+          angler_name?: string | null
+          area?: string | null
+          beat?: string | null
+          blank_event_id?: string | null
+          blank_fly_pattern?: string | null
+          blank_line_type?: string | null
+          blank_style?: string | null
+          created_at?: string | null
+          fishing_type_raw?: string | null
+          id?: string
+          notes?: string | null
+          rods?: number | null
+          session_date?: string | null
+          source_id?: string | null
+          updated_at?: string | null
+          venue_id?: string | null
+          venue_name?: string | null
+          venue_type?: string | null
+          weather_conditions?: string | null
+        }
+        Relationships: []
       }
       colours: {
         Row: {
@@ -6893,6 +7033,92 @@ export type Database = {
           },
         ]
       }
+      venue_catch_points: {
+        Row: {
+          built_at: string
+          depth_zone: string | null
+          fly_name: string | null
+          fly_size: number | null
+          latitude: number
+          line_type: string | null
+          longitude: number
+          method: string | null
+          month: number
+          point_key: string
+          retrieve: string | null
+          species: string | null
+          venue_id: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          built_at: string
+          depth_zone?: string | null
+          fly_name?: string | null
+          fly_size?: number | null
+          latitude: number
+          line_type?: string | null
+          longitude: number
+          method?: string | null
+          month: number
+          point_key: string
+          retrieve?: string | null
+          species?: string | null
+          venue_id: string
+          year: number
+        }
+        Update: {
+          built_at?: string
+          depth_zone?: string | null
+          fly_name?: string | null
+          fly_size?: number | null
+          latitude?: number
+          line_type?: string | null
+          longitude?: number
+          method?: string | null
+          month?: number
+          point_key?: string
+          retrieve?: string | null
+          species?: string | null
+          venue_id?: string
+          year?: number
+        }
+        Relationships: []
+      }
+      venue_catch_times: {
+        Row: {
+          built_at: string
+          hour_local: number
+          month: number
+          n_catches: number
+          n_diary: number
+          n_passport: number
+          n_sessions: number
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          built_at: string
+          hour_local: number
+          month: number
+          n_catches: number
+          n_diary: number
+          n_passport: number
+          n_sessions: number
+          venue_id: string
+        }
+        Update: {
+          built_at?: string
+          hour_local?: number
+          month?: number
+          n_catches?: number
+          n_diary?: number
+          n_passport?: number
+          n_sessions?: number
+          venue_id?: string
+        }
+        Relationships: []
+      }
       venue_clubs: {
         Row: {
           archetype: string | null
@@ -7041,6 +7267,40 @@ export type Database = {
             referencedColumns: ["venue_id"]
           },
         ]
+      }
+      venue_depth_retrieve: {
+        Row: {
+          built_at: string
+          depth_zone: string
+          line_type: string
+          month: number
+          n_catches: number
+          n_sessions: number
+          retrieve: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          built_at: string
+          depth_zone: string
+          line_type: string
+          month: number
+          n_catches: number
+          n_sessions: number
+          retrieve: string
+          venue_id: string
+        }
+        Update: {
+          built_at?: string
+          depth_zone?: string
+          line_type?: string
+          month?: number
+          n_catches?: number
+          n_sessions?: number
+          retrieve?: string
+          venue_id?: string
+        }
+        Relationships: []
       }
       venue_email_searches: {
         Row: {

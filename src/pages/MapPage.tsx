@@ -76,7 +76,7 @@ export default function MapPage() {
       const { data, error } = await supabase
         .from('venues_new')
         .select(
-          'venue_id, name, full_name, water_type_id, region_id, county, latitude, longitude, archetype, stillwater_size_class, postcode, phone, email, website, address, is_day_ticket, is_season, is_syndicate, is_club, is_private, acreage'
+          'venue_id, name, full_name, water_type_id, region_id, county, latitude:latitude::float8, longitude:longitude::float8, archetype, stillwater_size_class, postcode, phone, email, website, address, is_day_ticket, is_season, is_syndicate, is_club, is_private, acreage'
         )
         .eq('is_active', true)
         .not('latitude', 'is', null)
@@ -180,7 +180,7 @@ export default function MapPage() {
       const sessionIds = sessions.map((s) => s.id);
       const { data: events } = await supabase
         .from('session_events')
-        .select('session_id, event_type, latitude, longitude, sort_order, event_time')
+        .select('session_id, event_type, latitude:latitude::float8, longitude:longitude::float8, sort_order, event_time')
         .in('session_id', sessionIds)
         .order('sort_order', { ascending: true });
       if (cancelled) return;
