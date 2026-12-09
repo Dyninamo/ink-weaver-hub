@@ -9,7 +9,8 @@ const corsHeaders = {
 };
 
 const ALLOWED_TABLES = [
-  'station_registry', 'venue_station_map', 'weather_daily',
+  // 301: weather_daily moved to the retired schema; no longer offered.
+  'station_registry', 'venue_station_map',
   'water_level_daily', 'water_quality_daily',
 ] as const;
 
@@ -19,13 +20,12 @@ type AllowedTable = typeof ALLOWED_TABLES[number];
 const pkCol: Record<string, string> = {
   station_registry: 'station_id',
   venue_station_map: 'venue_name',
-  weather_daily: 'id',
   water_level_daily: 'station_id',
   water_quality_daily: 'station_id',
 };
 
 // Tables with auto-generated id — strip id from input
-const AUTO_ID_TABLES = new Set(['weather_daily']);
+const AUTO_ID_TABLES = new Set<string>([]);
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -49,7 +49,7 @@ serve(async (req) => {
 
     if (!ALLOWED_TABLES.includes(table as AllowedTable)) {
       return new Response(
-        JSON.stringify({ error: `Invalid table: ${table}. Allowed: ${ALLOWED_TABLES.join(', ')}` }),
+        JSON.stringify({ error: `unknown table: ${table}. Allowed: ${ALLOWED_TABLES.join(', ')}` }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }

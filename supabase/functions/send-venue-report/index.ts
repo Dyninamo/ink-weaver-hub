@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
+import { MAIL_FROM } from "../_shared/site.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -213,7 +214,7 @@ To stop receiving these emails, reply with "unsubscribe".`;
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            from: "It's Catching! <hello@itscatching.uk>",
+            from: MAIL_FROM,
             to: [emailTo],
             subject,
             text: body,

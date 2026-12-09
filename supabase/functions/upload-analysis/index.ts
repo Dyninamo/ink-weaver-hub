@@ -20,7 +20,7 @@ const ALLOWED_TABLES = [
   'river_condition_modifiers', 'river_species_composition',
   'river_advice_confidence',
   // Raw / crawl
-  'harvested_events', 'venues', 'counties',
+  'harvested_events', 'counties', // 301: venues retired
   // Water-type advice
   'wt_advice_profiles', 'wt_monthly_fly_advice', 'wt_monthly_method_advice',
   'wt_condition_advice', 'wt_seasonal_overview', 'wt_where_to_fish',
@@ -37,16 +37,12 @@ const ALLOWED_TABLES = [
   // Venue/session maps
   'session_venue_map', 'venue_spots',
 
-  // YouTube atom corpus (added 2026-05-20, prompt 210)
-  'youtube_atoms',
+  // 301: youtube_atoms and fly_suitability_truth moved to the retired schema; no longer offered.
 
   // Methods canonical + aliases (added 2026-05-20, prompt 211)
   // method_aliases has FK → method_canonical(canonical), so callers MUST
   // upload method_canonical first.
   'method_canonical', 'method_aliases',
-
-  // Sonnet-graded fly suitability ground truth (added 2026-05-20, prompt 211)
-  'fly_suitability_truth',
 
   // Stranded master tables w/ existing Supabase schema (added 2026-05-20, prompt 211)
   'weather_youtube', 'stocking_records', 'venue_clubs',
@@ -61,7 +57,6 @@ const SERIAL_ID_TABLES = new Set([
   'river_fly_recommendations',
   'river_recommendation_lookup',
   'harvested_events',
-  'venues',
   'pattern_weather_effects',
   'pattern_fly_conditions',
   'pattern_hatch_weather',
@@ -95,7 +90,7 @@ serve(async (req) => {
 
     if (!ALLOWED_TABLES.includes(table as AllowedTable)) {
       return new Response(
-        JSON.stringify({ error: `Invalid table: ${table}. Allowed: ${ALLOWED_TABLES.join(', ')}` }),
+        JSON.stringify({ error: `unknown table: ${table}. Allowed: ${ALLOWED_TABLES.join(', ')}` }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }

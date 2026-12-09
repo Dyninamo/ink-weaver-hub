@@ -9,7 +9,6 @@ const CONFLICT_COLUMNS: Record<string, string> = {
   retrieves: 'retrieve_name',
   rigs: 'rig_name',
   hook_sizes: 'hook_size',
-  colours: 'colour',
   depths: 'depth',
   lines_from_reports: 'line_type',
   fly_water_types: 'pattern_name,water_type_id',

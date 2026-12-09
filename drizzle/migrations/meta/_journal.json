@@ -323,6 +323,13 @@
       "when": 1796837288758,
       "tag": "0045_reject_venue_undo_and_unlisted_venue_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796838821832,
+      "tag": "0046_retire_unread_tables_to_retired_schema",
+      "breakpoints": true
     }
   ]
 }

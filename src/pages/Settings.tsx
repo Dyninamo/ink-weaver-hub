@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { CONTACT_EMAIL } from "@/config/site";
 
 const SPECIES_OPTIONS = ["Rainbow trout", "Brown trout", "Grayling", "Sea trout", "Salmon"];
 const ROD_WEIGHTS = ["3", "4", "5", "6", "7", "8", "9", "10"];
@@ -451,8 +452,8 @@ export default function Settings() {
         <NavRow
           icon={<Mail className="h-4 w-4" />}
           label="Get in touch"
-          sub="hello@itscatching.uk"
-          onClick={() => window.location.assign("mailto:hello@itscatching.uk")}
+          sub={CONTACT_EMAIL}
+          onClick={() => window.location.assign(`mailto:${CONTACT_EMAIL}`)}
         />
 
         {/* Sign out */}
@@ -567,7 +568,7 @@ export default function Settings() {
                 <li>Use third-party advertising trackers</li>
               </ul>
             </div>
-            <p className="text-xs">Questions? hello@itscatching.uk</p>
+            <p className="text-xs">Questions? {CONTACT_EMAIL}</p>
           </div>
           <DialogFooter>
             <Button onClick={() => setStorageOpen(false)}>Got it</Button>

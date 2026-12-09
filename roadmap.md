@@ -73,3 +73,7 @@
 - [ ] 297 open: Verify 3 not run on `leaderboard_entries` itself (same trigger, checked on the other two tables); purge does not cover `venue_merge_log` / `venue_outreach`; five real phone requests ("May", "Upland Llyns Summer" ×4) are pending for master.
 - [x] 298 applied 2026-12-09: weather snapshots carry `observed_at` and `utc_offset_min`, `time` is the clock where the weather is for; summaries place a snapshot by its instant, old entries by the old rule. 179 tests; Verify 2–4 passed as the Lovable test login (not fishtest_ci); purged.
 - [x] 299 done 2026-12-09 (read only): sizes, dependencies, definitions, access and scheduled jobs reported in `299_response.md` and `299/`. Nothing changed.
+- [x] 300 applied 2026-12-09: site address, app address and email sender come from `_shared/site.ts` (defaults = today's values), contact address from `src/config/site.ts`; the share email no longer logs the recipient. Share link checked as the Lovable test login; purged.
+- [ ] 300 open: publish (Update) for Settings; `share-via-email` / `send-venue-report` not called; the Resend key is still refused (302).
+- [x] 301 applied 2026-12-09 (0046): 17 tables and 2 views moved to schema `retired` (nothing dropped); upload functions no longer offer them (400). Verify 1–4 passed as the Lovable test login.
+- [ ] 301 open: the drop (later prompt, after 30 days); `flies_legacy_20260423` keeps an FK to `fly_types`; `clear_table()` still lists `venues`; master's stage 1 not visible from here.

@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
+import { SITE_URL } from "../_shared/site.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -172,7 +173,7 @@ Deno.serve(async (req) => {
     }
 
     const prefix = type === 'session' ? 's' : 'g';
-    const url = `https://itscatching.uk/${prefix}/${token}`;
+    const url = `${SITE_URL}/${prefix}/${token}`;
 
     return new Response(
       JSON.stringify({ url, token }),

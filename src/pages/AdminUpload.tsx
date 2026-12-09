@@ -336,7 +336,6 @@ const TERM_TABLES = [
   { value: "retrieves", label: "retrieves", conflict: "retrieve_name" },
   { value: "rigs", label: "rigs", conflict: "rig_name" },
   { value: "hook_sizes", label: "hook_sizes", conflict: "hook_size" },
-  { value: "colours", label: "colours", conflict: "colour" },
   { value: "depths", label: "depths", conflict: "depth_label" },
   { value: "lines_from_reports", label: "lines_from_reports", conflict: "line_type" },
   { value: "fly_water_types", label: "fly_water_types", conflict: "pattern_name,water_type_id" },

@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
+import { APP_URL, MAIL_FROM } from "../_shared/site.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -41,7 +42,7 @@ const DAILY_EMAIL_LIMIT = 20;
 const FUNCTION_NAME = 'share-via-email';
 
 function buildEmailHtml(reports: ReportData[], customMessage?: string): string {
-  const baseUrl = Deno.env.get('PUBLIC_SITE_URL') ?? 'https://app.itscatching.uk';
+  const baseUrl = APP_URL;
 
   const reportCards = reports.map(report => `
     <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; margin: 15px 0; background: white;">
@@ -228,7 +229,7 @@ serve(async (req) => {
 
     // Fetch report details for all tokens
     const reports: ReportData[] = [];
-    const baseUrl = Deno.env.get('PUBLIC_SITE_URL') ?? 'https://app.itscatching.uk';
+    const baseUrl = APP_URL;
 
     for (const shareToken of body.shareTokens) {
       try {
@@ -318,7 +319,8 @@ serve(async (req) => {
       );
     }
 
-    console.log('Sending email to:', body.recipientEmail);
+    // Prompt 300: never log the recipient's address.
+    console.log(`Sending share email (${reports.length} reports)`);
 
     const resendResponse = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -327,7 +329,7 @@ serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: "It's Catching <hello@itscatching.uk>",
+        from: MAIL_FROM,
         to: body.recipientEmail,
         subject: `Fishing Advice Shared With You (${reports.length} ${reports.length === 1 ? 'Report' : 'Reports'})`,
         html: emailHtml,

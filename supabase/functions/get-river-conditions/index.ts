@@ -7,6 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { corsHeaders } from "../_shared/cors.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser } from "../_shared/user_auth.ts";
+import { RIVER_USER_AGENT } from "../_shared/site.ts";
 
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_CANDIDATES = 3;
@@ -25,7 +26,7 @@ interface SeriesSummary {
 
 // The Environment Agency API answers 403 to the Edge Runtime's default
 // "Deno/2.1.4" user agent (prompt 254). Name ourselves on every request.
-const USER_AGENT = "itscatching-river-conditions/1.0 (+https://itscatching.uk)";
+const USER_AGENT = RIVER_USER_AGENT;
 
 async function fetchWithTimeout(url: string, init?: RequestInit): Promise<Response> {
   const ctl = new AbortController();

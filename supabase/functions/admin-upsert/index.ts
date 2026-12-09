@@ -10,7 +10,6 @@ import {
 
 const ALLOWED_TABLES = new Set<string>([
   "venues_new",
-  "weather_daily",
   "reports_enriched",
   "reports_raw",
   "flies",
@@ -26,7 +25,6 @@ const ALLOWED_TABLES = new Set<string>([
   "method_canonical",
   "method_aliases",
   "weather_youtube",
-  "fly_suitability_truth",
   "fly_monthly_availability",
   "fly_species_link",
   "fly_thumbnails",
@@ -36,7 +34,7 @@ const ALLOWED_TABLES = new Set<string>([
   "venue_slices",
   "station_registry",
   "venue_station_map",
-  "youtube_atoms",
+  // 301: weather_daily, fly_suitability_truth and youtube_atoms moved to the retired schema.
   // 291: test VENUE marks only; see fixtures_guard.ts.
   "test_fixtures",
 ]);
@@ -77,7 +75,7 @@ Deno.serve(async (req) => {
       return jsonResp({ error: "table (string) required" }, 400);
     }
     if (!ALLOWED_TABLES.has(table)) {
-      return jsonResp({ error: `table '${table}' not in allowlist` }, 400);
+      return jsonResp({ error: `unknown table '${table}' (not in allowlist)` }, 400);
     }
     const hasDeleteIds = delete_ids !== undefined;
     const isFixtures = table === FIXTURES_TABLE;
