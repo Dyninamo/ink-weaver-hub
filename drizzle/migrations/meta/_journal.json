@@ -267,6 +267,13 @@
       "when": 1796814214880,
       "tag": "0037_passport_leftovers_out_of_diary_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796815336339,
+      "tag": "0038_drop_old_passport_backups",
+      "breakpoints": true
     }
   ]
 }

@@ -162,22 +162,6 @@ export type Database = {
         }
         Relationships: []
       }
-      _bak_274_passport_event_times: {
-        Row: {
-          event_time: string | null
-          id: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          event_time?: string | null
-          id?: string | null
-        }
-        Update: {
-          event_time?: string | null
-          id?: string | null
-        }
-        Relationships: []
-      }
       _bak_276_session_owner: {
         Row: {
           edited_at: string | null
@@ -1109,34 +1093,6 @@ export type Database = {
           total_sessions?: number | null
           updated_at?: string | null
           venue_id?: string | null
-        }
-        Relationships: []
-      }
-      _bak_285_passport_sessions: {
-        Row: {
-          id: string | null
-          is_active: boolean | null
-          latitude: number | null
-          longitude: number | null
-          submission_status: string | null
-          weather_log: Json | null
-        }
-        ComputedFields: never
-        Insert: {
-          id?: string | null
-          is_active?: boolean | null
-          latitude?: number | null
-          longitude?: number | null
-          submission_status?: string | null
-          weather_log?: Json | null
-        }
-        Update: {
-          id?: string | null
-          is_active?: boolean | null
-          latitude?: number | null
-          longitude?: number | null
-          submission_status?: string | null
-          weather_log?: Json | null
         }
         Relationships: []
       }
