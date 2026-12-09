@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { buildRequestVenueBody, formatDistance, isReservedName, newRequestId } from "./venueRequest";
 import { parseRequestVenueBody } from "../../supabase/functions/request-venue/body";
-import { findCandidates, similarity, haversineM, type VenueRow } from "../../supabase/functions/request-venue/candidates";
-import { parseUpdateBody } from "../../supabase/functions/admin-update-venue-requests/body";
+import { findCandidates, similarity, haversineM, withoutTestOnly, type VenueRow } from "../../supabase/functions/request-venue/candidates";
+import { isActionBody, parseActionBody, parseUpdateBody } from "../../supabase/functions/admin-update-venue-requests/body";
 import { normalise } from "../../supabase/functions/_shared/venue_name";
 import { pickUsableVenue } from "../../supabase/functions/_shared/venue_visibility";
 
@@ -153,5 +153,43 @@ describe("what master may set on a request (296)", () => {
     expect(err({ rows: [{ request_id: "req_1", demand_users: -1 }] })).toMatch(/demand_users/);
     expect(err({ rows: [{ request_id: "req_1", pulled_at: "yesterday" }] })).toMatch(/timestamp/);
     expect(err({})).toBe("send rows or insert");
+  });
+});
+
+describe("a test login's provisional venue (297)", () => {
+  const at = { latitude: 64.1466, longitude: -21.9426, water_type: "stillwater" as const };
+  const testTarn: VenueRow = { venue_id: "UR-aaaaaaaa", name: "Zzq Tarn", full_name: null, level: "stillwater", latitude: 64.1466, longitude: -21.9426, lifecycle: "provisional" };
+  const realTarn: VenueRow = { ...testTarn, venue_id: "UR-bbbbbbbb", name: "Zzq Pool" };
+  const offered = (callerIsTest: boolean) =>
+    findCandidates({ name: "Zzq Tarn", ...at }, withoutTestOnly([testTarn, realTarn], ["UR-aaaaaaaa"], callerIsTest), new Set())
+      .map((c) => c.venue_id);
+
+  it("is not offered to a real angler standing next to it", () => {
+    expect(offered(false)).toEqual(["UR-bbbbbbbb"]);
+  });
+  it("is offered to a test login", () => {
+    expect(offered(true)).toContain("UR-aaaaaaaa");
+  });
+});
+
+describe("master's venue actions (297)", () => {
+  it("defaults to a dry run", () => {
+    expect(parseActionBody({ action: "reject_venue", venue_id: "UR-1", reason: "not_a_fishery" }))
+      .toEqual({ ok: true, action: "reject_venue", venue_id: "UR-1", reason: "not_a_fishery", dry_run: true });
+    expect(parseActionBody({ action: "undo_reject_venue", log_id: 7, dry_run: false }))
+      .toEqual({ ok: true, action: "undo_reject_venue", log_id: 7, dry_run: false });
+  });
+  it("refuses anything else", () => {
+    expect(isActionBody({ rows: [] })).toBe(false);
+    expect(isActionBody({ action: "x" })).toBe(true);
+    for (const bad of [
+      { action: "retire_venue", venue_id: "UR-1" },
+      { action: "reject_venue", venue_id: "UR-1", reason: "because" },
+      { action: "reject_venue", reason: "do_not_list" },
+      { action: "reject_venue", venue_id: "UR-1", reason: "do_not_list", dry_run: "false" },
+      { action: "reject_venue", venue_id: "UR-1", reason: "do_not_list", rows: [] },
+      { action: "undo_reject_venue", log_id: "7" },
+      { action: "undo_reject_venue", log_id: 1.5 },
+    ]) expect(parseActionBody(bad).ok).toBe(false);
   });
 });

@@ -22,6 +22,8 @@ const ALLOWED_TABLES = new Set([
   "admin_access_log",
   // 296: master's pull of venue requests, and the aliases it published
   "venue_requests", "venue_aliases",
+  // 297: master diffs provisional venues, which the anon key cannot see
+  "venues_new",
 ]);
 
 // 286: positions stored as `real` are printed by the API with 6 significant digits (about 11 m).
@@ -32,6 +34,7 @@ const ALLOWED_TABLES = new Set([
 const ORDER_KEYS: Record<string, string[]> = {
   venue_requests: ["request_id"],
   venue_aliases: ["alias_norm", "venue_id"],
+  venues_new: ["venue_id"],
 };
 
 const PRECISE_POSITIONS: Record<string, string> = {

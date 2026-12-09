@@ -7,7 +7,8 @@ import { requireEnv } from "../_shared/env.ts";
 import { requireUser } from "../_shared/user_auth.ts";
 import { isListed, isRequester } from "../_shared/venue_visibility.ts";
 import { parseRequestVenueBody } from "./body.ts";
-import { findCandidates, nameKeys, type VenueRow } from "./candidates.ts";
+import { findCandidates, nameKeys, withoutTestOnly, type VenueRow } from "./candidates.ts";
+import { loadTestFixtures } from "../_shared/test_fixtures.ts";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -51,6 +52,14 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
     });
 
+    // 297: provisional venues asked for only by test logins are for test logins only.
+    const realCallerHidden = async (): Promise<string[]> => {
+      if ((await loadTestFixtures(admin)).users.has(user.id)) return [];
+      const { data, error } = await admin.rpc("test_only_venue_ids");
+      if (error) throw new Error(`test_only_venue_ids: ${error.message}`);
+      return ((data ?? []) as string[]);
+    };
+
     // 1. Idempotency
     const requestId = body.request_id ?? `req_srv_${crypto.randomUUID()}`;
     if (body.request_id) {
@@ -93,7 +102,9 @@ Deno.serve(async (req) => {
         if (seenErr) throw new Error(`venues_new: ${seenErr.message}`);
         listed = !!seen;
       }
-      if (!venue || (!listed && venue.lifecycle !== "provisional")) {
+      const hiddenTest = !!venue && !listed && venue.lifecycle === "provisional" &&
+        (await realCallerHidden()).includes(venue.venue_id);
+      if (!venue || hiddenTest || (!listed && venue.lifecycle !== "provisional")) {
         log("confirm_not_found");
         return json(404, { error: "venue not found" });
       }
@@ -116,10 +127,13 @@ Deno.serve(async (req) => {
 
     // 4. Candidates: what this angler can see, plus anyone's provisional venues
     if (!body.force_new) {
-      const [visible, provisional] = await Promise.all([
+      const [visible, everyProvisional] = await Promise.all([
         readAll(() => asUser.from("venues_new").select(VENUE_FIELDS)),
         readAll(() => admin.from("venues_new").select(VENUE_FIELDS).eq("lifecycle", "provisional")),
       ]);
+      const provisional = everyProvisional.length === 0
+        ? everyProvisional
+        : withoutTestOnly(everyProvisional, await realCallerHidden(), false);
       const byId = new Map<string, VenueRow>();
       for (const v of [...visible, ...provisional]) byId.set(v.venue_id, v);
       const { data: aliases, error: aliasErr } = await admin.from("venue_aliases")

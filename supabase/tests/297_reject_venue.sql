@@ -3,9 +3,9 @@
 DO $tests$
 DECLARE
   lovable uuid := '1590992b-b73b-409d-9062-88f7748ea7ff';
-  owner_id uuid; prof uuid;
-  res jsonb; und jsonb; ur text; ur2 text; n bigint; refused boolean;
-  sid uuid; sid2 uuid; favid text; before_s jsonb; after_s jsonb; before_f jsonb; after_f jsonb; before_v jsonb; after_v jsonb;
+  prof uuid;
+  res jsonb; und jsonb; ur text; refused boolean;
+  sid uuid; before_s jsonb; after_s jsonb; before_f jsonb; after_f jsonb; before_v jsonb; after_v jsonb;
   cid uuid; log1 bigint; log2 bigint;
 BEGIN
   IF has_function_privilege('anon','public.reject_venue(text, text, boolean)','EXECUTE')
@@ -119,8 +119,8 @@ BEGIN
     RAISE EXCEPTION '297: test-only venue';
   END IF;
   -- a request with no user (master's, or a deleted account) makes it a real one
-  INSERT INTO venue_requests (request_id, source, queried_name, status, provisional_venue_id)
-  VALUES ('req_test297_m', 'master', 'Test297 Tarn', 'provisional', ur);
+  INSERT INTO venue_requests (request_id, source, queried_name, full_query, status, provisional_venue_id)
+  VALUES ('req_test297_m', 'master', 'Test297 Tarn', 'Test297 Tarn', 'provisional', ur);
   IF is_test_only_venue(ur) THEN RAISE EXCEPTION '297: venue with a real requester called test-only'; END IF;
 
   DELETE FROM user_venue_favourites WHERE venue_id = ur;

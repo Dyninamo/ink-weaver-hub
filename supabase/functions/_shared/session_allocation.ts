@@ -15,6 +15,10 @@ export interface WeatherSnapshot {
   precip: number
   pressure: number
   humidity: number
+  /** 298: the exact instant (UTC ISO). Snapshots written before 298 have none. */
+  observed_at?: string | null
+  /** 298: minutes the clock at the weather's position is ahead of UTC; `time` is that clock. */
+  utc_offset_min?: number | null
 }
 
 export interface Setup {
@@ -71,7 +75,7 @@ function utcMinuteOfDay(ms: number): number {
 }
 
 /** Minutes UK local time is ahead of UTC at this instant (0 or 60). */
-function ukOffsetMinutes(ms: number): number {
+export function ukOffsetMinutes(ms: number): number {
   try {
     const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(ms))
     const h = parseInt(parts.find(p => p.type === 'hour')?.value ?? '0') % 24
@@ -86,14 +90,28 @@ function ukOffsetMinutes(ms: number): number {
   }
 }
 
+/** 298: the snapshot's instant in epoch ms, or null for a snapshot written before 298. */
+export function observedMs(s: WeatherSnapshot | null | undefined): number | null {
+  const ms = s && typeof s.observed_at === 'string' ? Date.parse(s.observed_at) : NaN
+  return Number.isNaN(ms) ? null : ms
+}
+
 /**
  * Minutes the weather log's "HH:MM" strings are ahead of UTC. The log is written in UK local time;
  * some older logs are in UTC, so in summer the first snapshot decides which.
  */
 export function weatherLogOffset(startMs: number, weatherLog: WeatherSnapshot[]): number {
+  const log = weatherLog || []
+  // 298: only snapshots with no instant are read by their "HH:MM"; a log made only of new
+  // snapshots uses the offset of the place they were taken for.
+  const legacy = log.filter(s => observedMs(s) === null)
+  if (log.length > 0 && legacy.length === 0) {
+    const placed = log.find(s => typeof s.utc_offset_min === 'number' && Number.isFinite(s.utc_offset_min))
+    if (placed) return placed.utc_offset_min as number
+  }
   const uk = ukOffsetMinutes(startMs)
-  if (uk === 0 || !weatherLog || weatherLog.length === 0) return uk
-  let diff = parseHHMM(weatherLog[0].time) - utcMinuteOfDay(startMs)
+  if (uk === 0 || legacy.length === 0) return uk
+  let diff = parseHHMM(legacy[0].time) - utcMinuteOfDay(startMs)
   if (diff > 720) diff -= 1440
   if (diff < -720) diff += 1440
   return diff >= uk / 2 ? uk : 0
@@ -123,13 +141,18 @@ function relMinutes(iso: string, clock: SessionClock): number {
   return Number.isNaN(ms) ? 0 : (ms - clock.startMs) / 60000
 }
 
-/** Snapshot times as minutes since the session's start, kept in order across midnight. */
-function snapshotRelMinutes(weatherLog: WeatherSnapshot[], clock: SessionClock): number[] {
+/** Snapshot times as minutes since the session's start, kept in order across midnight. Each entry by its own rule. */
+export function snapshotRelMinutes(weatherLog: WeatherSnapshot[], clock: SessionClock): number[] {
   const out: number[] = []
   let prevAbs = -Infinity
+  let firstLegacy = true
   for (let i = 0; i < weatherLog.length; i++) {
+    // 298: a snapshot with its instant is placed by it; one without keeps the "HH:MM" rule.
+    const at = observedMs(weatherLog[i])
+    if (at !== null) { out.push((at - clock.startMs) / 60000); continue }
     let abs = parseHHMM(weatherLog[i].time)
-    if (i === 0) {
+    if (firstLegacy) {
+      firstLegacy = false
       if (abs - clock.localStartMins < -720) abs += 1440
       if (abs - clock.localStartMins > 720) abs -= 1440
     } else {

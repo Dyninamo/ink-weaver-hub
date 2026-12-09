@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     //    only ever fills a NULL contact_email and never overwrites one.
     const { data: venue, error: venueErr } = await supabase
       .from("venues_new")
-      .select("contact_email, contact_email_source")
+      .select("contact_email, contact_email_source, lifecycle")
       .eq("venue_id", venue_id)
       .maybeSingle();
     if (venueErr) {
@@ -91,12 +91,18 @@ Deno.serve(async (req) => {
     if (!emailTo && email_override) {
       emailTo = email_override;
       emailSource = "user_submitted";
-      const { error: saveErr } = await supabase
-        .from("venues_new")
-        .update({ contact_email: email_override, contact_email_source: "user_submitted" })
-        .eq("venue_id", venue_id)
-        .is("contact_email", null);
-      if (saveErr) console.error("send-venue-report contact_email save error:", saveErr);
+      // 297: a typed address is saved only on a listed (active) venue. The report may still go to
+      // it for a venue that is not listed yet; it is the angler's own report.
+      if (venue?.lifecycle === "active") {
+        const { error: saveErr } = await supabase
+          .from("venues_new")
+          .update({ contact_email: email_override, contact_email_source: "user_submitted" })
+          .eq("venue_id", venue_id)
+          .is("contact_email", null);
+        if (saveErr) console.error("send-venue-report contact_email save error:", saveErr);
+      } else {
+        console.log("[send-venue-report] override not saved: venue not listed");
+      }
     }
 
     if (!emailTo) return json({ status: "no_email" });

@@ -8468,6 +8468,10 @@ export type Database = {
     Functions: {
       _diary_upload_prepare: { Args: { p_rows: Json }; Returns: Json }
       _js_round: { Args: { x: number }; Returns: number }
+      _venue_reinsert: {
+        Args: { p_row: Json; p_tbl: string }
+        Returns: boolean
+      }
       _venue_repoint: { Args: { p_from: string; p_to: string }; Returns: Json }
       admin_update_venue_requests: {
         Args: { p_insert: Json; p_rows: Json }
@@ -8569,6 +8573,7 @@ export type Database = {
       is_group_admin: { Args: { target_group_id: string }; Returns: boolean }
       is_hidden_test_venue: { Args: { v: string }; Returns: boolean }
       is_hidden_test_venue_name: { Args: { n: string }; Returns: boolean }
+      is_test_only_venue: { Args: { p_venue_id: string }; Returns: boolean }
       merge_venue: {
         Args: { p_dry_run?: boolean; p_from: string; p_to: string }
         Returns: Json
@@ -8586,6 +8591,10 @@ export type Database = {
       record_reference_value: {
         Args: { p_category: string; p_value: string; p_venue?: string }
         Returns: undefined
+      }
+      reject_venue: {
+        Args: { p_dry_run?: boolean; p_reason: string; p_venue: string }
+        Returns: Json
       }
       retire_venue: {
         Args: { p_dry_run?: boolean; p_venue: string }
@@ -8622,6 +8631,14 @@ export type Database = {
       sync_stage: {
         Args: { p_op: string; p_rows: Json; p_run: string }
         Returns: number
+      }
+      test_only_venue_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      undo_reject_venue: {
+        Args: { p_dry_run?: boolean; p_log_id: number }
+        Returns: Json
       }
       venue_reference_columns: {
         Args: Record<PropertyKey, never>

@@ -119,7 +119,7 @@ Deno.serve(async (req) => {
     // 1. Check if venue already has a contact email
     const { data: venue } = await supabase
       .from("venues_new")
-      .select("venue_id, contact_email, root_url")
+      .select("venue_id, contact_email, root_url, lifecycle")
       .eq("venue_id", venue_id)
       .single();
 
@@ -217,10 +217,15 @@ Deno.serve(async (req) => {
 
     // 10-11. Update records
     if (bestEmail) {
-      await supabase
-        .from("venues_new")
-        .update({ contact_email: bestEmail, contact_email_source: "scraped" })
-        .eq("venue_id", venue_id);
+      // 297: an address is saved only on a listed (active) venue.
+      if (venue.lifecycle === "active") {
+        await supabase
+          .from("venues_new")
+          .update({ contact_email: bestEmail, contact_email_source: "scraped" })
+          .eq("venue_id", venue_id);
+      } else {
+        console.log("[find-venue-email] email not saved: venue not listed");
+      }
 
       if (searchId) {
         await supabase

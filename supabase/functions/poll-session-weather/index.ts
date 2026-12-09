@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
 import { pickWeatherPosition } from "./position.ts";
+import { snapshotClock } from "./clock.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -142,17 +143,14 @@ serve(async (req) => {
       );
     }
 
-    // ── Build weather snapshot (local UK time) ─────────────────
-    const now = new Date();
-    const localTime = now.toLocaleString("en-GB", {
-      timeZone: "Europe/London",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
+    // ── Build weather snapshot ─────────────────────────────────
+    // 298: the instant, the position's UTC offset, and "HH:MM" on the position's clock.
+    const clock = snapshotClock(Date.now(), owm.timezone);
 
     const snapshot = {
-      time: localTime,                                                 // "HH:MM" local
+      time: clock.time,                                                // "HH:MM" at the position
+      observed_at: clock.observed_at,                                  // the instant, UTC
+      utc_offset_min: clock.utc_offset_min,                            // minutes ahead of UTC there
       temp: Math.round(owm.main.temp * 10) / 10,                      // Celsius
       wind_speed: Math.round(owm.wind.speed * 2.237 * 10) / 10,       // m/s → mph
       wind_dir: degreesToCompass(owm.wind?.deg ?? 0),                  // 16-point compass

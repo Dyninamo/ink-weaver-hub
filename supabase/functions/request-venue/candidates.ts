@@ -96,3 +96,13 @@ export function findCandidates(
     || a.venue_id.localeCompare(b.venue_id));
   return found.slice(0, MAX_CANDIDATES);
 }
+
+/**
+ * 297: a provisional venue asked for only by test logins is offered only to a test login.
+ * `testOnlyIds` comes from the database (test_only_venue_ids).
+ */
+export function withoutTestOnly<T extends { venue_id: string }>(rows: T[], testOnlyIds: Iterable<string>, callerIsTest: boolean): T[] {
+  if (callerIsTest) return rows;
+  const hidden = new Set(testOnlyIds);
+  return rows.filter((r) => !hidden.has(r.venue_id));
+}
