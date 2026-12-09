@@ -1,5 +1,5 @@
 // Prompt 273 — delete one agent's test data. Admin only (194 pattern).
-// Body: { "agent": "claude" | "lovable", "dry_run": true | false }; dry_run defaults to true.
+// Body: { "agent": "claude" | "lovable" | "sindri", "dry_run": true | false }; dry_run defaults to true.
 // The users and venues come from public.test_fixtures for that agent, never from the request.
 // Keeps the accounts, user_profiles, user_preferences, ai_usage_daily and the venues.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.80.0";

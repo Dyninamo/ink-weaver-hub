@@ -2,7 +2,7 @@
 // (fixture user OR fixture venue) triggers none of the shared side-effects.
 import { supabase } from "@/integrations/supabase/client";
 
-export type FixtureAgent = "claude" | "lovable";
+export type FixtureAgent = "claude" | "lovable" | "sindri";
 export interface TestFixtures {
   users: string[];
   venues: string[];

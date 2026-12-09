@@ -1,6 +1,6 @@
 // Prompt 273 — the request body of admin-purge-test-data. No Deno or network use, so the
 // project's tests import this file directly.
-export const AGENTS = ["claude", "lovable"] as const;
+export const AGENTS = ["claude", "lovable", "sindri"] as const;
 export type Agent = (typeof AGENTS)[number];
 export type PurgeBody = { ok: true; agent: Agent; dry_run: boolean } | { ok: false; error: string };
 

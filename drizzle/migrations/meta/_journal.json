@@ -281,6 +281,13 @@
       "when": 1796815895874,
       "tag": "0039_drop_old_backups_and_position_precision",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796818536243,
+      "tag": "0040_sindri_test_login",
+      "breakpoints": true
     }
   ]
 }

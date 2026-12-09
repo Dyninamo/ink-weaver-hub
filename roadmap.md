@@ -60,3 +60,4 @@
 - [x] 288 applied (0038): both old passport backup tables dropped; `catch_returns` 43,905 and `catch_return_fish` 164,913 unchanged.
 - [x] 289 applied 2026-12-09: passport trigger, function and two indexes dropped from `fishing_sessions`; `fishing_sessions_no_passport` check added; comments reworded; upload + summary check passed as the Lovable test login and was purged. Comments need publish (Update) when convenient.
 - [x] 290 applied (0039): three old backups dropped, positions to full precision. Owner to set the migration permission back.
+- [x] 291 applied 2026-12-09: `sindri` is a third test agent; Sindri's login is a fixture; master can mark/unmark test venues (only) through admin-upsert. Checks 1–4, 6 passed; 5 passed as owner and Lovable login, not run as fishtest_ci. Open: master adds his two Icelandic venues.

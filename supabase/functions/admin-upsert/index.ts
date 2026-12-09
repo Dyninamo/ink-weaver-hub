@@ -4,6 +4,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireAdmin } from "../_shared/admin_auth.ts";
+import {
+  FIXTURES_TABLE, FIXTURES_CONFLICT, checkFixtureRows, checkFixtureDeleteIds, checkFixtureDeleteTargets,
+} from "./fixtures_guard.ts";
 
 const ALLOWED_TABLES = new Set<string>([
   "venues_new",
@@ -34,6 +37,8 @@ const ALLOWED_TABLES = new Set<string>([
   "station_registry",
   "venue_station_map",
   "youtube_atoms",
+  // 291: test VENUE marks only; see fixtures_guard.ts.
+  "test_fixtures",
 ]);
 
 const MAX_ROWS = 1000;
@@ -75,6 +80,10 @@ Deno.serve(async (req) => {
       return jsonResp({ error: `table '${table}' not in allowlist` }, 400);
     }
     const hasDeleteIds = delete_ids !== undefined;
+    const isFixtures = table === FIXTURES_TABLE;
+    if (isFixtures && delete_where_not_null !== undefined) {
+      return jsonResp({ error: "test_fixtures: delete_where_not_null is not allowed" }, 400);
+    }
     let deleteIdList: Array<string | number> = [];
     if (hasDeleteIds && delete_where_not_null !== undefined) {
       return jsonResp({ error: "delete_ids and delete_where_not_null are mutually exclusive" }, 400);
@@ -90,6 +99,10 @@ Deno.serve(async (req) => {
       if (rows.length > MAX_ROWS) {
         return jsonResp({ error: `rows exceeds MAX_ROWS (${MAX_ROWS})` }, 400);
       }
+      if (isFixtures) {
+        const g = checkFixtureRows(rows);
+        if (!g.ok) return jsonResp({ error: g.error }, 400);
+      }
     }
     if (hasDeleteIds) {
       if (!Array.isArray(delete_ids) || delete_ids.length === 0) {
@@ -98,15 +111,19 @@ Deno.serve(async (req) => {
       if (delete_ids.length > MAX_IDS) {
         return jsonResp({ error: `delete_ids exceeds MAX_IDS (${MAX_IDS})` }, 400);
       }
-      const allUuid = delete_ids.every(
+      if (isFixtures) {
+        const g = checkFixtureDeleteIds(delete_ids);
+        if (!g.ok) return jsonResp({ error: g.error }, 400);
+      }
+      const allUuid = !isFixtures && delete_ids.every(
         (v: unknown) => typeof v === "string" && UUID_RE.test(v),
       );
-      const allInt = delete_ids.every(
+      const allInt = !isFixtures && delete_ids.every(
         (v: unknown) =>
           (typeof v === "number" && Number.isSafeInteger(v) && v > 0) ||
           (typeof v === "string" && INT_RE.test(v)),
       );
-      if (!allUuid && !allInt) {
+      if (!isFixtures && !allUuid && !allInt) {
         return jsonResp(
           {
             error:
@@ -115,7 +132,7 @@ Deno.serve(async (req) => {
           400,
         );
       }
-      deleteIdList = allUuid
+      deleteIdList = allUuid || isFixtures
         ? (delete_ids as string[])
         : (delete_ids as Array<string | number>).map((v) => Number(v));
     }
@@ -148,7 +165,18 @@ Deno.serve(async (req) => {
       deleted = delCount ?? 0;
     }
 
-    if (hasDeleteIds) {
+    if (hasDeleteIds && isFixtures) {
+      // 291: look first, refuse the whole call if any named row is not a venue, then delete venues only.
+      const { data: found, error: findError } = await supabaseAdmin
+        .from(table).select("kind, id").in("id", deleteIdList);
+      if (findError) return jsonResp({ error: findError.message, table, deleted: 0, upserted: 0 }, 500);
+      const g = checkFixtureDeleteTargets((found ?? []) as Array<{ kind: string; id: string }>);
+      if (!g.ok) return jsonResp({ error: g.error, table, deleted: 0, upserted: 0 }, 400);
+      const { error: delError, count: delCount } = await supabaseAdmin
+        .from(table).delete({ count: "exact" }).eq("kind", "venue").in("id", deleteIdList);
+      if (delError) return jsonResp({ error: delError.message, table, deleted: 0, upserted: 0 }, 500);
+      deleted = delCount ?? 0;
+    } else if (hasDeleteIds) {
       const { error: delError, count: delCount } = await supabaseAdmin
         .from(table)
         .delete({ count: "exact" })
@@ -168,7 +196,7 @@ Deno.serve(async (req) => {
 
     const query = supabaseAdmin.from(table).upsert(
       rows,
-      on_conflict ? { onConflict: on_conflict } : undefined,
+      isFixtures ? { onConflict: FIXTURES_CONFLICT } : on_conflict ? { onConflict: on_conflict } : undefined,
     );
     const { error } = await query;
 
