@@ -33,6 +33,8 @@ All colors MUST be HSL.
     --popover-foreground: 215 25% 27%;
 
     /* Primary - Sky Blue (#0EA5E9) */
+    /* Deep-water ink laid over photos so light text stays readable (same in both themes) */
+    --photo-ink: 213 55% 9%;
     --primary: 199 89% 48%;
     --primary-foreground: 0 0% 100%;
     --primary-light: 199 89% 58%;
@@ -112,6 +114,8 @@ All colors MUST be HSL.
     --popover: 215 28% 15%;
     --popover-foreground: 210 20% 92%;
 
+    /* Deep-water ink laid over photos so light text stays readable (same in both themes) */
+    --photo-ink: 213 55% 9%;
     --primary: 199 89% 48%;
     --primary-foreground: 0 0% 100%;
     --primary-light: 199 89% 58%;
@@ -1969,3 +1973,10 @@ html[data-motion="reduced"] .mic-ring { animation: none !important; }
 .ob-water-still .ob-water-label { color: var(--ink-700); }
 .ob-water-river .ob-water-label { color: var(--gild-700); }
 
+
+/* Landing: slow drift on the hero photo */
+@layer utilities {
+  .landing-drift { animation: landing-drift 28s ease-in-out infinite alternate; transform-origin: 70% 60%; }
+  @keyframes landing-drift { from { transform: scale(1); } to { transform: scale(1.08); } }
+  @media (prefers-reduced-motion: reduce) { .landing-drift { animation: none; } }
+}
