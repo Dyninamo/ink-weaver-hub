@@ -93,6 +93,7 @@ Deno.serve(async (req) => {
     await byFilter("angler_venue_stats", [["user_id", users], ["venue_id", venues]]);
     await byFilter("user_venue_history", [["user_id", users], ["venue_id", venues]]);
     await byFilter("user_venue_favourites", [["user_id", users], ["venue_id", venues]]);
+    await byFilter("venue_requests", [["user_id", users]]); // 295
     // Last: events, rods, trail, weather log and any remaining summary go with the session.
     await byFilter("fishing_sessions", [["user_id", users], ["venue_id", venues], ["venue_name", names]]);
 

@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ArrowLeft, Loader2, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
 
 type Status = "pending" | "researched" | "merged" | "rejected";
 
@@ -34,6 +35,89 @@ const STATUS_COLORS: Record<Status, string> = {
   merged: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400",
   rejected: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400",
 };
+
+// Prompt 295: the new single intake. Read-only here; decisions are made by master.
+function VenueRequestsSection() {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["admin-venue-requests"],
+    queryFn: async () => {
+      const [rows, total] = await Promise.all([
+        supabase
+          .from("venue_requests")
+          .select("request_id, user_id, created_at, source, queried_name, water_type, county, latitude, longitude, status")
+          .order("created_at", { ascending: false })
+          .limit(200),
+        supabase.from("venue_requests").select("status").limit(5000),
+      ]);
+      if (rows.error) throw rows.error;
+      if (total.error) throw total.error;
+      const byStatus: Record<string, number> = {};
+      for (const r of total.data ?? []) byStatus[r.status] = (byStatus[r.status] ?? 0) + 1;
+      return { rows: rows.data ?? [], byStatus };
+    },
+  });
+
+  return (
+    <section className="mb-10" aria-labelledby="venue-requests-heading">
+      <h2 id="venue-requests-heading" className="text-lg font-semibold text-foreground mb-3">
+        Venue requests (new)
+      </h2>
+      {isLoading ? (
+        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+      ) : error ? (
+        <p className="text-sm text-destructive">Failed to load venue requests: {(error as Error).message}</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-2 mb-3">
+            {Object.keys(data!.byStatus).length === 0 ? (
+              <span className="text-sm text-muted-foreground">No requests yet</span>
+            ) : (
+              Object.entries(data!.byStatus).sort().map(([status, n]) => (
+                <Badge key={status} variant="secondary" className="capitalize">{status}: {n}</Badge>
+              ))
+            )}
+          </div>
+          {data!.rows.length > 0 && (
+            <div className="border rounded-lg overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Requested</TableHead>
+                    <TableHead>From</TableHead>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>County</TableHead>
+                    <TableHead>Position</TableHead>
+                    <TableHead>User</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data!.rows.map((r) => (
+                    <TableRow key={r.request_id}>
+                      <TableCell className="whitespace-nowrap">{format(new Date(r.created_at), "d MMM yyyy HH:mm")}</TableCell>
+                      <TableCell>{r.source}</TableCell>
+                      <TableCell className="font-medium">{r.queried_name}</TableCell>
+                      <TableCell className="capitalize">{r.water_type || "—"}</TableCell>
+                      <TableCell>{r.county || "—"}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {r.latitude != null && r.longitude != null
+                          ? `${r.latitude.toFixed(4)}, ${r.longitude.toFixed(4)}`
+                          : "—"}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">{r.user_id ? r.user_id.slice(0, 8) : "—"}</TableCell>
+                      <TableCell className="capitalize">{r.status}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
 
 export default function AdminVenueSubmissions() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
@@ -135,6 +219,10 @@ export default function AdminVenueSubmissions() {
         <span className="text-muted-foreground">·</span>
         <span className="font-semibold text-foreground">Venue Submissions</span>
       </div>
+
+      <VenueRequestsSection />
+
+      <h2 className="text-lg font-semibold text-foreground mb-3">Earlier submissions</h2>
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4 mb-6">

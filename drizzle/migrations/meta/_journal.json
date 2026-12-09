@@ -302,6 +302,13 @@
       "when": 1796821004545,
       "tag": "0042_admin_access_log",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796822884231,
+      "tag": "0043_venue_requests_intake_and_close_venues_new",
+      "breakpoints": true
     }
   ]
 }

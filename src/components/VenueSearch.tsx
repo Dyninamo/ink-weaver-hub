@@ -707,11 +707,9 @@ const VenueSearch = ({ onAdviceRequest, isLoading = false, loadingMessage = "" }
         <VenueSubmissionForm
           initialName={searchText || debouncedSearch}
           userLocation={userLocation}
-          onSubmitted={(venue) => {
+          onRequested={(name) => {
             setShowAddForm(false);
-            setFavouritedIds((prev) => new Set(prev).add(venue.venue_id));
-            setFavouriteVenues((prev) => [venue, ...prev]);
-            handleSelectVenue(venue);
+            setSearchText(name);
           }}
           onSelectExisting={(venueId) => {
             setShowAddForm(false);

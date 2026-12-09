@@ -7,12 +7,14 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { buildVenueRequest, isRequestCapError } from "@/lib/venueRequest";
 import { Loader2, MapPin, ChevronDown, ChevronRight, ArrowLeft } from "lucide-react";
 
 interface VenueSubmissionFormProps {
   initialName: string;
   userLocation: { lat: number; lng: number; source: string } | null;
-  onSubmitted: (venue: { venue_id: string; name: string; water_type_id: number; region_id: number; county: string | null; latitude: number | null; longitude: number | null; level: string; full_name: string; parent_id: string | null; session_count: number; display_context: string | null; search_text: string; river_name: string | null }) => void;
+  /** Prompt 295: a request was filed; there is no venue yet. */
+  onRequested: (name: string) => void;
   onSelectExisting: (venueId: string) => void;
   onCancel: () => void;
 }
@@ -60,7 +62,7 @@ function stringSimilarity(a: string, b: string): boolean {
 export default function VenueSubmissionForm({
   initialName,
   userLocation,
-  onSubmitted,
+  onRequested,
   onSelectExisting,
   onCancel,
 }: VenueSubmissionFormProps) {
@@ -228,71 +230,34 @@ export default function VenueSubmissionForm({
     setSubmitting(true);
 
     try {
-      const venueId = `USR-${crypto.randomUUID().slice(0, 8)}`;
-      const waterTypeId = waterType === "stillwater" ? 1 : 3;
-      const regionId = inferredRegionId || 6;
-      const searchText = [name.trim(), inferredCounty, inferredRegionName].filter(Boolean).join(" ").toLowerCase();
-
-      const { error: venueError } = await supabase.from("venues_new").insert({
-        venue_id: venueId,
-        name: name.trim(),
-        full_name: name.trim(),
-        level: waterType,
-        water_type_id: waterTypeId,
-        region_id: regionId,
-        country: inferredCountry,
+      // Prompt 295: one request row; the venue itself is added by hand after a check.
+      const request = buildVenueRequest({
+        userId: user.id,
+        name,
+        waterType,
         county: inferredCounty,
+        regionName: inferredRegionName,
         latitude: inferredLat,
         longitude: inferredLng,
-        search_text: searchText,
-        is_searchable: true,
-        is_active: true,
-        source: "user_submitted",
-        source_id: user.id,
-        has_reports: false,
-        has_passport: false,
-        has_diary: false,
-        session_count: 0,
+        postcode,
       });
-      if (venueError) throw venueError;
+      const { error } = await supabase.from("venue_requests").insert(request);
+      if (error) throw error;
 
-      // Record submission
-      await supabase.from("user_venue_submissions").insert({
-        user_id: user.id,
-        venue_id: venueId,
-        submitted_name: name.trim(),
-        submitted_water_type: waterType,
-        submitted_county: inferredCounty,
-        submitted_postcode: postcode.trim() || null,
-        submitted_latitude: inferredLat,
-        submitted_longitude: inferredLng,
-        status: "pending",
-      });
-
-      // Auto-favourite
-      await supabase.from("user_venue_favourites").insert({ user_id: user.id, venue_id: venueId });
-
-      toast.success(`Added ${name.trim()}`);
-
-      onSubmitted({
-        venue_id: venueId,
-        name: name.trim(),
-        full_name: name.trim(),
-        level: waterType,
-        water_type_id: waterTypeId,
-        region_id: regionId,
-        county: inferredCounty,
-        latitude: inferredLat,
-        longitude: inferredLng,
-        parent_id: null,
-        session_count: 0,
-        display_context: null,
-        search_text: searchText,
-        river_name: null,
-      });
+      toast.success(
+        `Thanks — we've asked for ${request.queried_name} to be added. We check new waters by hand, ` +
+        "usually within a few days. You can log a session there now by typing its name; " +
+        "it will be linked to the venue once it's added.",
+        { duration: 12000 },
+      );
+      onRequested(request.queried_name);
     } catch (err: any) {
-      console.error("Submit venue failed:", err);
-      toast.error(err.message || "Failed to add venue");
+      console.error("Venue request failed:", err);
+      if (isRequestCapError(err)) {
+        toast.error("You have several waters waiting for a check already — we'll get to them first.");
+      } else {
+        toast.error(err.message || "Failed to request venue");
+      }
     } finally {
       setSubmitting(false);
     }

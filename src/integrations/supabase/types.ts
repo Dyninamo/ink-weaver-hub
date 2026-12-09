@@ -7156,6 +7156,81 @@ export type Database = {
         }
         Relationships: []
       }
+      venue_requests: {
+        Row: {
+          county: string | null
+          created_at: string
+          extracted_name: string | null
+          facebook_url: string | null
+          full_query: string
+          latitude: number | null
+          longitude: number | null
+          notes: string | null
+          processed_at: string | null
+          queried_name: string
+          request_id: string
+          source: string
+          status: string
+          user_id: string | null
+          user_notes: string | null
+          venue_id: string | null
+          water_type: string | null
+          water_type_id: number | null
+          website_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          county?: string | null
+          created_at?: string
+          extracted_name?: string | null
+          facebook_url?: string | null
+          full_query: string
+          latitude?: number | null
+          longitude?: number | null
+          notes?: string | null
+          processed_at?: string | null
+          queried_name: string
+          request_id: string
+          source?: string
+          status?: string
+          user_id?: string | null
+          user_notes?: string | null
+          venue_id?: string | null
+          water_type?: string | null
+          water_type_id?: number | null
+          website_url?: string | null
+        }
+        Update: {
+          county?: string | null
+          created_at?: string
+          extracted_name?: string | null
+          facebook_url?: string | null
+          full_query?: string
+          latitude?: number | null
+          longitude?: number | null
+          notes?: string | null
+          processed_at?: string | null
+          queried_name?: string
+          request_id?: string
+          source?: string
+          status?: string
+          user_id?: string | null
+          user_notes?: string | null
+          venue_id?: string | null
+          water_type?: string | null
+          water_type_id?: number | null
+          website_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       venue_slices: {
         Row: {
           advice: Json | null

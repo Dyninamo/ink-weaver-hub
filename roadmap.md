@@ -65,3 +65,5 @@
 - [x] 293 applied 2026-12-09 (owner: build now, ignore the privacy-policy hold; he is the only user): `admin_access_log` (0042), `admin-view-diary` (admin JWT + two-step, logged), two-step sign-in in Settings for admins, `/admin/anglers` read-only pages. Refusals checked; 153 tests.
 - [ ] 293 open: publish (Update); the owner sets up his authenticator and runs Verify 2–4 (needs two-step); privacy policy still not in the app.
 - [x] 294 applied 2026-12-09: `poll-session-weather` uses the venue by id, else the angler's own position; no name match. Verify 1–5 passed as the Lovable test login (through the functions); purged.
+- [x] 295 applied 2026-12-09 (0043): `venue_requests` intake table live (own pending request only, 5/24h and 20-pending caps); `venues_new` closed to user writes; PWA form files a request; admin page lists requests; purge covers them. Verify 1–6, 8, 11 passed; 7 in SQL only; 9 as the test login only.
+- [ ] 295 open: publish (Update) for the form; Verify 10 (the two venue-email functions) not run; phone queue drain is master's check.
