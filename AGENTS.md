@@ -31,3 +31,9 @@
 - A weather snapshot's times are written only by `snapshotClock` (`poll-session-weather/clock.ts`); code that needs the instant uses `observedMs` and falls back to the "HH:MM" rule only for a snapshot without `observed_at`. Why: "HH:MM" read as UK time is wrong anywhere else (298).
 - Public addresses and the email sender come only from `supabase/functions/_shared/site.ts` (edge functions) and `src/config/site.ts` (app); no email function logs a recipient address. Why: a domain move must be a settings change (300).
 - Schema `retired` holds tables awaiting a drop: no code, policy, view or function in `public` may read or write it, and no upload allow-list names a table in it. Why: it is not in the API and has no role grants (301).
+- OpenWeather only via `getOpenWeather` (`_shared/openweather.ts`: shared cache, per-user daily cap). Why: a direct fetch can drain the shared key (304).
+- `session_summaries` has no anon/authenticated INSERT/UPDATE; only service-role code writes it. Why: it feeds shared figures (304).
+- Email values go through `escapeHtml` / `plainLine` (`_shared/html.ts`); email links are `_shared/site.ts` + token. Why: stored text is user-editable (304).
+- `send-venue-report` sends only to `venues_new.contact_email`; a typed address becomes a `venue_outreach` `pending_review` row. Why: open relay otherwise (304).
+- A per-user send limit inserts its log row first, then counts. Why: count-then-insert races (304).
+- Share links are made only by the session's owner / group's member, with card facts from server rows. Why: the client snapshot is untrusted (304).

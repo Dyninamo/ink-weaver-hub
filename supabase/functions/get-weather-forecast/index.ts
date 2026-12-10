@@ -1,5 +1,8 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { requireUser } from '../_shared/user_auth.ts';
+import { requireEnv } from '../_shared/env.ts';
+import { getOpenWeather, owmDeps } from '../_shared/openweather.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -151,32 +154,27 @@ serve(async (req) => {
       );
     }
     
-    // Call OpenWeatherMap API
-    const weatherUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`;
-    
-    console.log('Fetching weather for:', { venue, date, lat, lon });
-    
-    const weatherResponse = await fetch(weatherUrl);
-    
-    if (!weatherResponse.ok) {
-      const errorText = await weatherResponse.text();
-      console.error('OpenWeatherMap API error:', weatherResponse.status, errorText);
-      
-      if (weatherResponse.status === 401) {
+    // 304: OpenWeather through the shared 30-minute cache; only an uncached call counts
+    // against this user's daily cap. Over the cap, an earlier answer or "forecast unavailable".
+    const admin = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_SERVICE_ROLE_KEY'));
+    const ow = await getOpenWeather(owmDeps(admin, apiKey), auth.user.id, 'forecast', lat, lon);
+    console.log(`get-weather-forecast OpenWeather source=${ow.source} venue=${venue} date=${date}`);
+
+    if (!ow.data) {
+      if (ow.source === 'error' && ow.status === 401) {
         return new Response(
           JSON.stringify({ error: 'Invalid weather API key' }),
           { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-      
       return new Response(
-        JSON.stringify({ error: 'Failed to fetch weather data' }),
-        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ error: 'Forecast unavailable', reason: ow.source === 'capped' ? 'daily limit reached' : 'weather service error' }),
+        { status: ow.source === 'capped' ? 429 : 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
-    
-    const weatherData = await weatherResponse.json();
-    
+
+    const weatherData = ow.data;
+
     if (!weatherData.list || weatherData.list.length === 0) {
       console.error('No forecast data available');
       return new Response(
@@ -198,6 +196,7 @@ serve(async (req) => {
       precipitationProbability: Math.round((closestForecast.pop || 0) * 100),
       humidity: closestForecast.main.humidity,
       pressure: closestForecast.main.pressure,
+      cached: ow.source !== 'live', // 304: true when served from the cache
     };
     
     console.log('Weather forecast result:', result);

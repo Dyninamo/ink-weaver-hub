@@ -59,7 +59,7 @@ serve(async (req) => {
       authenticatedUserId = user.id;
     }
 
-    console.log('Validating share token:', token, 'Full content:', includeFullContent);
+    console.log('Validating share token. Full content:', includeFullContent);
 
     // Get the shared report with query data
     const { data: sharedReport, error: shareError } = await supabaseAdmin
@@ -103,15 +103,19 @@ serve(async (req) => {
       }
     }
 
-    // Get creator's email (for display)
-    const { data: userData } = await supabaseAdmin.auth.admin.getUserById(sharedReport.created_by);
-    const creatorEmail = userData?.user?.email || 'Anonymous';
+    // 304: the sharer is shown by display name, never by login email.
+    const { data: creatorProfile } = await supabaseAdmin
+      .from('user_profiles')
+      .select('display_name')
+      .eq('id', sharedReport.created_by)
+      .maybeSingle();
+    const creatorName = (creatorProfile?.display_name || '').trim() || 'An angler';
 
-    // Increment view count
-    await supabaseAdmin
-      .from('shared_reports')
-      .update({ view_count: (sharedReport.view_count || 0) + 1 })
-      .eq('id', sharedReport.id);
+    // 304: atomic increment (was read-then-write).
+    const { data: newCount, error: countErr } = await supabaseAdmin
+      .rpc('increment_shared_report_view', { p_id: sharedReport.id });
+    if (countErr) console.error('view count increment failed:', countErr.message);
+    const viewCount = typeof newCount === 'number' ? newCount : (sharedReport.view_count || 0) + 1;
 
     // Prepare query data
     const queryData = sharedReport.queries as any;
@@ -156,8 +160,8 @@ serve(async (req) => {
       JSON.stringify({
         query: responseData,
         shareInfo: {
-          created_by: creatorEmail,
-          view_count: (sharedReport.view_count || 0) + 1,
+          created_by: creatorName,
+          view_count: viewCount,
           created_at: sharedReport.created_at,
         },
         isPreview: !includeFullContent,

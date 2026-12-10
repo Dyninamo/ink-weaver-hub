@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
-import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
+import { requireUser } from "../_shared/user_auth.ts";
 import { requireAdmin } from "../_shared/admin_auth.ts";
 import { loadTestFixtures } from "../_shared/test_fixtures.ts";
 // 278: the summary write, the practice rule and the figure refresh are shared with batch-recompute.
@@ -53,17 +53,17 @@ Deno.serve(async (req) => {
       .eq('id', session_id)
       .single()
 
+    // 304: one plain answer for "no such session" and "not yours" (same status, no database
+    // text), and a session with no owner may be recomputed by an admin only.
+    const notFoundOrNotYours = () => new Response(
+      JSON.stringify({ success: false, error: 'not found or not yours' }),
+      { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
     if (sessErr || !session) {
-      return new Response(
-        JSON.stringify({ success: false, error: `Session not found: ${sessErr?.message || 'no data'}` }),
-        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+      if (sessErr) console.error(`[compute-session-summary] session read: ${sessErr.message}`)
+      return notFoundOrNotYours()
     }
-
-    // Verify session ownership before running expensive compute (skip for admin path).
-    if (!isAdmin && (session as any).user_id && (session as any).user_id !== user!.id) {
-      return forbiddenResponse('Forbidden — session not yours', corsHeaders);
-    }
+    if (!isAdmin && (session as any).user_id !== user!.id) return notFoundOrNotYours()
 
     // 2. Write (or remove) the summary. 278: a session now at Home or at no venue loses the summary
     // it had, and the venue a session left is refreshed as well as the one it joined.

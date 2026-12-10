@@ -269,6 +269,16 @@ Output ONLY this exact JSON shape (no markdown):
       narrative = "I can't reach the guide right now — try again shortly.";
     }
 
+    // 304: a session id from the caller is stored only when that session is theirs.
+    let ownSessionId: string | null = null;
+    if (typeof body.session_id === "string" && body.session_id) {
+      const { data: own, error: ownErr } = await adminClient
+        .from("fishing_sessions").select("id")
+        .eq("id", body.session_id).eq("user_id", user.id).maybeSingle();
+      if (ownErr) console.error("ask-ghillie session check failed", ownErr.message);
+      ownSessionId = own?.id ?? null;
+    }
+
     // Persist
     const { data: saved, error: saveErr } = await supabase
       .from("user_queries")
@@ -278,7 +288,7 @@ Output ONLY this exact JSON shape (no markdown):
         question,
         venue_id: body.venue_id ?? null,
         venue_name: body.venue_name ?? null,
-        session_id: body.session_id ?? null,
+        session_id: ownSessionId,
         weather_snapshot: body.weather_snapshot ?? null,
         answer_narrative: narrative,
         answer_chips: chips,

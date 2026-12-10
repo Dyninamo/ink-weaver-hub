@@ -330,6 +330,13 @@
       "when": 1796838821832,
       "tag": "0046_retire_unread_tables_to_retired_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796912239069,
+      "tag": "0047_304_summaries_server_only_shares_and_weather_cache",
+      "breakpoints": true
     }
   ]
 }

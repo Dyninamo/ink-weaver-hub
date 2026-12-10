@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { SITE_URL } from "../_shared/site.ts";
+import { buildSessionCard } from "./card.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -73,45 +74,88 @@ Deno.serve(async (req) => {
       );
     }
 
+    const refuse = (status: number, error: string) => new Response(
+      JSON.stringify({ error }),
+      { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
     let token: string;
-    let snapshot = card_snapshot;
+    let snapshot: Record<string, unknown>;
 
     if (type === 'session') {
-      if (!session_id || !card_snapshot) {
-        return new Response(
-          JSON.stringify({ error: 'session_id and card_snapshot required' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+      if (typeof session_id !== 'string' || !session_id || !card_snapshot) {
+        return refuse(400, 'session_id and card_snapshot required');
       }
+      // 304: only your own session (or an admin). The name, venue, date and fish count on the
+      // card come from the server's rows; the rest of card_snapshot is known keys only, capped.
+      const { data: session, error: sessionErr } = await supabase
+        .from('fishing_sessions')
+        .select('id, user_id, venue_name, session_date')
+        .eq('id', session_id)
+        .maybeSingle();
+      if (sessionErr) {
+        console.error('create-share-link session read failed:', sessionErr.message);
+        return refuse(500, 'Internal error');
+      }
+      let allowed = !!session && session.user_id === user.id;
+      if (session && !allowed && user.email) {
+        const { data: adminRow } = await supabase
+          .from('app_admins').select('email').eq('email', user.email.toLowerCase()).maybeSingle();
+        allowed = !!adminRow;
+      }
+      if (!session || !allowed) return refuse(403, 'not your session');
+
+      const { count: nFish, error: fishErr } = await supabase
+        .from('session_events')
+        .select('id', { count: 'exact', head: true })
+        .eq('session_id', session_id)
+        .eq('event_type', 'catch');
+      if (fishErr) console.error('create-share-link catch count failed:', fishErr.message);
+
+      // The name on the card is the session owner's, also when an admin makes the link.
+      let ownerName = profile.display_name;
+      if (session.user_id !== user.id) {
+        const { data: ownerProfile } = await supabase
+          .from('user_profiles').select('display_name').eq('id', session.user_id).maybeSingle();
+        ownerName = ownerProfile?.display_name ?? null;
+      }
+      const built = buildSessionCard({
+        display_name: ownerName,
+        venue_name: session.venue_name,
+        session_date: session.session_date,
+        n_fish: nFish ?? 0,
+      }, card_snapshot);
+      if (!built.ok) return refuse(400, built.error);
+      snapshot = built.card;
       token = generateToken(8);
     } else {
       // group_invite
-      if (!group_id) {
-        return new Response(
-          JSON.stringify({ error: 'group_id required' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
+      if (typeof group_id !== 'string' || !group_id) return refuse(400, 'group_id required');
 
-      // Fetch group info for snapshot
+      // 304: only an active member of the group, or its owner, may read or create its invite code.
       const { data: group } = await supabase
         .from('social_groups')
-        .select('group_name, invite_code')
+        .select('name, invite_code, created_by_profile_id')
         .eq('group_id', group_id)
-        .single();
-
-      if (!group) {
-        return new Response(
-          JSON.stringify({ error: 'Group not found' }),
-          { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+        .maybeSingle();
+      let member = !!group && group.created_by_profile_id === profile.profile_id;
+      if (group && !member) {
+        const { data: membership } = await supabase
+          .from('group_memberships')
+          .select('membership_id')
+          .eq('group_id', group_id)
+          .eq('profile_id', profile.profile_id)
+          .eq('status', 'active')
+          .limit(1);
+        member = (membership ?? []).length > 0;
       }
+      if (!group || !member) return refuse(403, 'not your group');
 
       // Generate invite_code if group doesn't have one
       let inviteCode = group.invite_code;
       if (!inviteCode) {
         const hex = generateToken(4).toLowerCase();
-        inviteCode = `${slugify(group.group_name)}-${hex}`;
+        inviteCode = `${slugify(group.name)}-${hex}`;
         await supabase
           .from('social_groups')
           .update({ invite_code: inviteCode })
@@ -127,7 +171,7 @@ Deno.serve(async (req) => {
 
       token = inviteCode;
       snapshot = {
-        group_name: group.group_name,
+        group_name: group.name,
         member_count: count || 0,
         inviter_name: profile.display_name,
       };

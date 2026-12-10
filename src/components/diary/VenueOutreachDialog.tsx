@@ -54,6 +54,10 @@ export default function VenueOutreachDialog({
         toast.info(venueName + " was contacted recently — skipping");
       } else if (data.status === "opted_out") {
         toast.info(venueName + " has opted out of emails");
+      } else if (data.status === "pending_review") {
+        toast.info("Thanks. We'll check that address before anything is sent");
+      } else if (data.status === "no_email") {
+        toast.info("We have no email address for " + venueName + " yet");
       } else if (data.status === "failed") {
         toast.error("Failed to send — we'll try again later");
       }
@@ -90,7 +94,7 @@ export default function VenueOutreachDialog({
             <>
               <p className="text-sm text-muted-foreground">
                 Want to introduce <strong>{venueName}</strong> to It's Catching?
-                If you know their email, we'll send them a summary of your session.
+                If you know their email, tell us. We'll check it before anything is sent.
               </p>
               <Input
                 type="email"
@@ -118,7 +122,7 @@ export default function VenueOutreachDialog({
                 "Sending..."
               ) : (
                 <>
-                  <Send className="h-4 w-4 mr-2" /> Send Report
+                  <Send className="h-4 w-4 mr-2" /> {contactEmail ? "Send Report" : "Suggest email"}
                 </>
               )}
             </Button>

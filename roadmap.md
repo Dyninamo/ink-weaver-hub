@@ -79,3 +79,6 @@
 - [ ] 301 open: the drop (later prompt, after 30 days); `flies_legacy_20260423` keeps an FK to `fly_types`; `clear_table()` still lists `venues`; master's stage 1 not visible from here.
 - [x] 303 applied 2026-12-09: "Continue with Google" on sign-in and sign-up; destination kept across the hand-off; only in-app paths accepted as `redirect`; offline worker leaves `/~oauth` alone. Email sign-in checked as the Lovable test login.
 - [ ] 303 open: publish (Update); a real Google sign-in was not completed (Nick's check after publishing: same account, diary, rigs, admin).
+- [x] 304 applied 2026-12-10 (0047): summaries server-written only; share email fully escaped with an atomic 20/day; venue report only to the venue's own address (typed address kept as `pending_review`); shared report shows a display name; share links only for own session / own group; OpenWeather cached 30 min with a 200/day cap; small fixes in summary, ghillie and venue-email functions. Verify 1–8 passed as the Lovable test login; purged.
+- [ ] 304 open: publish (Update) for the venue email dialog wording; a real send, the parallel limits, `ask-ghillie` and `find-venue-email` redirects not run; admin confirm of `pending_review` addresses not built.
+

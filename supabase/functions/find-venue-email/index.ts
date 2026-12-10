@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
+import { isListed } from "../_shared/venue_visibility.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -53,18 +54,37 @@ function isGeneric(email: string): boolean {
   return SKIP_PREFIXES.some((p) => local.startsWith(p));
 }
 
+// 304: redirects are followed by hand so every hop is checked; a public page must not be able
+// to send the scraper on to a private address.
+const MAX_HOPS = 5;
 async function fetchPage(url: string): Promise<string | null> {
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: { "User-Agent": "ItsCatching/1.0 (venue-contact-lookup)" },
-      redirect: "follow",
-    });
-    clearTimeout(timeout);
-    if (!res.ok) return null;
-    return await res.text();
+    try {
+      let current = url;
+      for (let hop = 0; hop <= MAX_HOPS; hop++) {
+        const check = isPublicHttpUrl(current);
+        if (!check.ok) { console.warn(`[find-venue-email] hop refused: ${check.reason}`); return null; }
+        const res = await fetch(check.url.toString(), {
+          signal: controller.signal,
+          headers: { "User-Agent": "ItsCatching/1.0 (venue-contact-lookup)" },
+          redirect: "manual",
+        });
+        if (res.status >= 300 && res.status < 400) {
+          const loc = res.headers.get("location");
+          await res.body?.cancel();
+          if (!loc) return null;
+          current = new URL(loc, check.url).toString();
+          continue;
+        }
+        if (!res.ok) { await res.body?.cancel(); return null; }
+        return await res.text();
+      }
+      return null;
+    } finally {
+      clearTimeout(timeout);
+    }
   } catch {
     return null;
   }
@@ -127,6 +147,14 @@ Deno.serve(async (req) => {
       return new Response(
         JSON.stringify({ status: "not_found" }),
         { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // 304: only a listed venue's website is fetched.
+    if (!isListed(venue.lifecycle)) {
+      return new Response(
+        JSON.stringify({ status: "not_listed" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 

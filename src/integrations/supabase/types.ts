@@ -2204,6 +2204,31 @@ export type Database = {
           },
         ]
       }
+      openweather_cache: {
+        Row: {
+          endpoint: string
+          fetched_at: string
+          lat: number
+          lon: number
+          payload: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          endpoint: string
+          fetched_at?: string
+          lat: number
+          lon: number
+          payload: NonNullable<Json>
+        }
+        Update: {
+          endpoint?: string
+          fetched_at?: string
+          lat?: number
+          lon?: number
+          payload?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       outbound_email_log: {
         Row: {
           function_name: string
@@ -7543,6 +7568,7 @@ export type Database = {
         }[]
       }
       increment_share_view: { Args: { p_token: string }; Returns: undefined }
+      increment_shared_report_view: { Args: { p_id: string }; Returns: number }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_group_admin: { Args: { target_group_id: string }; Returns: boolean }
       is_hidden_test_venue: { Args: { v: string }; Returns: boolean }

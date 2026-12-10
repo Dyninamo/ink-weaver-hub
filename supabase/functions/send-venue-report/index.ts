@@ -1,6 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { MAIL_FROM } from "../_shared/site.ts";
+import { isListed } from "../_shared/venue_visibility.ts";
+import { plainLine } from "../_shared/html.ts";
+
+const DAILY_LIMIT = 5;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -36,20 +40,20 @@ Deno.serve(async (req) => {
     if (authErr || !user) return json({ error: "Unauthorized" }, 401);
 
     const { session_id, venue_id, email_override } = await req.json();
-    if (!session_id || !venue_id) {
+    if (typeof session_id !== "string" || !session_id || typeof venue_id !== "string" || !venue_id) {
       return json({ error: "session_id and venue_id required" }, 400);
     }
 
     // Validate email format if provided
     const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (email_override && !EMAIL_RE.test(email_override)) {
+    if (email_override != null && (typeof email_override !== "string" || email_override.length > 254 || !EMAIL_RE.test(email_override))) {
       return json({ error: "Invalid email format" }, 400);
     }
 
     // Prompt 246 — owner check BEFORE any write or email.
     const { data: session, error: sessionErr } = await supabase
       .from("fishing_sessions")
-      .select("venue_name, session_date, duration_minutes, user_id")
+      .select("venue_id, session_date, duration_minutes, user_id")
       .eq("id", session_id)
       .maybeSingle();
     if (sessionErr) {
@@ -59,54 +63,46 @@ Deno.serve(async (req) => {
     if (!session) return json({ error: "Session not found" }, 404);
     if (session.user_id !== user.id) return json({ error: "not your session" }, 403);
 
-    // Prompt 246 — per-user rate limit: 5 sent reports per 24 hours.
-    const dayAgo = new Date(Date.now() - 86400000).toISOString();
-    const { count: sentToday, error: countErr } = await supabase
-      .from("venue_outreach")
-      .select("outreach_id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .eq("status", "sent")
-      .gte("sent_at", dayAgo);
-    if (countErr) {
-      console.error("send-venue-report rate-limit lookup error:", countErr);
-      return json({ error: "Internal error" }, 500);
-    }
-    if ((sentToday ?? 0) >= 5) return json({ error: "daily limit reached" }, 429);
-
-    // 1. Determine email. An existing venue address always wins; an override
-    //    only ever fills a NULL contact_email and never overwrites one.
+    // 304: the venue must be in the directory, listed, and the venue this session was fished at.
+    // The cooldown and opt-out below are keyed on venue_id, so a made-up id must never get this far.
+    if (session.venue_id !== venue_id) return json({ error: "venue does not match the session" }, 400);
     const { data: venue, error: venueErr } = await supabase
       .from("venues_new")
-      .select("contact_email, contact_email_source, lifecycle")
+      .select("name, contact_email, contact_email_source, lifecycle")
       .eq("venue_id", venue_id)
       .maybeSingle();
     if (venueErr) {
       console.error("send-venue-report venue lookup error:", venueErr);
       return json({ error: "Internal error" }, 500);
     }
+    if (!venue) return json({ error: "Venue not found" }, 404);
+    if (!isListed(venue.lifecycle)) return json({ error: "venue is not listed" }, 403);
 
-    let emailTo: string | null = venue?.contact_email || null;
-    let emailSource: string =
-      venue?.contact_email_source === "user_submitted" ? "user_submitted" : "scraped";
+    // 1. The report goes only to the address the venue itself has on file.
+    //    304: a typed address is never sent to and never written into contact_email; it is kept
+    //    as a suggestion (venue_outreach, pending_review) for an admin to confirm.
+    const emailTo: string | null = venue.contact_email || null;
+    const emailSource: string =
+      venue.contact_email_source === "user_submitted" ? "user_submitted" : "scraped";
 
-    if (!emailTo && email_override) {
-      emailTo = email_override;
-      emailSource = "user_submitted";
-      // 297: a typed address is saved only on a listed (active) venue. The report may still go to
-      // it for a venue that is not listed yet; it is the angler's own report.
-      if (venue?.lifecycle === "active") {
-        const { error: saveErr } = await supabase
-          .from("venues_new")
-          .update({ contact_email: email_override, contact_email_source: "user_submitted" })
-          .eq("venue_id", venue_id)
-          .is("contact_email", null);
-        if (saveErr) console.error("send-venue-report contact_email save error:", saveErr);
-      } else {
-        console.log("[send-venue-report] override not saved: venue not listed");
+    if (!emailTo) {
+      if (!email_override) return json({ status: "no_email" });
+      const dayAgo = new Date(Date.now() - 86400000).toISOString();
+      const [{ data: same }, { count: mine }] = await Promise.all([
+        supabase.from("venue_outreach").select("outreach_id")
+          .eq("venue_id", venue_id).eq("status", "pending_review").eq("email_to", email_override).limit(1),
+        supabase.from("venue_outreach").select("outreach_id", { count: "exact", head: true })
+          .eq("user_id", user.id).eq("status", "pending_review").gte("created_at", dayAgo),
+      ]);
+      if ((same ?? []).length === 0 && (mine ?? 0) < DAILY_LIMIT) {
+        const { error: sugErr } = await supabase.from("venue_outreach").insert({
+          venue_id, session_id, user_id: user.id,
+          email_to: email_override, email_source: "user_submitted_pending", status: "pending_review",
+        });
+        if (sugErr) console.error("send-venue-report suggestion save error:", sugErr.message);
       }
+      return json({ status: "pending_review" });
     }
-
-    if (!emailTo) return json({ status: "no_email" });
 
     // 3. Check opted_out
     const { data: optedOut } = await supabase
@@ -131,6 +127,33 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (recentSend) return json({ status: "cooldown" });
+
+    // 5. Per-user limit: 5 reports per 24 hours. 304: atomic. The log row is written first as
+    //    "pending" and counted after, so parallel calls cannot pass the limit.
+    const dayAgo = new Date(Date.now() - 86400000).toISOString();
+    const { data: reserved, error: reserveErr } = await supabase
+      .from("venue_outreach")
+      .insert({ venue_id, session_id, user_id: user.id, email_to: emailTo, email_source: emailSource, status: "pending" })
+      .select("outreach_id")
+      .single();
+    if (reserveErr || !reserved) {
+      console.error("send-venue-report log insert error:", reserveErr);
+      return json({ error: "Internal error" }, 500);
+    }
+    const { count: inWindow, error: countErr } = await supabase
+      .from("venue_outreach")
+      .select("outreach_id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .in("status", ["pending", "sent"])
+      .gte("created_at", dayAgo);
+    if (countErr || (inWindow ?? 0) > DAILY_LIMIT) {
+      await supabase.from("venue_outreach").delete().eq("outreach_id", reserved.outreach_id);
+      if (countErr) {
+        console.error("send-venue-report rate-limit lookup error:", countErr);
+        return json({ error: "Internal error" }, 500);
+      }
+      return json({ error: "daily limit reached" }, 429);
+    }
 
     // 6. Fetch events
     const { data: events } = await supabase
@@ -167,7 +190,10 @@ Deno.serve(async (req) => {
       .select("display_name")
       .eq("id", user.id)
       .single();
-    const displayName = profile?.display_name || "An angler";
+    // 304: names go into the subject and body as one clean line each (the email is plain text).
+    const displayName = plainLine(profile?.display_name, 60) || "An angler";
+    const venueName = plainLine(venue.name, 120) || "your fishery";
+    const sessionDate = plainLine(session.session_date, 20);
 
     // Format duration
     const dur = session.duration_minutes;
@@ -176,18 +202,18 @@ Deno.serve(async (req) => {
       : "Not recorded";
 
     // 8. Compose email
-    const subject = `Fishing report from ${session.venue_name} — ${session.session_date}`;
+    const subject = `Fishing report from ${venueName} — ${sessionDate}`;
     const body = `Hi,
 
-${displayName} recently fished at ${session.venue_name} and logged their session on It's Catching! Here's a quick summary:
+${displayName} recently fished at ${venueName} and logged their session on It's Catching! Here's a quick summary:
 
-Date: ${session.session_date}
+Date: ${sessionDate}
 Duration: ${duration}
 Fish caught: ${fishCount}
-Top fly: ${topFly}
-Species: ${species}
+Top fly: ${plainLine(topFly, 80)}
+Species: ${plainLine(species, 160)}
 
-It's Catching! is a fly fishing diary and intelligence platform used by anglers across the UK. We'd love to work with ${session.venue_name} to provide your anglers with better insights and your fishery with anonymous catch-rate data.
+It's Catching! is a fly fishing diary and intelligence platform used by anglers across the UK. We'd love to work with ${venueName} to provide your anglers with better insights and your fishery with anonymous catch-rate data.
 
 Interested? Reply to this email to find out more.
 
@@ -234,17 +260,13 @@ To stop receiving these emails, reply with "unsubscribe".`;
       }
     }
 
-    // 10. Log outreach
-    await supabase.from("venue_outreach").insert({
-      venue_id,
-      session_id,
-      user_id: user.id,
-      email_to: emailTo,
-      email_source: emailSource,
+    // 10. Log outreach: the reserved row becomes "sent" or "failed" (a failed one does not count).
+    const { error: logErr } = await supabase.from("venue_outreach").update({
       status,
       sent_at: status === "sent" ? new Date().toISOString() : null,
       error_message: errorMessage,
-    });
+    }).eq("outreach_id", reserved.outreach_id);
+    if (logErr) console.error("send-venue-report log update error:", logErr.message);
 
     return json({ status });
   } catch (err) {

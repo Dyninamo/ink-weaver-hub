@@ -11,6 +11,7 @@ import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
 import { LISTED_LIFECYCLES, pickUsableVenue } from "../_shared/venue_visibility.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
+import { getOpenWeather, owmDeps } from "../_shared/openweather.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -737,11 +738,11 @@ Use UK fly fishing terminology. Be conversational but concrete. Don't invent ven
       };
     } else if (lat && lon && daysOut >= 0 && daysOut <= 5) {
       const apiKey = Deno.env.get("OPENWEATHER_API_KEY");
-      const owmUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${apiKey}`;
-      const owmRes = await fetch(owmUrl);
-      const owm = await owmRes.json();
+      // 304: shared 30-minute cache; only an uncached call counts against the user's daily cap.
+      const ow = await getOpenWeather(owmDeps(supabase, apiKey ?? ""), user.id, "forecast", Number(lat), Number(lon));
+      const owm = ow.data;
 
-      if (owmRes.ok && owm.list?.length > 0) {
+      if (owm?.list?.length > 0) {
         const targetNoon = new Date(`${target_date}T12:00:00Z`).getTime();
         let closest = owm.list[0];
         let minDiff = Infinity;
@@ -765,11 +766,10 @@ Use UK fly fishing terminology. Be conversational but concrete. Don't invent ven
       }
     } else if (lat && lon && daysOut >= 0) {
       const apiKey = Deno.env.get("OPENWEATHER_API_KEY");
-      const owmUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${apiKey}`;
-      const owmRes = await fetch(owmUrl);
-      const owm = await owmRes.json();
+      const ow = await getOpenWeather(owmDeps(supabase, apiKey ?? ""), user.id, "weather", Number(lat), Number(lon));
+      const owm = ow.data;
 
-      if (owmRes.ok) {
+      if (owm?.main && owm?.wind) {
         forecast = {
           temp: Math.round(owm.main.temp * 10) / 10,
           wind_speed_ms: owm.wind.speed,

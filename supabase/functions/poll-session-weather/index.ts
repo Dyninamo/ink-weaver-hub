@@ -4,6 +4,7 @@ import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
 import { pickWeatherPosition } from "./position.ts";
 import { snapshotClock } from "./clock.ts";
+import { getOpenWeather, owmDeps } from "../_shared/openweather.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -128,15 +129,19 @@ serve(async (req) => {
       );
     }
 
-    const owmUrl =
-      `https://api.openweathermap.org/data/2.5/weather` +
-      `?lat=${venue.latitude}&lon=${venue.longitude}&units=metric&appid=${apiKey}`;
-
-    const owmRes = await fetch(owmUrl);
-    const owm = await owmRes.json();
-
-    if (!owmRes.ok) {
-      console.error("poll-session-weather OpenWeather error:", owmRes.status, owm?.message);
+    // 304: through the shared 30-minute cache; only an uncached call counts against the daily
+    // cap. An answer older than 30 minutes is never logged as the weather now.
+    const ow = await getOpenWeather(owmDeps(supabase, apiKey), user.id, "weather", Number(venue.latitude), Number(venue.longitude));
+    console.log(`poll-session-weather OpenWeather source=${ow.source}`);
+    if (ow.source === "capped" || ow.source === "stale") {
+      return new Response(
+        JSON.stringify({ skipped: "weather unavailable" }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const owm = ow.data;
+    if (!owm?.main || !owm?.wind) {
+      console.error("poll-session-weather OpenWeather error:", ow.status);
       return new Response(
         JSON.stringify({ error: "Weather API error" }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -181,7 +186,7 @@ serve(async (req) => {
     console.log(`Weather logged for session ${session_id}: ${snapshot.temp}°C, ${snapshot.wind_speed}mph ${snapshot.wind_dir} (entry #${updatedLog.length})`);
 
     return new Response(
-      JSON.stringify({ success: true, snapshot, total_entries: updatedLog.length }),
+      JSON.stringify({ success: true, snapshot, total_entries: updatedLog.length, weather_cached: ow.source === "cache" }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
