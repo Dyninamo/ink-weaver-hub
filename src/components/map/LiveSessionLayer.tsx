@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { formatEventTime } from '@/lib/eventTime';
+import { buildEventPopup } from './popupContent';
 import maplibregl, { Map as MLMap, Marker } from 'maplibre-gl';
 import type { SessionEvent } from '@/services/diaryService';
 
@@ -105,8 +106,9 @@ export default function LiveSessionLayer({ map, events, currentPosition, startPo
     geoEvents.forEach((g) => {
       const el = document.createElement('div');
       el.className = `event-pin ${g.type}`;
-      const popup = new maplibregl.Popup({ offset: 14, closeButton: false }).setHTML(
-        `<div style="padding:8px 12px;font-family:var(--font-family);"><div style="font-size:11px;font-weight:600;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.12em;">${formatEventTime(g.time)}</div><div style="font-size:14px;color:var(--ink-900);margin-top:2px;">${g.summary}</div></div>`
+      // 307: DOM nodes with textContent, never an HTML string.
+      const popup = new maplibregl.Popup({ offset: 14, closeButton: false }).setDOMContent(
+        buildEventPopup(formatEventTime(g.time), g.summary),
       );
       const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
         .setLngLat([g.lng, g.lat])

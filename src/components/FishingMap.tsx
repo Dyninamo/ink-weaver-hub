@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Location } from "@/services/adviceService";
+import { buildLocationPopup } from "@/components/map/popupContent";
 
 // Fix for default marker icons in Leaflet
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -157,25 +158,8 @@ const FishingMap = ({ locations, venueName }: FishingMapProps) => {
       const marker = L.marker([loc.coordinates[0], loc.coordinates[1]], {
         icon: getMarkerIcon(loc.type),
       });
-      const popupHtml = `
-        <div class="p-2">
-          <h3 class="font-semibold text-base mb-1">${loc.name}</h3>
-          <p class="text-sm text-muted-foreground mb-2">${loc.description ?? ""}</p>
-          <div class="flex items-center gap-2 text-xs">
-            <span class="w-3 h-3 rounded-full" style="background-color:${
-              loc.type === "hotSpot"
-                ? "hsl(var(--primary))"
-                : loc.type === "goodArea"
-                ? "hsl(var(--accent))"
-                : "hsl(var(--secondary))"
-            }"></span>
-            <span class="capitalize">${
-              loc.type === "hotSpot" ? "Hot Spot" : loc.type === "goodArea" ? "Good Area" : "Entry Point"
-            }</span>
-          </div>
-        </div>
-      `;
-      marker.bindPopup(popupHtml, { closeButton: true });
+      // 307: DOM nodes with textContent, never an HTML string.
+      marker.bindPopup(buildLocationPopup(loc), { closeButton: true });
       marker.addTo(layer);
     });
 

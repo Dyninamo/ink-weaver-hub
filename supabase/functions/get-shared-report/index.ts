@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.80.0";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { readJsonBody, badBodyResponse } from '../_shared/body.ts';
+import { cleanLocations } from './locations.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -120,6 +121,8 @@ serve(async (req) => {
 
     // Prepare query data
     const queryData = sharedReport.queries as any;
+    // 307: rebuilt, never passed through as stored.
+    const locations = cleanLocations(queryData.recommended_locations);
     let responseData: any = {
       venue: queryData.venue,
       query_date: queryData.query_date,
@@ -142,7 +145,7 @@ serve(async (req) => {
       responseData = {
         ...responseData,
         advice_text: queryData.advice_text,
-        recommended_locations: queryData.recommended_locations,
+        recommended_locations: locations,
       };
 
       console.log('Full content accessed by authenticated user');
@@ -151,7 +154,7 @@ serve(async (req) => {
       responseData = {
         ...responseData,
         advice_text: queryData.advice_text?.substring(0, 200) + '...' || '',
-        recommended_locations_count: queryData.recommended_locations?.length || 0,
+        recommended_locations_count: locations.length,
       };
 
       console.log('Preview content accessed');

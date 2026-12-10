@@ -365,6 +365,13 @@
       "when": 1796918579781,
       "tag": "0051_306_s6_delete_auto_gauge_mappings",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796919662338,
+      "tag": "0052_307_query_cache_server_only_and_publish_list",
+      "breakpoints": true
     }
   ]
 }
