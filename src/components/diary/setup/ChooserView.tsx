@@ -1,11 +1,11 @@
 // 281: pick a saved rig from the rod tree, one level at a time:
-// rod weight → rod length → fly line → rig. "Same as last time" sits on top.
+// rod weight → rod length → fly line → rig. 305: the last three rigs used sit on top.
 import { useState } from "react";
 import { ArrowLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
-  lastUsedRig, lastFliesLabel, leaderLabel, lengthLabel, rigPathLabel, weightLabel,
+  recentRigs, lastFliesLabel, leaderLabel, lengthLabel, rigPathLabel, weightLabel,
   type TreeLine, type TreeRig, type WeightNode,
 } from "@/services/rodTree";
 
@@ -22,7 +22,7 @@ const LEVEL_TITLE = ["Rod weight", "Rod length", "Fly line", "Rig"] as const;
 export default function ChooserView({ tree, busy, onPickExisting, onPickNew, onCancel }: Props) {
   // How far the angler has drilled: indexes into weight, rod, line.
   const [picked, setPicked] = useState<number[]>([]);
-  const last = lastUsedRig(tree);
+  const recent = recentRigs(tree, 3);
 
   const weight = picked.length > 0 ? tree[picked[0]] : null;
   const rod = weight && picked.length > 1 ? weight.rods[picked[1]] : null;
@@ -124,21 +124,43 @@ export default function ChooserView({ tree, busy, onPickExisting, onPickNew, onC
         <Button variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>
       </div>
 
-      {last && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => onPickExisting(last.line, last.rig)}
-          className="w-full text-left rounded-xl bg-primary text-primary-foreground px-4 py-4 min-h-[72px] hover:bg-primary/90 transition-colors disabled:opacity-60"
-        >
-          <span className="flex items-center gap-2 text-base font-semibold">
-            <RotateCcw className="h-4 w-4" /> Same as last time
-          </span>
-          <span className="block text-sm opacity-90 truncate">{rigPathLabel(last.line, last.rig)}</span>
-          {lastFliesLabel(last.rig) && (
-            <span className="block text-xs opacity-80 truncate">{lastFliesLabel(last.rig)}</span>
-          )}
-        </button>
+      {recent.length > 0 && (
+        <section aria-labelledby="recent-rigs-title" className="space-y-2">
+          <h4 id="recent-rigs-title" className="text-xs font-medium text-muted-foreground px-1">Last used</h4>
+          <ul role="list" className="space-y-2">
+            {recent.map(({ line, rig }, i) => {
+              const flies = lastFliesLabel(rig);
+              const path = rigPathLabel(line, rig);
+              return (
+                <li key={rig.id}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-label={`Use ${path}`}
+                    onClick={() => onPickExisting(line, rig)}
+                    className={cn(
+                      "w-full text-left rounded-xl px-4 py-3 min-h-[64px] transition-colors disabled:opacity-60",
+                      i === 0
+                        ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                        : "border bg-card hover:border-primary",
+                    )}
+                  >
+                    <span className="flex items-center gap-2 text-base font-semibold">
+                      {i === 0 && <RotateCcw className="h-4 w-4 shrink-0" />}
+                      <span className="truncate">{i === 0 ? "Same as last time" : rig.name}</span>
+                    </span>
+                    <span className={cn("block text-sm truncate", i === 0 ? "opacity-90" : "text-muted-foreground")}>
+                      {path}
+                    </span>
+                    <span className={cn("block text-xs truncate", i === 0 ? "opacity-80" : "text-muted-foreground")}>
+                      {flies || "No flies kept"}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       <div className="space-y-2">

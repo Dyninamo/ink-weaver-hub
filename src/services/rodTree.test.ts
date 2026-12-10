@@ -6,7 +6,7 @@ vi.mock("@/services/eventLogger", () => ({ logEvent: () => {} }));
 
 import { setupFromEvents, type RodStartRow, type SessionEvent } from "@/services/diaryService";
 import {
-  groupTree, lastUsedRig, rigToSetup, sameRig, sameLine, rigWriteBacks,
+  groupTree, lastUsedRig, recentRigs, rigToSetup, sameRig, sameLine, rigWriteBacks,
   type TreeLine, type TreeRig,
 } from "@/services/rodTree";
 
@@ -172,6 +172,40 @@ describe("281 Task 1 — tree order and last used rig", () => {
     expect(tree[1].rods[0].lines[0].rigs.map((r) => r.id)).toEqual(["new", "old", "never"]);
     expect(lastUsedRig(tree)?.rig.id).toBe("new");
     expect(lastUsedRig(groupTree(lines, [rig({ line_id: "d" })]))).toBeNull();
+  });
+});
+
+describe("305 Task 1 — the last three rigs used", () => {
+  const lines = [
+    line({ id: "a", rod_weight: 7, rod_length_ft: 10, name: "Di-3" }),
+    line({ id: "b", rod_weight: 5, rod_length_ft: 9, name: "Floating" }),
+  ];
+  const used = (id: string, line_id: string, day: string) =>
+    rig({ id, line_id, name: id, last_used_at: `2026-12-${day}T09:00:00Z` });
+
+  it("gives the newest three of four used rigs, newest first, across lines", () => {
+    const tree = groupTree(lines, [
+      used("r1", "a", "01"), used("r4", "b", "04"), used("r2", "a", "02"), used("r3", "b", "03"),
+    ]);
+    const got = recentRigs(tree);
+    expect(got.map((x) => x.rig.id)).toEqual(["r4", "r3", "r2"]);
+    expect(got.map((x) => x.line.id)).toEqual(["b", "b", "a"]);
+    expect(got[0].rig.id).toBe(lastUsedRig(tree)?.rig.id);
+  });
+
+  it("leaves out a retired rig and a rig never used", () => {
+    const tree = groupTree(lines, [
+      used("r1", "a", "01"),
+      rig({ id: "retired", line_id: "a", name: "retired", last_used_at: "2026-12-09T09:00:00Z", retired_at: "2026-12-09T10:00:00Z" }),
+      rig({ id: "never", line_id: "b", name: "never" }),
+    ]);
+    expect(recentRigs(tree).map((x) => x.rig.id)).toEqual(["r1"]);
+  });
+
+  it("is empty when no rig has been used, and honours n", () => {
+    expect(recentRigs(groupTree(lines, [rig({ id: "never", line_id: "a" })]))).toEqual([]);
+    const tree = groupTree(lines, [used("r1", "a", "01"), used("r2", "a", "02")]);
+    expect(recentRigs(tree, 1).map((x) => x.rig.id)).toEqual(["r2"]);
   });
 });
 

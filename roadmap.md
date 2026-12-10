@@ -82,3 +82,5 @@
 - [x] 304 applied 2026-12-10 (0047): summaries server-written only; share email fully escaped with an atomic 20/day; venue report only to the venue's own address (typed address kept as `pending_review`); shared report shows a display name; share links only for own session / own group; OpenWeather cached 30 min with a 200/day cap; small fixes in summary, ghillie and venue-email functions. Verify 1–8 passed as the Lovable test login; purged.
 - [ ] 304 open: publish (Update) for the venue email dialog wording; a real send, the parallel limits, `ask-ghillie` and `find-venue-email` redirects not run; admin confirm of `pending_review` addresses not built.
 
+- [x] 305 applied 2026-12-10 (0048): the chooser shows the last three rigs used above the tree; picking a rig or keeping its last flies no longer moves the rig's `updated_at` (client and trigger). Verify 1–5 passed as the Lovable test login; cleaned up.
+- [ ] 305 open: publish (Update) for the chooser; `saveToTree` still stamps `updated_at` when it reuses a matching rig (left as the prompt says, flagged to Claude); session-end write-back and the Settings rename not run in the browser.

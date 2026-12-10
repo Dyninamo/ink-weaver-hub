@@ -147,6 +147,20 @@ export function lastUsedRig(tree: WeightNode[]): { line: TreeLine; rig: TreeRig 
   return best;
 }
 
+/** 305: the live rigs used most recently, newest first, each with its line. A rig never
+ *  used is left out (retired rigs and lines are not in the tree). Ties keep tree order. */
+export function recentRigs(tree: WeightNode[], n = 3): { line: TreeLine; rig: TreeRig }[] {
+  const used: { line: TreeLine; rig: TreeRig; at: number }[] = [];
+  for (const node of allLineNodes(tree)) {
+    for (const rig of node.rigs) {
+      const at = ms(rig.last_used_at);
+      if (at !== null && !rig.retired_at) used.push({ line: node.line, rig, at });
+    }
+  }
+  used.sort((a, b) => b.at - a.at);
+  return used.slice(0, Math.max(0, n)).map(({ line, rig }) => ({ line, rig }));
+}
+
 function clampFlyCount(n: unknown): RodSetupState["flyCount"] {
   const v = Number(n);
   return (Number.isInteger(v) && v >= 1 && v <= 6 ? v : 1) as RodSetupState["flyCount"];
@@ -385,10 +399,12 @@ export async function saveToTree(
   fail("Couldn't save the rig", lastError);
 }
 
+/** 305: picking a rig is not an edit of it, so `updated_at` is not sent (phone ⇄ PWA sync is
+ *  last edit wins on `updated_at`); the `rig_touch_updated_at` trigger keeps the old value. */
 export async function markRigUsed(rigId: string): Promise<void> {
   const now = new Date().toISOString();
   const { error } = await supabase
-    .from("angler_rigs").update({ last_used_at: now, updated_at: now }).eq("id", rigId);
+    .from("angler_rigs").update({ last_used_at: now }).eq("id", rigId);
   if (error) fail("Couldn't mark the rig as used", error);
 }
 
@@ -457,7 +473,7 @@ export async function writeBackLastFlies(rigId: string, flies: FliesOnCast): Pro
   const now = new Date().toISOString();
   const { error } = await supabase
     .from("angler_rigs")
-    .update({ last_flies: flies as any, last_flies_at: now, updated_at: now })
+    .update({ last_flies: flies as any, last_flies_at: now }) // 305: a use, not an edit
     .eq("id", rigId);
   if (error) fail("Couldn't keep the flies on the rig", error);
 }
