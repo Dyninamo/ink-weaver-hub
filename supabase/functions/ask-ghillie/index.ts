@@ -3,6 +3,7 @@ import { pickUsableVenue } from "../_shared/venue_visibility.ts";
 import { callAnthropic } from "../_shared/anthropic.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
+import { capString, cleanWeatherSnapshot, GHILLIE_PROMPT_MAX, GHILLIE_SURFACES, VENUE_NAME_MAX } from "../_shared/ai_input.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 interface AskBody {
@@ -47,13 +48,31 @@ Deno.serve(async (req) => {
     }
     const user = userData.user;
 
-    const body = (await req.json()) as AskBody;
-    const question = (body.question ?? "").trim();
+    // 306 S8/S9: a bad body is a 400; every check below runs before the quota is taken.
+    let body: AskBody;
+    try { body = (await req.json()) as AskBody; } catch { body = null as unknown as AskBody; }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return jsonResponse({ error: "body must be JSON" }, 400);
+    }
+    const question = (typeof body.question === "string" ? body.question : "").trim();
     if (question.length < 3 || question.length > 500) {
       return jsonResponse({ error: "Question must be 3-500 characters" }, 400);
     }
 
     const surface = body.surface ?? "queries_tab";
+    if (!(GHILLIE_SURFACES as readonly string[]).includes(surface as string)) {
+      return jsonResponse({ error: "surface is not one of the allowed values" }, 400);
+    }
+    if (body.venue_id != null && (typeof body.venue_id !== "string" || body.venue_id.length > 64)) {
+      return jsonResponse({ error: "venue_id must be at most 64 characters" }, 400);
+    }
+    if (body.venue_type != null && body.venue_type !== "stillwater" && body.venue_type !== "river") {
+      return jsonResponse({ error: "venue_type must be stillwater or river" }, 400);
+    }
+    const venueId: string | null = body.venue_id || null;
+    // The client's name, cut to 120; replaced by the stored name when venue_id resolves.
+    let venueName: string | null = capString(body.venue_name, VENUE_NAME_MAX);
+    const weather = cleanWeatherSnapshot(body.weather_snapshot);
 
     // ─── Resolve venue → water_type_id (prompt 152) ──────────────────────
     // Use service-role client for the lookup so RLS doesn't block (venues_new
@@ -78,8 +97,8 @@ Deno.serve(async (req) => {
         .gt("cached_until", new Date().toISOString())
         .order("created_at", { ascending: false })
         .limit(100);
-      cacheQuery = body.venue_id
-        ? cacheQuery.eq("venue_id", body.venue_id)
+      cacheQuery = venueId
+        ? cacheQuery.eq("venue_id", venueId)
         : cacheQuery.is("venue_id", null);
       const { data: cachedRows, error: cacheErr } = await cacheQuery;
       if (cacheErr) {
@@ -108,21 +127,22 @@ Deno.serve(async (req) => {
       stillwater: { water_type_id: 2, label: "Large Reservoir" },
     };
 
-    if (body.venue_id) {
+    if (venueId) {
       // 296: a listed venue, or a provisional one this angler asked for.
       const { data: vRows } = await adminClient
         .from("venues_new")
-        .select("venue_id, lifecycle, water_type_id, water_types(water_type)")
-        .eq("venue_id", body.venue_id)
+        .select("venue_id, name, lifecycle, water_type_id, water_types(water_type)")
+        .eq("venue_id", venueId)
         .limit(1);
       const vRow = await pickUsableVenue(adminClient, vRows as any[], user.id);
+      if (typeof (vRow as any)?.name === "string" && (vRow as any).name) venueName = (vRow as any).name; // 306
       waterTypeId = (vRow as any)?.water_type_id ?? null;
       waterTypeLabel = (vRow as any)?.water_types?.water_type ?? null;
-    } else if (body.venue_name && body.venue_name !== "Home") {
+    } else if (venueName && venueName !== "Home") {
       const { data: vRows } = await adminClient
         .from("venues_new")
         .select("venue_id, lifecycle, water_type_id, water_types(water_type)")
-        .ilike("name", body.venue_name)
+        .eq("name", venueName)
         .limit(10);
       const vRow = await pickUsableVenue(adminClient, vRows as any[], user.id);
       waterTypeId = (vRow as any)?.water_type_id ?? null;
@@ -163,15 +183,17 @@ Deno.serve(async (req) => {
 
     // Build a compact context block from weather + venue
     const ctxLines: string[] = [];
-    if (body.venue_name) ctxLines.push(`Venue: ${body.venue_name}`);
+    if (venueName) ctxLines.push(`Venue: ${venueName}`);
     if (waterTypeLabel) ctxLines.push(`Water type: ${waterTypeLabel}`);
-    if (body.weather_snapshot) {
-      const w = body.weather_snapshot as Record<string, unknown>;
+    if (weather) {
+      // 306: numbers only, read in either spelling the PWA sends.
+      const w = weather;
       const bits: string[] = [];
-      if (w.temp_c != null) bits.push(`${w.temp_c}°C`);
-      if (w.wind_mph != null) bits.push(`${w.wind_mph} mph wind`);
+      const temp = w.temp_c ?? w.temp, wind = w.wind_mph ?? w.wind_speed, pressure = w.pressure_mb ?? w.pressure;
+      if (temp != null) bits.push(`${temp}°C`);
+      if (wind != null) bits.push(`${wind} mph wind`);
       if (w.wind_dir) bits.push(`from ${w.wind_dir}`);
-      if (w.pressure_mb != null) bits.push(`${w.pressure_mb} mb`);
+      if (pressure != null) bits.push(`${pressure} mb`);
       if (w.cloud_pct != null) bits.push(`${w.cloud_pct}% cloud`);
       if (bits.length) ctxLines.push(`Weather: ${bits.join(", ")}`);
     }
@@ -209,6 +231,9 @@ Output ONLY this exact JSON shape (no markdown):
 {"narrative": "...", "chips": [...], "confidence": "high"|"medium"|"low"}`;
 
     const userPrompt = `${ctxLines.join("\n")}\n\nQuestion: ${question}`;
+    if (userPrompt.length > GHILLIE_PROMPT_MAX) {
+      return jsonResponse({ error: "Question is too long" }, 400);
+    }
 
     // Quota (prompt 247): consumed immediately before the paid call.
     if (!(await consumeAiQuota(adminClient, user.id, "ask-ghillie", 30))) {
@@ -286,10 +311,10 @@ Output ONLY this exact JSON shape (no markdown):
         user_id: user.id,
         surface,
         question,
-        venue_id: body.venue_id ?? null,
-        venue_name: body.venue_name ?? null,
+        venue_id: venueId,
+        venue_name: venueName,
         session_id: ownSessionId,
-        weather_snapshot: body.weather_snapshot ?? null,
+        weather_snapshot: weather,
         answer_narrative: narrative,
         answer_chips: chips,
         confidence,
@@ -301,7 +326,7 @@ Output ONLY this exact JSON shape (no markdown):
           month: monthIdx,
           fly_count: groundedFlies.length,
           source: "wt_monthly_fly_advice",
-          archetype: !body.venue_id && (body.venue_name === "Home" || !body.venue_name),
+          archetype: !venueId && (venueName === "Home" || !venueName),
         } : null,
       })
       .select()

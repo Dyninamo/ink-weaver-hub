@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { requireUser } from '../_shared/user_auth.ts';
 import { requireEnv } from '../_shared/env.ts';
 import { getOpenWeather, owmDeps } from '../_shared/openweather.ts';
+import { forecastRange } from './range.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -66,11 +67,12 @@ serve(async (req) => {
   if (auth.error) return auth.error;
 
   try {
-    const { venue, date } = await req.json();
+    let parsed: any;
+    try { parsed = await req.json(); } catch { parsed = null; }
+    const { venue, date } = parsed ?? {};
     
     // Validate inputs
     if (!venue || !date) {
-      console.error('Missing required parameters:', { venue, date });
       return new Response(
         JSON.stringify({ error: 'Missing required parameters: venue and date' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -80,9 +82,8 @@ serve(async (req) => {
     // Get coordinates for venue
     const coordinates = VENUE_COORDINATES[venue];
     if (!coordinates) {
-      console.error('Invalid venue:', venue);
       return new Response(
-        JSON.stringify({ error: `Invalid venue: ${venue}` }),
+        JSON.stringify({ error: 'Invalid venue' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -99,61 +100,27 @@ serve(async (req) => {
       );
     }
     
-    // Validate date format and check if it's in the future
-    const requestedDate = new Date(date);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
-    if (isNaN(requestedDate.getTime())) {
-      console.error('Invalid date format:', date);
+    // 306: no invented weather. Beyond the 5-day forecast the answer says so and carries no weather fields.
+    const range = forecastRange(date, new Date());
+    if (range.kind === 'invalid') {
       return new Response(
         JSON.stringify({ error: 'Invalid date format. Use YYYY-MM-DD' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
-    
-    // Check if date is in the past
-    if (requestedDate < today) {
-      console.error('Date is in the past:', date);
+    if (range.kind === 'past') {
       return new Response(
         JSON.stringify({ error: 'Date cannot be in the past' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
-    
-    // OpenWeatherMap 5-day forecast has a limit
-    // For dates beyond 5 days, return fallback data
-    const maxDate = new Date(today);
-    maxDate.setDate(maxDate.getDate() + 5);
-    
-    if (requestedDate > maxDate) {
-      console.log('Date beyond forecast range, using fallback data:', date);
-      
-      // Generate fallback weather data for dates beyond 5 days
-      const baseTemp = 10 + Math.random() * 8; // 10-18°C
-      const baseWind = 5 + Math.random() * 15; // 5-20mph
-      const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
-      const conditions = ['clear sky', 'few clouds', 'scattered clouds', 'overcast clouds'];
-      
-      const fallbackResult = {
-        temperature: Math.round(baseTemp),
-        windSpeed: Math.round(baseWind),
-        windDirection: directions[Math.floor(Math.random() * directions.length)],
-        conditions: conditions[Math.floor(Math.random() * conditions.length)],
-        precipitation: 0,
-        precipitationProbability: Math.round(Math.random() * 60),
-        humidity: 60 + Math.round(Math.random() * 30),
-        pressure: 1005 + Math.round(Math.random() * 20),
-      };
-      
-      console.log('Fallback weather result:', fallbackResult);
-      
+    if (range.kind === 'beyond') {
       return new Response(
-        JSON.stringify(fallbackResult),
+        JSON.stringify(range.body),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
-    
+
     // 304: OpenWeather through the shared 30-minute cache; only an uncached call counts
     // against this user's daily cap. Over the cap, an earlier answer or "forecast unavailable".
     const admin = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_SERVICE_ROLE_KEY'));

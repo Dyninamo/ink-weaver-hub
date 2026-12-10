@@ -8,6 +8,9 @@ import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.t
 import { callAnthropic } from "../_shared/anthropic.ts";
 import { buildDiaryDetail, buildPersonalRecord, diaryFactsLine } from "./diary_detail.ts";
 import type { DiaryDetail, OwnCatch, OwnSession, PersonalRecord } from "./diary_detail.ts";
+import { readJsonBody, badBodyResponse } from '../_shared/body.ts';
+import { dateInWindow, VENUE_NAME_MAX } from '../_shared/ai_input.ts';
+import { normalise } from '../_shared/venue_name.ts';
 
 // 261: match advice by condition type with the master's bands. false = the pre-261 behaviour,
 // exactly (the old queries, filters and cache keys). Flip this to roll 261 back.
@@ -21,6 +24,12 @@ const PROSE_FACTS_V4 = true
 // 264: "did you mean" suggestions for an unknown venue (422) and saving the query when the caller
 // sends save_query. false = today's behaviour, exactly (404 'Venue not found', nothing saved).
 const SAVE_QUERY_V5 = true
+// 306 S13: the date is checked, the venue is resolved before the cache is read, the cache key is
+// the venue id (never the caller's text), a name is matched exactly or by its normalised key
+// (never as a pattern), uncached builds are counted per user, and expired cache rows are removed
+// on write. false = the pre-306 order and key (the documented rollback).
+const SAFE_CACHE_V7 = true
+const BUILD_DAILY_CAP = 200
 // 284: what shared diaries show at the venue (`diary_detail`, cached, the same for everyone) and
 // the caller's own record there (`personal_record`, per user, never cached). Needs ADVICE_V3.
 // false = the 264 response, exactly (no new reads, fields, prose line or cache suffix).
@@ -223,10 +232,20 @@ Deno.serve(async (req) => {
       requireEnv('SUPABASE_SERVICE_ROLE_KEY'),
     )
 
-    const body = await req.json()
+    const body = await readJsonBody(req)
     const venueId = body.venue_id as string | undefined
     const venueName = body.venue_name as string | undefined
     const date = (body.date as string) || tomorrow()
+    if (SAFE_CACHE_V7) {
+      if ((venueId != null && (typeof venueId !== 'string' || venueId.length > 64)) ||
+          (venueName != null && (typeof venueName !== 'string' || venueName.length > VENUE_NAME_MAX))) {
+        return new Response(JSON.stringify({ error: 'venue_id or venue_name too long' }), { status: 400, headers })
+      }
+      // yesterday to today + 16 days: the range the weather service can answer
+      if (!dateInWindow(date, new Date(), 1, 16)) {
+        return new Response(JSON.stringify({ error: 'date must be YYYY-MM-DD, from yesterday to 16 days ahead' }), { status: 400, headers })
+      }
+    }
     const includeProse = body.include_prose !== false
     const premium = body.premium === true
     const saveQuery = SAVE_QUERY_V5 && body.save_query === true
@@ -296,24 +315,43 @@ Deno.serve(async (req) => {
     }
 
     /* ── cache check ── */
-    const cacheKey = `venue-advice-${venueId || venueName}-${date}-${premium}-${includeProse ? 'prose' : 'data'}${MATCH_V2 ? '-m2' : ''}${ADVICE_V3 ? '-v3' : ''}${PROSE_FACTS_V4 ? '-p4' : ''}${DIARY_ON ? '-d6' : ''}`
-    const { data: cached } = await sb
-      .from('query_cache')
-      .select('response_data')
-      .eq('cache_key', cacheKey)
-      .gt('expires_at', new Date().toISOString())
-      .maybeSingle()
-
-    if (cached?.response_data) {
-      return await respond(cached.response_data)
+    const keySuffix = `-${date}-${premium}-${includeProse ? 'prose' : 'data'}${MATCH_V2 ? '-m2' : ''}${ADVICE_V3 ? '-v3' : ''}${PROSE_FACTS_V4 ? '-p4' : ''}${DIARY_ON ? '-d6' : ''}`
+    let cacheKey = `venue-advice-${venueId || venueName}${keySuffix}`
+    const readCache = async (key: string) => {
+      const { data } = await sb
+        .from('query_cache')
+        .select('response_data')
+        .eq('cache_key', key)
+        .gt('expires_at', new Date().toISOString())
+        .maybeSingle()
+      return data?.response_data ?? null
+    }
+    if (!SAFE_CACHE_V7) {
+      const cachedOld = await readCache(cacheKey)
+      if (cachedOld) return await respond(cachedOld)
     }
 
     /* ── resolve venue ── */
     let venueQuery = sb.from('venues_new').select('*')
     if (venueId) venueQuery = venueQuery.eq('venue_id', venueId)
+    else if (SAFE_CACHE_V7) venueQuery = venueQuery.eq('name', venueName!.trim())
     else venueQuery = venueQuery.ilike('name', venueName!)
     // 296: a listed venue, or a provisional one this angler asked for; anything else is "not found".
-    const { data: venueRows } = await venueQuery.limit(10)
+    let { data: venueRows } = await venueQuery.limit(10)
+    if (SAFE_CACHE_V7 && !venueId && !(venueRows ?? []).length) {
+      // 306: no exact name; try the normalised name key (confirmed aliases), never a pattern.
+      const key = normalise(venueName)
+      if (key) {
+        const { data: aliasRows, error: aliasErr } = await sb.from('venue_aliases')
+          .select('venue_id').eq('status', 'confirmed').eq('alias_norm', key).limit(10)
+        if (aliasErr) console.error('venue_aliases lookup failed', aliasErr.message)
+        const ids = [...new Set((aliasRows ?? []).map((r: { venue_id: string }) => r.venue_id))]
+        if (ids.length) {
+          const { data: byAlias } = await sb.from('venues_new').select('*').in('venue_id', ids).limit(10)
+          venueRows = byAlias
+        }
+      }
+    }
     const venue = await pickUsableVenue(sb, venueRows, auth.user.id)
 
     if (!venue) {
@@ -322,7 +360,7 @@ Deno.serve(async (req) => {
       }
       // 264: the same RPC and the same 422 shape as get-ai-advice-v2, so the PWA's "did you mean"
       // works unchanged.
-      const submitted = (venueName || venueId) as string
+      const submitted = String(venueName || venueId).slice(0, VENUE_NAME_MAX)
       let suggestions: { venue_id: string, name: string }[] = []
       try {
         const { data: matches, error: rpcErr } = await sb.rpc('suggest_venues', { q: submitted.trim(), lim: 5 })
@@ -338,6 +376,17 @@ Deno.serve(async (req) => {
         submitted,
         suggestions,
       }), { status: 422, headers })
+    }
+
+    if (SAFE_CACHE_V7) {
+      // 306: the cache is keyed on the resolved venue, so the caller's text never names a row.
+      cacheKey = `venue-advice-${venue.venue_id}${keySuffix}-k7`
+      const cachedNow = await readCache(cacheKey)
+      if (cachedNow) return await respond(cachedNow)
+      // An uncached build fans out to many reads and the weather service: counted per user.
+      if (!(await consumeAiQuota(sb, auth.user.id, 'get-venue-advice-build', BUILD_DAILY_CAP))) {
+        return new Response(JSON.stringify({ error: AI_QUOTA_EXCEEDED_MESSAGE }), { status: 429, headers })
+      }
     }
 
     const waterTypeId = venue.water_type_id
@@ -748,6 +797,11 @@ Deno.serve(async (req) => {
     // 296: advice for a provisional venue is never cached: the cache is shared by everyone.
     if ((!includeProse || structured.prose) && isListed(venue.lifecycle)) {
       const expiresAt = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString()
+      if (SAFE_CACHE_V7) {
+        // 306: expired rows go when a new one is written, so the table cannot only grow.
+        const { error: sweepErr } = await sb.from('query_cache').delete().lt('expires_at', new Date().toISOString())
+        if (sweepErr) console.error('query_cache sweep failed', sweepErr.message)
+      }
       await sb.from('query_cache').upsert({
         cache_key: cacheKey,
         response_data: structured,
@@ -758,10 +812,12 @@ Deno.serve(async (req) => {
     return await respond(structured)
 
   } catch (err) {
+    const badBody = badBodyResponse(err, corsHeaders);
+    if (badBody) return badBody;
     const envResp = envErrorResponse(err, corsHeaders);
     if (envResp) return envResp;
     console.error('get-venue-advice error:', err)
-    return new Response(JSON.stringify({ error: err.message }), { status: 500, headers })
+    return new Response(JSON.stringify({ error: 'Internal error' }), { status: 500, headers })
   }
 })
 

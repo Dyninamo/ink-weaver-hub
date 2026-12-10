@@ -3,6 +3,7 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
 import { loadTestFixtures, isTestSession } from "../_shared/test_fixtures.ts";
+import { readJsonBody, badBodyResponse } from "../_shared/body.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -21,7 +22,7 @@ Deno.serve(async (req) => {
       { auth: { autoRefreshToken: false, persistSession: false } }
     );
 
-    const { user_id, venue_id, session_date } = await req.json();
+    const { user_id, venue_id, session_date } = await readJsonBody(req);
 
     if (!user_id || !venue_id) {
       return new Response(
@@ -69,7 +70,7 @@ Deno.serve(async (req) => {
       if (profileError || !newProfile) {
         console.error("Profile backfill error:", profileError);
         return new Response(
-          JSON.stringify({ error: profileError?.message || "Profile backfill returned no data" }),
+          JSON.stringify({ error: "Internal error" }),
           { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
@@ -119,11 +120,13 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
+    const badBody = badBodyResponse(err, corsHeaders);
+    if (badBody) return badBody;
     const envResp = envErrorResponse(err, corsHeaders);
     if (envResp) return envResp;
     console.error("on-session-logged error:", err);
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : String(err) }),
+      JSON.stringify({ error: "Internal error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

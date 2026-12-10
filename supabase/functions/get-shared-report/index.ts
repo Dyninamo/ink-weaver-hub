@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.80.0";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
+import { readJsonBody, badBodyResponse } from '../_shared/body.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -13,7 +14,7 @@ serve(async (req) => {
   }
 
   try {
-    const { token, includeFullContent = false } = await req.json();
+    const { token, includeFullContent = false } = await readJsonBody(req);
     
     if (!token) {
       return new Response(
@@ -170,11 +171,13 @@ serve(async (req) => {
     );
 
   } catch (error: any) {
+    const badBody = badBodyResponse(error, corsHeaders);
+    if (badBody) return badBody;
     const envResp = envErrorResponse(error, corsHeaders);
     if (envResp) return envResp;
     console.error('Error in get-shared-report:', error);
     return new Response(
-      JSON.stringify({ error: error.message || 'Internal server error' }),
+      JSON.stringify({ error: 'Internal error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

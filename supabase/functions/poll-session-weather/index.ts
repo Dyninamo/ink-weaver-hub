@@ -5,6 +5,7 @@ import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
 import { pickWeatherPosition } from "./position.ts";
 import { snapshotClock } from "./clock.ts";
 import { getOpenWeather, owmDeps } from "../_shared/openweather.ts";
+import { readJsonBody, badBodyResponse } from "../_shared/body.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,7 +34,7 @@ serve(async (req) => {
     if (auth.error) return auth.error;
     const user = auth.user;
 
-    const { session_id } = await req.json();
+    const { session_id } = await readJsonBody(req);
     if (!session_id) {
       return new Response(
         JSON.stringify({ error: "session_id required" }),
@@ -190,11 +191,13 @@ serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
+    const badBody = badBodyResponse(err, corsHeaders);
+    if (badBody) return badBody;
     const envResp = envErrorResponse(err, corsHeaders);
     if (envResp) return envResp;
     console.error("poll-session-weather error:", err);
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : "Unknown error" }),
+      JSON.stringify({ error: "Internal error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

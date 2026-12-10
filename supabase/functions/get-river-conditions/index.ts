@@ -8,6 +8,7 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser } from "../_shared/user_auth.ts";
 import { RIVER_USER_AGENT } from "../_shared/site.ts";
+import { isAutoMatch, keepMappedRow, mayPersistMapping, VENUE_NAME_MAX, type NamedVenue } from "./mapping.ts";
 
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_CANDIDATES = 3;
@@ -488,6 +489,15 @@ serve(async (req) => {
     const lon = Number(body.lon);
     const date = String(body.date ?? isoDate(new Date()));
     const river_hint = String(body.river_hint ?? venue_name.replace(/^River\s+/i, "")).trim();
+    // 306 S6: a caller-chosen hint steers the gauge, so its result is never stored.
+    const hintSent = body.river_hint != null && String(body.river_hint).trim() !== "";
+
+    if (venue_name.length > VENUE_NAME_MAX || river_hint.length > VENUE_NAME_MAX) {
+      return new Response(
+        JSON.stringify({ error: "venue_name too long" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
 
     if (!venue_name || !Number.isFinite(lat) || !Number.isFinite(lon)) {
       return new Response(
@@ -510,14 +520,6 @@ serve(async (req) => {
       .eq("data_type", "level_flow")
       .maybeSingle();
 
-    if (mapped?.station_id) {
-      candidates.push({
-        station_id: mapped.station_id,
-        distance_km: mapped.distance_km ?? 0,
-        match_type: mapped.match_type ?? "mapped",
-        persist: false,
-      });
-    }
 
     // 1b. If nothing (or to add fallbacks), pull nearest from registry.
     // We always load nearby candidates so we can fall through dormant gauges.
@@ -562,6 +564,21 @@ serve(async (req) => {
       seenGauges.add(k);
       return true;
     });
+
+    // 306 S6: a row a request discovered (*_auto) is used only when its gauge is within
+    // MAX_DISTANCE_KM of this request's position; master's rows are used as they are.
+    if (mapped?.station_id) {
+      const near = (registry ?? []).find((x: Json) => x.station_id === mapped.station_id);
+      const gaugeKm = near ? dKm(lat, lon, near.latitude as number, near.longitude as number) : null;
+      if (keepMappedRow(mapped.match_type, gaugeKm, MAX_DISTANCE_KM)) {
+        candidates.push({
+          station_id: mapped.station_id,
+          distance_km: isAutoMatch(mapped.match_type) && gaugeKm != null ? gaugeKm : (mapped.distance_km ?? 0),
+          match_type: mapped.match_type ?? "mapped",
+          persist: false,
+        });
+      }
+    }
 
     if (candidates.length === 0) {
       if (rankedUnique.length === 0) {
@@ -665,7 +682,16 @@ serve(async (req) => {
     }
 
     // Persist the discover-then-store mapping
-    if (chosen.persist) {
+    // 306 S6: only for a listed venue of exactly this name, asked for from within 2 km of it,
+    // with no river_hint. Anything else is answered but not stored.
+    let persistOk = false;
+    if (chosen.persist && !hintSent) {
+      const { data: named, error: namedErr } = await supabase
+        .from("venues_new").select("lifecycle, latitude, longitude").eq("name", venue_name).limit(20);
+      if (namedErr) console.warn("venues_new lookup failed", namedErr.message);
+      persistOk = mayPersistMapping(named as NamedVenue[] | null, lat, lon, hintSent);
+    }
+    if (chosen.persist && persistOk) {
       const { error: upErr } = await supabase
         .from("venue_station_map")
         .upsert({
@@ -738,7 +764,7 @@ serve(async (req) => {
     if (envResp) return envResp;
     console.error("get-river-conditions error", err);
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : "Unknown error" }),
+      JSON.stringify({ error: "Internal error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }

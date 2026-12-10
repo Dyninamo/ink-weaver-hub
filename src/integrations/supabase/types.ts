@@ -5079,6 +5079,19 @@ export type Database = {
         }
         Relationships: []
       }
+      sync_allowed_tables: {
+        Row: {
+          table_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          table_name: string
+        }
+        Update: {
+          table_name?: string
+        }
+        Relationships: []
+      }
       sync_probe: {
         Row: {
           grp: string | null
@@ -7541,23 +7554,11 @@ export type Database = {
       get_share_link: {
         Args: { p_token: string }
         Returns: {
-          card_snapshot: NonNullable<Json>
-          created_at: string
-          expires_at: string | null
-          group_id: string | null
+          card_snapshot: Json
+          expires_at: string
           link_id: string
-          profile_id: string | null
-          session_id: string | null
-          token: string
           type: string
-          view_count: number
         }[]
-        SetofOptions: {
-          from: "*"
-          to: "share_links"
-          isOneToOne: false
-          isSetofReturn: true
-        }
       }
       increment_notable_fish_witnesses: {
         Args: { p_fish_id: string }

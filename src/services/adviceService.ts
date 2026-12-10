@@ -15,6 +15,8 @@ export interface WeatherData {
   humidity: number
   pressure: number
   isFallback?: boolean
+  /** 306: set when the date is beyond the forecast range; no numbers are real then. */
+  availableFrom?: string
 }
 
 export interface Location {

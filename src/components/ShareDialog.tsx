@@ -9,10 +9,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { 
   Mail, 
-  MessageSquare, 
   Link2, 
   Share2, 
   ArrowLeft, 
@@ -25,7 +23,6 @@ import {
   copyShareLink,
   nativeShare,
   shareViaEmail,
-  shareViaSMS,
   isNativeShareSupported,
   createShareLinks,
 } from "@/services/shareService";
@@ -38,7 +35,7 @@ interface ShareDialogProps {
   onShareComplete: () => void;
 }
 
-type ShareMethod = "options" | "email" | "sms";
+type ShareMethod = "options" | "email";
 
 export function ShareDialog({
   open,
@@ -49,13 +46,8 @@ export function ShareDialog({
   const { toast } = useToast();
   const [currentView, setCurrentView] = useState<ShareMethod>("options");
   const [emailInput, setEmailInput] = useState("");
-  const [phoneInput, setPhoneInput] = useState("");
-  const [customMessage, setCustomMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [emailError, setEmailError] = useState("");
-  const [phoneError, setPhoneError] = useState("");
-
-  const SMS_CHAR_LIMIT = 100;
 
   const handleCopyLink = async () => {
     try {
@@ -136,30 +128,6 @@ export function ShareDialog({
     return true;
   };
 
-  const validatePhone = (phone: string): boolean => {
-    const trimmedPhone = phone.trim();
-    if (!trimmedPhone) {
-      setPhoneError("Phone number is required");
-      return false;
-    }
-    
-    // Check if it starts with +
-    if (!trimmedPhone.startsWith('+')) {
-      setPhoneError("Phone number must include country code (e.g., +44)");
-      return false;
-    }
-    
-    // Check if it has at least 10 digits after the +
-    const phoneRegex = /^\+\d{10,15}$/;
-    if (!phoneRegex.test(trimmedPhone)) {
-      setPhoneError("Invalid phone number format (e.g., +447939009911)");
-      return false;
-    }
-    
-    setPhoneError("");
-    return true;
-  };
-
   const handleSendEmail = async () => {
     if (!validateEmail(emailInput)) {
       return;
@@ -174,7 +142,7 @@ export function ShareDialog({
       const shareTokens = links.map(link => link.shareToken);
       
       // Send via email
-      await shareViaEmail(shareTokens, emailInput.trim(), customMessage || undefined);
+      await shareViaEmail(shareTokens, emailInput.trim());
       
       toast({
         title: "✓ Email sent!",
@@ -182,7 +150,6 @@ export function ShareDialog({
       });
       
       setEmailInput("");
-      setCustomMessage("");
       setCurrentView("options");
       onShareComplete();
     } catch (error: any) {
@@ -193,55 +160,16 @@ export function ShareDialog({
     }
   };
 
-  const handleSendSMS = async () => {
-    if (!validatePhone(phoneInput)) {
-      return;
-    }
-
-    setIsLoading(true);
-    setPhoneError("");
-    
-    try {
-      // Create share links first
-      const links = await createShareLinks(selectedQueryIds);
-      const shareTokens = links.map(link => link.shareToken);
-      
-      // Send via SMS
-      await shareViaSMS(shareTokens, phoneInput.trim(), customMessage || undefined);
-      
-      toast({
-        title: "✓ SMS sent!",
-        description: `Reports successfully sent to ${phoneInput}`,
-      });
-      
-      setPhoneInput("");
-      setCustomMessage("");
-      setCurrentView("options");
-      onShareComplete();
-    } catch (error: any) {
-      console.error('SMS share error:', error);
-      setPhoneError(error.message || "Failed to send SMS. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const handleBack = () => {
     setCurrentView("options");
     setEmailInput("");
-    setPhoneInput("");
-    setCustomMessage("");
     setEmailError("");
-    setPhoneError("");
   };
 
   const handleClose = () => {
     setCurrentView("options");
     setEmailInput("");
-    setPhoneInput("");
-    setCustomMessage("");
     setEmailError("");
-    setPhoneError("");
     onClose();
   };
 
@@ -278,18 +206,6 @@ export function ShareDialog({
               <div className="text-center">
                 <div className="font-semibold">Email</div>
                 <div className="text-xs text-muted-foreground">Send via email</div>
-              </div>
-            </Button>
-
-            <Button
-              variant="outline"
-              className="h-auto flex-col gap-2 p-6 hover:bg-primary/5 hover:border-primary"
-              onClick={() => setCurrentView("sms")}
-            >
-              <MessageSquare className="h-6 w-6 text-primary" />
-              <div className="text-center">
-                <div className="font-semibold">SMS</div>
-                <div className="text-xs text-muted-foreground">Text message</div>
               </div>
             </Button>
 
@@ -355,21 +271,6 @@ export function ShareDialog({
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="message">Custom Message (Optional)</Label>
-              <Textarea
-                id="message"
-                placeholder="Add a personal message..."
-                value={customMessage}
-                onChange={(e) => setCustomMessage(e.target.value)}
-                rows={3}
-                disabled={isLoading}
-              />
-              <p className="text-xs text-muted-foreground">
-                This message will be included in the email
-              </p>
-            </div>
-
             <Button
               onClick={handleSendEmail}
               disabled={isLoading || !emailInput}
@@ -384,79 +285,6 @@ export function ShareDialog({
                 <>
                   <Mail className="mr-2 h-4 w-4" />
                   Send Email
-                </>
-              )}
-            </Button>
-          </div>
-        )}
-
-        {currentView === "sms" && (
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone Number *</Label>
-              <Input
-                id="phone"
-                type="tel"
-                placeholder="+447939009911"
-                value={phoneInput}
-                onChange={(e) => {
-                  setPhoneInput(e.target.value);
-                  setPhoneError("");
-                }}
-                disabled={isLoading}
-                className={phoneError ? "border-destructive" : ""}
-              />
-              {phoneError && (
-                <Alert variant="destructive" className="py-2">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription className="text-sm">{phoneError}</AlertDescription>
-                </Alert>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Include country code (e.g., +44 for UK, +1 for US)
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="sms-message">Custom Message (Optional)</Label>
-                <span className={`text-xs ${
-                  customMessage.length > SMS_CHAR_LIMIT 
-                    ? "text-destructive font-semibold" 
-                    : "text-muted-foreground"
-                }`}>
-                  {customMessage.length}/{SMS_CHAR_LIMIT}
-                </span>
-              </div>
-              <Textarea
-                id="sms-message"
-                placeholder="Add a brief message..."
-                value={customMessage}
-                onChange={(e) => setCustomMessage(e.target.value)}
-                rows={3}
-                disabled={isLoading}
-                maxLength={SMS_CHAR_LIMIT}
-                className={customMessage.length > SMS_CHAR_LIMIT ? "border-destructive" : ""}
-              />
-              <p className="text-xs text-muted-foreground">
-                Keep it brief - SMS messages have a {SMS_CHAR_LIMIT} character limit
-              </p>
-            </div>
-
-            <Button
-              onClick={handleSendSMS}
-              disabled={isLoading || !phoneInput || customMessage.length > SMS_CHAR_LIMIT}
-              className="w-full"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Sending SMS...
-                </>
-              ) : (
-                <>
-                  <MessageSquare className="mr-2 h-4 w-4" />
-                  Send SMS
                 </>
               )}
             </Button>

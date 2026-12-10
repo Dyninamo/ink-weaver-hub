@@ -363,7 +363,8 @@ export async function saveToTree(
   if (existing) {
     const { data, error } = await supabase
       .from("angler_rigs")
-      .update({ last_used_at: now, updated_at: now, ...fliesPatch })
+      // 306: saving a set-up that matches a rig is a use, not an edit — no updated_at (305 trigger keeps it).
+      .update({ last_used_at: now, ...fliesPatch })
       .eq("id", existing.id)
       .select(RIG_COLS)
       .single();

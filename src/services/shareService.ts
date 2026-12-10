@@ -7,28 +7,46 @@ export interface ShareLink {
   shareUrl: string;
 }
 
-export interface ShareOptions {
-  customMessage?: string;
+const TOKEN_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"; // 64, URL-safe
+
+/** 32 random URL-safe characters (192 bits). */
+export function newShareToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  let token = "";
+  for (const b of bytes) token += TOKEN_CHARS[b & 63];
+  return token;
 }
 
 /**
- * Create share links for one or more queries
+ * Create share links for one or more queries (306): one shared_reports row per query, written
+ * as the signed-in user. The table's insert rule refuses a query that is not the caller's.
  */
 export async function createShareLinks(
   queryIds: string[]
 ): Promise<ShareLink[]> {
   try {
-    const { data, error } = await supabase.functions.invoke('create-share-link', {
-      body: { queryIds }
-    });
-    
-    if (error) throw error;
-    
-    if (!data || !data.shareLinks) {
-      throw new Error('Failed to create share links');
+    if (!queryIds || queryIds.length === 0) throw new Error('No queries selected');
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) throw new Error('Please sign in to share');
+
+    const links: ShareLink[] = [];
+    for (const queryId of queryIds) {
+      let shareToken = newShareToken();
+      let { error } = await supabase
+        .from('shared_reports')
+        .insert({ query_id: queryId, created_by: user.id, share_token: shareToken });
+      if (error?.code === '23505') {
+        // token clash: once more with a new token
+        shareToken = newShareToken();
+        ({ error } = await supabase
+          .from('shared_reports')
+          .insert({ query_id: queryId, created_by: user.id, share_token: shareToken }));
+      }
+      if (error) throw error;
+      links.push({ queryId, shareToken, shareUrl: buildShareUrl(shareToken) });
     }
-    
-    return data.shareLinks;
+    return links;
   } catch (error: any) {
     console.error('Error creating share links:', error);
     throw new Error(error.message || 'Failed to create share links');
@@ -40,8 +58,7 @@ export async function createShareLinks(
  */
 export async function shareViaEmail(
   shareTokens: string[],
-  recipientEmail: string,
-  customMessage?: string
+  recipientEmail: string
 ): Promise<void> {
   try {
     if (!recipientEmail || !recipientEmail.trim()) {
@@ -57,8 +74,7 @@ export async function shareViaEmail(
     const { error } = await supabase.functions.invoke('share-via-email', {
       body: { 
         shareTokens, 
-        recipientEmail: recipientEmail.trim(), 
-        customMessage 
+        recipientEmail: recipientEmail.trim().toLowerCase()
       }
     });
     
@@ -66,40 +82,6 @@ export async function shareViaEmail(
   } catch (error: any) {
     console.error('Error sharing via email:', error);
     throw new Error(error.message || 'Failed to send email');
-  }
-}
-
-/**
- * Share reports via SMS
- */
-export async function shareViaSMS(
-  shareTokens: string[],
-  recipientPhone: string,
-  customMessage?: string
-): Promise<void> {
-  try {
-    if (!recipientPhone || !recipientPhone.trim()) {
-      throw new Error('Recipient phone number is required');
-    }
-
-    // Basic phone validation (should start with +)
-    const phoneRegex = /^\+\d{10,15}$/;
-    if (!phoneRegex.test(recipientPhone.trim())) {
-      throw new Error('Invalid phone number format (use +country code + number)');
-    }
-
-    const { error } = await supabase.functions.invoke('share-via-sms', {
-      body: { 
-        shareTokens, 
-        recipientPhone: recipientPhone.trim(), 
-        customMessage 
-      }
-    });
-    
-    if (error) throw error;
-  } catch (error: any) {
-    console.error('Error sharing via SMS:', error);
-    throw new Error(error.message || 'Failed to send SMS');
   }
 }
 

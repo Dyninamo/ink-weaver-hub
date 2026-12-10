@@ -344,6 +344,27 @@
       "when": 1796914608673,
       "tag": "0048_305_rig_use_is_not_an_edit",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796918497790,
+      "tag": "0049_306_security_profiles_shares_stats_caps",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796918575552,
+      "tag": "0050_306_s11_sync_allowed_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796918579781,
+      "tag": "0051_306_s6_delete_auto_gauge_mappings",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import type { PredictionParams } from "../_shared/prediction-params.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
+import { checkVenueAndDate } from "../_shared/ai_input.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -105,11 +106,29 @@ serve(async (req) => {
     if (auth.error) return auth.error;
     const user = auth.user;
 
-    const { venue, date, userId, weatherData } = await req.json();
+    // 306 S8/S9: a bad body is a 400; inputs are checked before the quota is taken.
+    let reqBody: any;
+    try { reqBody = await req.json(); } catch { reqBody = null; }
+    if (!reqBody || typeof reqBody !== 'object' || Array.isArray(reqBody)) {
+      return new Response(
+        JSON.stringify({ error: 'body must be JSON' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    const { venue, date, userId } = reqBody;
+    // weatherData from the body is ignored: the PWA never sends it, and it went into the prompt.
+    const weatherData = null;
 
     if (!venue || !date || !userId) {
       return new Response(
         JSON.stringify({ error: 'Missing required fields: venue, date, userId' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    const checked = checkVenueAndDate(venue, date, 'venue', 'date');
+    if (!checked.ok) {
+      return new Response(
+        JSON.stringify({ error: checked.error }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -301,7 +320,7 @@ Write 3-4 paragraphs of practical advice. Reference the weather conditions and h
     if (envResp) return envResp;
     console.error('get-fishing-advice error:', err);
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : 'Unknown error' }),
+      JSON.stringify({ error: 'Internal error' }), // 306 S9
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

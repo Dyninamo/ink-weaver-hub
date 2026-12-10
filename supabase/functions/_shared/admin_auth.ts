@@ -16,7 +16,7 @@ import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supa
 import { requireEnv } from "./env.ts";
 
 /** 292: admins are the rows of public.app_admins, read with the service role. A failed read admits nobody. */
-async function isAdminEmail(email: string): Promise<boolean> {
+export async function isAdminEmail(email: string): Promise<boolean> {
   if (!email) return false;
   const admin = createClient(requireEnv("SUPABASE_URL"), requireEnv("SUPABASE_SERVICE_ROLE_KEY"));
   const { data, error } = await admin.from("app_admins").select("email").eq("email", email.toLowerCase()).maybeSingle();

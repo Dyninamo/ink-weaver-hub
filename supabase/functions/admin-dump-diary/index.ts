@@ -1,4 +1,5 @@
-// Admin-gated dump of diary tables. Per prompt 228.
+// Dump of diary tables for master's scripts: the admin secret (X-Admin-Secret) only (306 S12;
+// a signed-in admin is refused and uses admin-view-diary). Per prompt 228.
 // Mirrors admin-dump-app-events. Required because prompt 227 locks the
 // diary tables to owner-only, removing the anon read path master used.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -53,6 +54,14 @@ serve(async (req) => {
   if (!auth.ok) {
     return new Response(JSON.stringify({ error: auth.error }), {
       status: auth.status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  // 306 S12: the admin secret only. A signed-in admin reads diaries through admin-view-diary,
+  // which is logged and needs two-step sign-in.
+  if (auth.via !== "secret") {
+    return new Response(JSON.stringify({ error: "Forbidden" }), {
+      status: 403,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

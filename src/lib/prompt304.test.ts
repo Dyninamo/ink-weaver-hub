@@ -10,7 +10,7 @@ const APP = "https://app.itscatching.uk";
 const report = (over: Record<string, unknown> = {}) => ({
   venue: "Grafham Water", date: "December 9, 2026",
   weather: { temperature: 8, windDirection: "SW", windSpeed: 12 },
-  advice: "Fish the dam.", token: "tok123", ...over,
+  token: "tok123", ...over,
 });
 
 describe("304 A: share email HTML", () => {
@@ -19,13 +19,18 @@ describe("304 A: share email HTML", () => {
     expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");
     expect(html).not.toContain("<b>x</b>");
   });
-  it("escapes the advice, date, weather values and message", () => {
+  it("escapes the date and weather values", () => {
     const html = buildEmailHtml([report({
-      advice: '<img src=x onerror="a()">', date: "<i>d</i>",
+      date: "<i>d</i>",
       weather: { temperature: "<u>1</u>", windDirection: '"><script>', windSpeed: "<s>" },
-    })], APP, "<a href='http://evil'>hi</a>");
-    for (const bad of ["<img", "<i>d", "<u>1", "<script>", "<s>", "<a href='http://evil'"]) expect(html).not.toContain(bad);
-    expect(html).toContain("&lt;img src=x onerror=&quot;a()&quot;&gt;");
+    })], APP);
+    for (const bad of ["<i>d", "<u>1", "<script>", "<s>"]) expect(html).not.toContain(bad);
+    expect(html).toContain("&lt;i&gt;d&lt;/i&gt;");
+  });
+  it("306 S7: carries no advice text and takes no message", () => {
+    const html = buildEmailHtml([{ ...report(), advice: "SECRET ADVICE TEXT" } as never], APP);
+    expect(html).not.toContain("SECRET ADVICE TEXT");
+    expect(buildEmailHtml.length).toBe(2);
   });
   it("builds the link from the app address and the token only", () => {
     expect(shareUrl(APP, "abc")).toBe("https://app.itscatching.uk/share/abc");

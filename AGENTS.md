@@ -38,3 +38,4 @@
 - A per-user send limit inserts its log row first, then counts. Why: count-then-insert races (304).
 - Share links are made only by the session's owner / group's member, with card facts from server rows. Why: the client snapshot is untrusted (304).
 - A use of a rig (`last_used_at`, `last_flies`, `last_flies_at`) never sends `updated_at`; `rig_touch_updated_at` keeps it. Why: phone ⇄ PWA rod sync is last edit wins on `updated_at` (305).
+- Prompt 306 rules (shares, forecast, AI input, error bodies, publish allow-list): `supabase/functions/AGENTS.md`.

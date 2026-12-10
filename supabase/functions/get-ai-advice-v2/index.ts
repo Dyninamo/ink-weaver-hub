@@ -11,6 +11,8 @@ import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
 import { LISTED_LIFECYCLES, pickUsableVenue } from "../_shared/venue_visibility.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
+import { checkVenueAndDate } from "../_shared/ai_input.ts";
+import { isAdminEmail } from "../_shared/admin_auth.ts";
 import { getOpenWeather, owmDeps } from "../_shared/openweather.ts";
 
 const corsHeaders = {
@@ -298,16 +300,38 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
 
-    const { venue_name, target_date, user_id, debug, forecast_override, skip_ai, water_type_override, sections_only } = await req.json();
+    // 306 S8/S9: a bad body is a 400, and every input is checked before any quota is taken.
+    let reqBody: any;
+    try { reqBody = await req.json(); } catch { reqBody = null; }
+    if (!reqBody || typeof reqBody !== "object" || Array.isArray(reqBody)) {
+      return new Response(
+        JSON.stringify({ error: "body must be JSON" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const { user_id, debug, skip_ai, water_type_override, sections_only } = reqBody;
     // 264: sections_only = the computed sections with no Claude call, no quota and no saved query.
     const sectionsOnly = sections_only === true;
 
-    if (!venue_name || !target_date) {
+    if (!reqBody.venue_name || !reqBody.target_date) {
       return new Response(
         JSON.stringify({ error: "Missing venue_name and target_date" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+    const checked = checkVenueAndDate(reqBody.venue_name, reqBody.target_date, "venue_name", "target_date");
+    if (!checked.ok) {
+      return new Response(
+        JSON.stringify({ error: checked.error }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const venue_name: string = checked.venue;
+    const target_date: string = checked.date;
+    // forecast_override is an admin's test tool; from anyone else it is ignored.
+    const forecast_override = reqBody.forecast_override && typeof reqBody.forecast_override === "object"
+      && (await isAdminEmail(user.email ?? ""))
+      ? reqBody.forecast_override : undefined;
 
     if (user_id && user_id !== user.id) {
       return forbiddenResponse("Forbidden — user_id mismatch", corsHeaders);
@@ -1380,7 +1404,7 @@ ${terminologyHint} Be conversational but authoritative. Reference specific data 
     console.error("get-ai-advice-v2 error:", err);
     return new Response(
       JSON.stringify({
-        error: err instanceof Error ? err.message : "Unknown error",
+        error: "Internal error", // 306 S9: the detail is in the log only
       }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

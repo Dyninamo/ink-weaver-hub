@@ -2,6 +2,7 @@
 // Body: { "agent": "claude" | "lovable" | "sindri", "dry_run": true | false }; dry_run defaults to true.
 // The users and venues come from public.test_fixtures for that agent, never from the request.
 // Keeps the accounts, user_profiles, user_preferences, ai_usage_daily and the venues.
+// 306: also clears the test users' angler_rigs, angler_lines and venue_outreach rows.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.80.0";
 import { corsHeaders } from "../_shared/cors.ts";
 import { requireEnv } from "../_shared/env.ts";
@@ -110,6 +111,10 @@ Deno.serve(async (req) => {
       }
     }
     await byFilter("venue_requests", [["user_id", users]]); // 295
+    // 306: what a test login makes outside a session. Rigs before their lines.
+    await byFilter("angler_rigs", [["user_id", users]]);
+    await byFilter("angler_lines", [["user_id", users]]);
+    await byFilter("venue_outreach", [["user_id", users]]);
     // Last: events, rods, trail, weather log and any remaining summary go with the session.
     await byFilter("fishing_sessions", [["user_id", users], ["venue_id", venues], ["venue_name", names]]);
     // 296: only venues that are still provisional and were made by a request (UR-).

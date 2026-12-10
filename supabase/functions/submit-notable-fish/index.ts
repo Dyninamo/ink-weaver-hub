@@ -4,6 +4,7 @@ import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
 import { pickUsableVenue } from "../_shared/venue_visibility.ts";
 import { loadTestFixtures, isTestSession } from "../_shared/test_fixtures.ts";
+import { readJsonBody, badBodyResponse } from '../_shared/body.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -23,7 +24,7 @@ Deno.serve(async (req) => {
       requireEnv('SUPABASE_SERVICE_ROLE_KEY')
     )
 
-    const body = await req.json()
+    const body = await readJsonBody(req)
     const {
       user_id, session_id, venue_id, venue_name,
       species, length_cm, weight_kg,
@@ -382,7 +383,8 @@ Deno.serve(async (req) => {
       .single()
 
     if (fishError) {
-      return new Response(JSON.stringify({ error: fishError.message }), { status: 500, headers })
+      console.error('submit-notable-fish insert failed:', fishError)
+      return new Response(JSON.stringify({ error: 'Internal error' }), { status: 500, headers })
     }
 
     // 11. Insert verification_scores
@@ -458,9 +460,11 @@ Deno.serve(async (req) => {
     }), { headers })
 
   } catch (err) {
+    const badBody = badBodyResponse(err, corsHeaders);
+    if (badBody) return badBody;
     const envResp = envErrorResponse(err, corsHeaders);
     if (envResp) return envResp;
     console.error('submit-notable-fish error:', err)
-    return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    return new Response(JSON.stringify({ error: 'Internal error' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   }
 })

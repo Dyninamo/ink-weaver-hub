@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
 
     if (sessErr) {
       console.error("session lookup error", sessErr);
-      return new Response(JSON.stringify({ error: sessErr.message }), {
+      return new Response(JSON.stringify({ error: "Internal error" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -146,7 +146,7 @@ Deno.serve(async (req) => {
       .eq("session_id", session_id);
     if (delErr) {
       console.error("delete trail error", delErr);
-      return new Response(JSON.stringify({ error: delErr.message }), {
+      return new Response(JSON.stringify({ error: "Internal error" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -164,7 +164,7 @@ Deno.serve(async (req) => {
       .insert(cleaned);
     if (insErr) {
       console.error("insert trail error", insErr);
-      return new Response(JSON.stringify({ error: insErr.message }), {
+      return new Response(JSON.stringify({ error: "Internal error" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -178,7 +178,7 @@ Deno.serve(async (req) => {
     const envResp = envErrorResponse(err, corsHeaders);
     if (envResp) return envResp;
     console.error("upload-diary-trail error", err);
-    return new Response(JSON.stringify({ error: String(err) }), {
+    return new Response(JSON.stringify({ error: "Internal error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

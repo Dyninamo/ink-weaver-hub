@@ -6,7 +6,6 @@ export interface ReportData {
   venue: unknown;
   date: unknown;
   weather: { temperature: unknown; windDirection: unknown; windSpeed: unknown };
-  advice: unknown;
   token: string;
 }
 
@@ -14,14 +13,12 @@ export function shareUrl(appUrl: string, token: string): string {
   return `${appUrl.replace(/\/+$/, "")}/share/${encodeURIComponent(token)}`;
 }
 
-/** customMessage is raw text; it is escaped here like everything else. */
-export function buildEmailHtml(reports: ReportData[], appUrl: string, customMessage?: string): string {
+/** 306 S7: no user-written text. No message and no advice excerpt; the button leads to the report. */
+export function buildEmailHtml(reports: ReportData[], appUrl: string): string {
   const e = escapeHtml;
   const baseUrl = appUrl.replace(/\/+$/, "");
 
   const reportCards = reports.map((report) => {
-    const advice = String(report.advice ?? "");
-    const short = advice.substring(0, 150) + (advice.length > 150 ? "..." : "");
     return `
     <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; margin: 15px 0; background: white;">
       <h3 style="margin: 0 0 10px 0; color: #0f172a; font-size: 18px;">
@@ -32,9 +29,6 @@ export function buildEmailHtml(reports: ReportData[], appUrl: string, customMess
       </p>
       <p style="margin: 10px 0; color: #64748b; font-size: 14px;">
         🌤️ ${e(report.weather.temperature)}°C, ${e(report.weather.windDirection)} ${e(report.weather.windSpeed)}mph
-      </p>
-      <p style="margin: 15px 0; color: #475569; font-size: 14px; line-height: 1.6;">
-        ${e(short)}
       </p>
       <a href="${e(shareUrl(baseUrl, report.token))}"
          style="display: inline-block; background: linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%);
@@ -67,14 +61,6 @@ export function buildEmailHtml(reports: ReportData[], appUrl: string, customMess
 
     <!-- Content -->
     <div style="padding: 30px;">
-      ${customMessage ? `
-        <div style="background: #f1f5f9; border-left: 4px solid #0EA5E9; padding: 15px; margin-bottom: 25px; border-radius: 4px;">
-          <p style="margin: 0; color: #334155; font-style: italic; font-size: 15px;">
-            "${e(customMessage)}"
-          </p>
-        </div>
-      ` : ""}
-
       <p style="color: #334155; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
         Someone thought you'd find these fishing reports helpful:
       </p>

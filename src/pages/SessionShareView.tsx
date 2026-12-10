@@ -94,7 +94,7 @@ export default function SessionShareView() {
               <div className="flex items-center gap-2">
                 <AvatarCircle
                   displayName={snap.display_name || "Angler"}
-                  profileId={shareData.profile_id || ""}
+                  profileId={shareData.link_id || ""}
                   size={32}
                 />
                 <div>

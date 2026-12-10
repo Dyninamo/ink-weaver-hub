@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.80.0";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser } from "../_shared/user_auth.ts";
+import { readJsonBody, badBodyResponse } from '../_shared/body.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -46,7 +47,7 @@ serve(async (req) => {
     const auth = await requireUser(req, corsHeaders);
     if (auth.error) return auth.error;
 
-    const { venue, date, weatherData } = await req.json();
+    const { venue, date, weatherData } = await readJsonBody(req);
 
     if (!venue || !date) {
       return new Response(
@@ -185,11 +186,13 @@ serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (err) {
+    const badBody = badBodyResponse(err, corsHeaders);
+    if (badBody) return badBody;
     const envResp = envErrorResponse(err, corsHeaders);
     if (envResp) return envResp;
     console.error('get-basic-advice error:', err);
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : 'Unknown error' }),
+      JSON.stringify({ error: 'Internal error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

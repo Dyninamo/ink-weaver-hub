@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { APP_URL, MAIL_FROM } from "../_shared/site.ts";
 import { buildEmailHtml, type ReportData } from "./email_html.ts";
+import { cleanRecipient, globalDailyLimit, RECIPIENT_DAILY_LIMIT } from "./recipient.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,11 +13,9 @@ const corsHeaders = {
 interface ShareEmailRequest {
   shareTokens: string[];
   recipientEmail: string;
-  customMessage?: string;
 }
 
 const MAX_TOKENS = 10;
-const MAX_MESSAGE_CHARS = 500;
 const DAILY_EMAIL_LIMIT = 20;
 const FUNCTION_NAME = 'share-via-email';
 
@@ -60,10 +59,23 @@ serve(async (req) => {
       );
     }
 
-    console.log('Authenticated user:', user.id);
+    // 306 S7: only a sender whose own address is confirmed may send.
+    if (!user.email_confirmed_at) {
+      return new Response(
+        JSON.stringify({ error: 'Confirm your email address before sharing by email' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     // Parse request body
-    const body: ShareEmailRequest = await req.json();
+    let body: ShareEmailRequest;
+    try { body = await req.json(); } catch { body = null as unknown as ShareEmailRequest; }
+    if (!body || typeof body !== 'object') {
+      return new Response(
+        JSON.stringify({ error: 'body must be JSON' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
     
     if (
       !body.shareTokens || !Array.isArray(body.shareTokens) ||
@@ -80,8 +92,9 @@ serve(async (req) => {
       );
     }
 
-    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!body.recipientEmail || !EMAIL_RE.test(body.recipientEmail)) {
+    // 306 S7: a plain address of at most 254 characters, trimmed and lower-cased.
+    const recipient = cleanRecipient(body.recipientEmail);
+    if (!recipient) {
       console.error('Invalid email address provided');
       return new Response(
         JSON.stringify({ error: 'Invalid recipient email' }),
@@ -108,7 +121,6 @@ serve(async (req) => {
               user_id,
               venue,
               query_date,
-              advice_text,
               weather_data
             )
           `)
@@ -140,7 +152,6 @@ serve(async (req) => {
             windDirection: weatherData.windDirection || 'N',
             windSpeed: weatherData.windSpeed || 0,
           },
-          advice: query.advice_text || 'No advice available',
           token: shareToken,
         });
 
@@ -163,11 +174,9 @@ serve(async (req) => {
 
     console.log(`Building email with ${reports.length} reports`);
 
-    // Build email HTML. 304: every value is escaped in buildEmailHtml; the link is APP_URL + token.
-    const rawMessage = typeof body.customMessage === 'string' && body.customMessage.trim().length > 0
-      ? body.customMessage.slice(0, MAX_MESSAGE_CHARS)
-      : undefined;
-    const emailHtml = buildEmailHtml(reports, APP_URL, rawMessage);
+    // 304: every value is escaped in buildEmailHtml; the link is APP_URL + token.
+    // 306 S7: no user-written text (no message, no advice excerpt).
+    const emailHtml = buildEmailHtml(reports, APP_URL);
 
     // Send email via Resend
     const resendApiKey = Deno.env.get('RESEND_API_KEY');
@@ -187,7 +196,7 @@ serve(async (req) => {
     const dayAgo = new Date(Date.now() - 86400000).toISOString();
     const { data: reserved, error: reserveErr } = await supabase
       .from('outbound_email_log')
-      .insert({ user_id: user.id, function_name: FUNCTION_NAME, recipient: body.recipientEmail })
+      .insert({ user_id: user.id, function_name: FUNCTION_NAME, recipient })
       .select('id')
       .single();
     if (reserveErr || !reserved) {
@@ -216,6 +225,26 @@ serve(async (req) => {
       );
     }
 
+    // 306 S7: two more caps, counted after the row is in: 3 per recipient per 24 h across all
+    // senders, and a global daily cap. Over either, the row is released.
+    const [perRecipient, global] = await Promise.all([
+      supabase.from('outbound_email_log').select('id', { count: 'exact', head: true })
+        .eq('function_name', FUNCTION_NAME).eq('recipient', recipient).gte('sent_at', dayAgo),
+      supabase.from('outbound_email_log').select('id', { count: 'exact', head: true })
+        .eq('function_name', FUNCTION_NAME).gte('sent_at', dayAgo),
+    ]);
+    const capErr = perRecipient.error || global.error;
+    const overRecipient = (perRecipient.count ?? 0) > RECIPIENT_DAILY_LIMIT;
+    const overGlobal = (global.count ?? 0) > globalDailyLimit(Deno.env.get('SHARE_EMAIL_GLOBAL_DAILY'));
+    if (capErr || overRecipient || overGlobal) {
+      await release();
+      if (capErr) console.error('Cap lookup failed:', capErr);
+      return new Response(
+        JSON.stringify({ error: capErr ? 'Internal server error' : overRecipient ? 'recipient limit reached' : 'daily limit reached' }),
+        { status: capErr ? 500 : 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Prompt 300: never log the recipient's address.
     console.log(`Sending share email (${reports.length} reports)`);
 
@@ -229,7 +258,7 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         from: MAIL_FROM,
-        to: body.recipientEmail,
+        to: recipient,
         subject: `Fishing Advice Shared With You (${reports.length} ${reports.length === 1 ? 'Report' : 'Reports'})`,
         html: emailHtml,
       }),
@@ -259,7 +288,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({ 
         success: true,
-        message: `Email sent to ${body.recipientEmail}`,
+        message: `Email sent to ${recipient}`,
         reportsShared: reports.length,
         emailId: resendData.id 
       }),

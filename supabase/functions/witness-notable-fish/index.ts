@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
+import { readJsonBody, badBodyResponse } from '../_shared/body.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -21,7 +22,7 @@ Deno.serve(async (req) => {
       requireEnv('SUPABASE_SERVICE_ROLE_KEY')
     )
 
-    const { user_id, fish_id } = await req.json()
+    const { user_id, fish_id } = await readJsonBody(req)
 
     if (!user_id || !fish_id) {
       return new Response(JSON.stringify({ error: 'user_id and fish_id required' }), { status: 400, headers })
@@ -68,7 +69,8 @@ Deno.serve(async (req) => {
       if (witnessError.code === '23505') {
         return new Response(JSON.stringify({ error: 'Already witnessed' }), { status: 409, headers })
       }
-      return new Response(JSON.stringify({ error: witnessError.message }), { status: 500, headers })
+      console.error('witness insert failed:', witnessError)
+      return new Response(JSON.stringify({ error: 'Internal error' }), { status: 500, headers })
     }
 
     // Atomic increment via Postgres RPC (per prompt 196).
@@ -78,8 +80,9 @@ Deno.serve(async (req) => {
       .single<{ n_witnesses: number; confidence_score: number; verification_tier: number }>()
 
     if (incError || !incResult) {
+      console.error('witness increment failed:', incError)
       return new Response(
-        JSON.stringify({ error: incError?.message ?? 'Failed to increment witness count' }),
+        JSON.stringify({ error: 'Internal error' }),
         { status: 500, headers }
       )
     }
@@ -96,9 +99,11 @@ Deno.serve(async (req) => {
     }), { headers })
 
   } catch (err) {
+    const badBody = badBodyResponse(err, corsHeaders);
+    if (badBody) return badBody;
     const envResp = envErrorResponse(err, corsHeaders);
     if (envResp) return envResp;
     console.error('witness-notable-fish error:', err)
-    return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    return new Response(JSON.stringify({ error: 'Internal error' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   }
 })

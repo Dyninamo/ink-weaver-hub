@@ -5,6 +5,7 @@ import { requireAdmin } from "../_shared/admin_auth.ts";
 import { loadTestFixtures } from "../_shared/test_fixtures.ts";
 // 278: the summary write, the practice rule and the figure refresh are shared with batch-recompute.
 import { writeSessionSummary, refreshFigures } from "../_shared/session_summary_write.ts";
+import { readJsonBody, badBodyResponse } from '../_shared/body.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -18,6 +19,7 @@ Deno.serve(async (req) => {
     return new Response('ok', { headers: corsHeaders })
   }
 
+  let isAdminCaller = false; // 306 S9: read by the outer catch
   try {
     // Per prompt 201 §2.2: dual-path auth.
     // Path A — admin (backfill / ops): bypass user-ownership check below.
@@ -27,6 +29,7 @@ Deno.serve(async (req) => {
     const admin = await requireAdmin(req);
     if (admin.ok) {
       isAdmin = true;
+      isAdminCaller = true;
     } else {
       const userAuth = await requireUser(req, corsHeaders);
       if (userAuth.error) return userAuth.error;
@@ -38,7 +41,7 @@ Deno.serve(async (req) => {
       requireEnv('SUPABASE_SERVICE_ROLE_KEY')
     )
 
-    const { session_id } = await req.json()
+    const { session_id } = await readJsonBody(req)
     if (!session_id) {
       return new Response(
         JSON.stringify({ success: false, error: 'session_id is required' }),
@@ -104,10 +107,14 @@ Deno.serve(async (req) => {
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   } catch (err: unknown) {
+    const badBody = badBodyResponse(err, corsHeaders);
+    if (badBody) return badBody;
     const envResp = envErrorResponse(err, corsHeaders);
     if (envResp) return envResp;
+    console.error('compute-session-summary error:', err)
     return new Response(
-      JSON.stringify({ success: false, error: err instanceof Error ? err.message : String(err) }),
+      // 306 S9: the detail goes to the log; only an admin gets it back.
+      JSON.stringify({ success: false, error: isAdminCaller ? (err instanceof Error ? err.message : String(err)) : 'Internal error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }
