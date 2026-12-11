@@ -90,4 +90,4 @@
 
 
 - [x] 309 part applied 2026-12-11 (0054): `venue_plan_facts` table, `advice_tactical_plans.meta`, two hatch-calendar columns; tier 3 flies read `fly_water_type_monthly` behind `PLAN_ENGINE_V6`.
-- [ ] 309 open: Tasks 2 and 3 (plan engine, 81-case test, season gate, rules line, eight-bucket read text, three new water kinds) wait on the three attached files, which did not arrive.
+- [ ] 309 open: Tasks 2 and 3 (plan engine, 81-case test, season gate, rules line, eight-bucket read text, three new water kinds) wait on `plan_engine_cases.json` and the plan file; `plan_engine.ts` is saved (from a chat paste) and compiles.

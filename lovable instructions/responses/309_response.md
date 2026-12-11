@@ -9,6 +9,15 @@ did not arrive with the prompt; only the `.md` did. Tasks 2 and 3 (the engine, i
 test, the season gate, the rules line, the eight-bucket read text and the three new water
 kinds) all depend on them and are **not done**. Nick has been asked to upload them.
 
+## Update, 08:40 UTC — engine file received
+
+`supabase/functions/_shared/plan_engine.ts` is saved from the text Nick pasted into chat.
+The paste arrived with `<` written as `&lt;`; those were turned back into `<` and nothing
+else was touched. `deno check` passes with no change needed. **Please diff it against
+master's `planEngine.ts`** (a chat paste can lose trailing spaces). It is not yet used by
+`get-venue-advice`: the cases file and the plan file are still missing, so the 81-case test
+and Task 3 remain held.
+
 ## Done
 
 ### Task 1 — migration `0054_309_venue_plan_facts_and_plan_meta.sql`
