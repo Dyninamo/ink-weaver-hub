@@ -1,16 +1,23 @@
+// Prompt 310 — the forecast for any venue or position, from MET Norway (through the shared cache).
+// Body: {venue_id} or {lat, lon}, plus an optional date; the old {venue, date} by name still works
+// for the four names below. Answer: {credit, days, beyond_from}; with a date, also the old
+// top-level fields for that day, or the 306 "beyond the forecast" body. No weather is invented.
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { requireUser } from '../_shared/user_auth.ts';
 import { requireEnv } from '../_shared/env.ts';
-import { getOpenWeather, owmDeps } from '../_shared/openweather.ts';
+import { getMet } from '../_shared/metno_fetch.ts';
+import { londonDate } from '../_shared/metno.ts';
+import { pickUsableVenue } from '../_shared/venue_visibility.ts';
 import { forecastRange } from './range.ts';
+import { forecastAnswer } from './answer.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Venue coordinates mapping
+// The four names the pre-310 body knew.
 const VENUE_COORDINATES: Record<string, [number, number]> = {
   'Grafham Water': [52.2965, -0.3134],
   'Rutland Water': [52.6661, -0.6371],
@@ -18,166 +25,58 @@ const VENUE_COORDINATES: Record<string, [number, number]> = {
   'Ravensthorpe Reservoir': [52.3456, -0.8789],
 };
 
-// Convert degrees to cardinal direction
-function getCardinalDirection(degrees: number): string {
-  const directions = [
-    'N', 'NNE', 'NE', 'ENE', 
-    'E', 'ESE', 'SE', 'SSE',
-    'S', 'SSW', 'SW', 'WSW', 
-    'W', 'WNW', 'NW', 'NNW'
-  ];
-  
-  // Normalize degrees to 0-360
-  const normalized = ((degrees % 360) + 360) % 360;
-  
-  // Calculate index (16 directions, so 360/16 = 22.5 degrees per direction)
-  const index = Math.round(normalized / 22.5) % 16;
-  
-  return directions[index];
-}
-
-// Find forecast closest to target date at noon
-function findClosestForecast(forecasts: any[], targetDate: string) {
-  const targetTime = new Date(`${targetDate}T12:00:00Z`).getTime();
-  
-  let closest = forecasts[0];
-  let minDiff = Math.abs(new Date(forecasts[0].dt * 1000).getTime() - targetTime);
-  
-  for (const forecast of forecasts) {
-    const forecastTime = new Date(forecast.dt * 1000).getTime();
-    const diff = Math.abs(forecastTime - targetTime);
-    
-    if (diff < minDiff) {
-      minDiff = diff;
-      closest = forecast;
-    }
-  }
-  
-  return closest;
-}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 serve(async (req) => {
-  // Handle CORS preflight requests
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
+  if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
   // Prompt 247 — signed-in users only.
   const auth = await requireUser(req, corsHeaders);
   if (auth.error) return auth.error;
 
   try {
+    // deno-lint-ignore no-explicit-any
     let parsed: any;
     try { parsed = await req.json(); } catch { parsed = null; }
-    const { venue, date } = parsed ?? {};
-    
-    // Validate inputs
-    if (!venue || !date) {
-      return new Response(
-        JSON.stringify({ error: 'Missing required parameters: venue and date' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-    
-    // Get coordinates for venue
-    const coordinates = VENUE_COORDINATES[venue];
-    if (!coordinates) {
-      return new Response(
-        JSON.stringify({ error: 'Invalid venue' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-    
-    const [lat, lon] = coordinates;
-    
-    // Get API key
-    const apiKey = Deno.env.get('OPENWEATHER_API_KEY');
-    if (!apiKey) {
-      console.error('OPENWEATHER_API_KEY not configured');
-      return new Response(
-        JSON.stringify({ error: 'Weather service not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-    
-    // 306: no invented weather. Beyond the 5-day forecast the answer says so and carries no weather fields.
-    const range = forecastRange(date, new Date());
-    if (range.kind === 'invalid') {
-      return new Response(
-        JSON.stringify({ error: 'Invalid date format. Use YYYY-MM-DD' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-    if (range.kind === 'past') {
-      return new Response(
-        JSON.stringify({ error: 'Date cannot be in the past' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-    if (range.kind === 'beyond') {
-      return new Response(
-        JSON.stringify(range.body),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    const { venue, venue_id, lat: bodyLat, lon: bodyLon, date } = parsed ?? {};
+
+    if (date != null) {
+      const range = forecastRange(date, new Date());
+      if (range.kind === 'invalid') return json({ error: 'Invalid date format. Use YYYY-MM-DD' }, 400);
+      if (range.kind === 'past') return json({ error: 'Date cannot be in the past' }, 400);
     }
 
-    // 304: OpenWeather through the shared 30-minute cache; only an uncached call counts
-    // against this user's daily cap. Over the cap, an earlier answer or "forecast unavailable".
     const admin = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_SERVICE_ROLE_KEY'));
-    const ow = await getOpenWeather(owmDeps(admin, apiKey), auth.user.id, 'forecast', lat, lon);
-    console.log(`get-weather-forecast OpenWeather source=${ow.source} venue=${venue} date=${date}`);
-
-    if (!ow.data) {
-      if (ow.source === 'error' && ow.status === 401) {
-        return new Response(
-          JSON.stringify({ error: 'Invalid weather API key' }),
-          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-      return new Response(
-        JSON.stringify({ error: 'Forecast unavailable', reason: ow.source === 'capped' ? 'daily limit reached' : 'weather service error' }),
-        { status: ow.source === 'capped' ? 429 : 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    let lat: number, lon: number;
+    if (typeof venue_id === 'string' && venue_id.length > 0 && venue_id.length <= 80) {
+      const { data, error } = await admin.from('venues_new')
+        .select('venue_id, lifecycle, latitude, longitude').eq('venue_id', venue_id).limit(1);
+      if (error) { console.error('get-weather-forecast venue read failed:', error.message); return json({ error: 'Internal error' }, 500); }
+      // 296: a provisional venue is for its requesters only; rejected and merged venues for nobody.
+      const row = await pickUsableVenue(admin, data, auth.user.id);
+      if (!row) return json({ error: 'Venue not found' }, 404);
+      if (row.latitude == null || row.longitude == null) return json({ error: 'Venue has no position' }, 404);
+      lat = Number(row.latitude); lon = Number(row.longitude);
+    } else if (typeof bodyLat === 'number' && typeof bodyLon === 'number'
+      && Math.abs(bodyLat) <= 90 && Math.abs(bodyLon) <= 180) {
+      lat = bodyLat; lon = bodyLon;
+    } else if (typeof venue === 'string' && VENUE_COORDINATES[venue]) {
+      [lat, lon] = VENUE_COORDINATES[venue];
+    } else if (venue != null) {
+      return json({ error: 'Invalid venue' }, 400);
+    } else {
+      return json({ error: 'Missing required parameters: venue_id, or lat and lon' }, 400);
     }
 
-    const weatherData = ow.data;
+    const met = await getMet(admin, lat, lon);
+    console.log(`get-weather-forecast MET source=${met?.source ?? 'none'}`);
+    if (!met) return json({ error: 'Forecast unavailable', reason: 'weather service error' }, 503);
 
-    if (!weatherData.list || weatherData.list.length === 0) {
-      console.error('No forecast data available');
-      return new Response(
-        JSON.stringify({ error: 'No forecast data available' }),
-        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-    
-    // Find closest forecast to requested date at noon
-    const closestForecast = findClosestForecast(weatherData.list, date);
-    
-    // Extract and transform weather data
-    const result = {
-      temperature: Math.round(closestForecast.main.temp),
-      windSpeed: Math.round(closestForecast.wind.speed * 2.237), // m/s to mph
-      windDirection: getCardinalDirection(closestForecast.wind.deg),
-      conditions: closestForecast.weather[0].description,
-      precipitation: closestForecast.rain?.['3h'] || 0,
-      precipitationProbability: Math.round((closestForecast.pop || 0) * 100),
-      humidity: closestForecast.main.humidity,
-      pressure: closestForecast.main.pressure,
-      cached: ow.source !== 'live', // 304: true when served from the cache
-    };
-    
-    console.log('Weather forecast result:', result);
-    
-    return new Response(
-      JSON.stringify(result),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
-    
+    const today = londonDate(new Date().toISOString());
+    return json(forecastAnswer(met.raw, today, typeof date === 'string' ? date : null, met.source !== 'live'));
   } catch (error) {
     console.error('Unexpected error in get-weather-forecast:', error);
-    return new Response(
-      JSON.stringify({ error: 'Internal server error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return json({ error: 'Internal server error' }, 500);
   }
 });

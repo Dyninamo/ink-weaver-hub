@@ -1355,6 +1355,37 @@ export type Database = {
         }
         Relationships: []
       }
+      fly_month_rank: {
+        Row: {
+          ban_classes: string | null
+          in_plan: number
+          month: number
+          pattern_name: string
+          rank: number
+          suitability: string
+          water_type_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          ban_classes?: string | null
+          in_plan: number
+          month: number
+          pattern_name: string
+          rank: number
+          suitability: string
+          water_type_id: number
+        }
+        Update: {
+          ban_classes?: string | null
+          in_plan?: number
+          month?: number
+          pattern_name?: string
+          rank?: number
+          suitability?: string
+          water_type_id?: number
+        }
+        Relationships: []
+      }
       fly_monthly_availability: {
         Row: {
           id: number
