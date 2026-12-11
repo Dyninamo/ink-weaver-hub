@@ -42,6 +42,13 @@ Both now follow this spec.
    question - showing today, Friday 11 December.").
 3. No venue anywhere: water-type advice (phone's generic card) and the venue request is logged.
 
+**One matcher:** `venueQueryCore.ts` (phone `src/location/venueQueryCore.ts`, PWA
+`src/lib/shared/venueQueryCore.ts`, with its `queryStopwords.ts`), copied unchanged. The caller
+passes the listed venues with `setVenueList(...)`, then `extractVenueName(question)` returns a
+venue name or null. It handles short names ("grafham", "rutland"), rivers from one word ("test at
+stockbridge", "the dee"), two-word beats ("upper irfon"), typing slips ("pittsford") and refuses
+ordinary words ("chatton lakes" is Chatton, never a venue called "Lakes").
+
 ## 4. The card: sections in this order
 
 Each section appears only when it has content. Same headings, same order, both apps.
@@ -75,12 +82,42 @@ to one decimal, times 24-hour HH:MM local, no internal codes on screen.
   in section 13.
 - Everything else (content, order, headings, wording, units) is identical.
 
-## 6. Recent questions
+## 6. How it looks (both apps, same tokens)
+
+Colours are the house tokens both apps already have (phone `src/design-system/tokens.ts`, PWA
+`src/styles/tokens.css`: `--paper-*`, `--ink-*`, `--gild-*`, `--rose-*`, day and dusk). The phone's
+card (`FishingDiary/src/components/AdviceQuery.tsx`, styles at the end) is the reference.
+
+- **One card, not a stack of cards:** background paper-50, 1 px paper-200 border, **3 px gild-500
+  left border**, radius 6, padding 20. Sections inside are separated by a 1 px paper-200 rule with
+  16 px above and 14 px below; no boxes around sections.
+- **Header:** venue name 22 px bold ink-900; subtitle (date · county · water kind) 12 px gild-700;
+  a 1 px paper-200 hairline below; the date note 12 px italic ink-700.
+- **Section labels:** 10 px, bold, UPPERCASE, letter-spacing 0.14 em, ink-500, 10 px below.
+- **Notices** (forecast, saved copy, offline, closed water): paper-100 strip, radius 4, 3 px left
+  border (gild-500 for information; #B15A2E day / #C9704A dusk, the phone's warning colour, for offline or closed).
+- **Conditions and river readings:** a paper-100 block, radius 6; rows of label (92 px wide, 12 px
+  bold ink-700) and value (13 px ink-900, tabular figures), 1 px paper-200 rule between rows.
+  River state line 13 px bold below the block.
+- **Prose** (Ghillie says, read of the day, month notes): 14 px ink-900, line-height 1.5.
+- **Tactical plan:** one paper-100 block per row (radius 6, padding 12, 8 px apart); the window and
+  name 13 px bold ink-900; field labels RIG / FLIES / WHERE / WHY / NOTE 9 px extra-bold gild-700,
+  letter-spacing 0.14 em; field text 12 px ink-900.
+- **Top flies:** rows with the rank as "01", "02" (18 px bold paper-300, tabular), the fly 15 px
+  bold ink-900, under it a rating pill (9 px extra-bold white on the rating colour, radius 3) and
+  meta 11 px ink-500. Rating colours: CANONICAL #E8788A, STRONG #4A6741, MEDIUM #A8A23B, EMERGING
+  #C28F5B, ANECDOTAL #6B7280, WT-ONLY #7A8AA5. A legend line under the list, 11 px italic ink-500.
+- **Where to fish:** rank 13 px bold gild-700, name, mentions 11 px ink-500, rule between rows.
+- **Hatches:** species bold, family and time ink-500, notes 12 px italic ink-500.
+- **Footer:** centred, 11 px ink-500, above a 1 px paper-200 rule.
+- Dusk theme: the same tokens' dusk values; nothing else changes.
+
+## 7. Recent questions
 
 Both apps keep the angler's last questions (PWA: `user_queries`; phone: local), newest first, and
 re-open the card for one when tapped (re-asked, not replayed, so the plan and weather are current).
 
-## 7. Changing this screen
+## 8. Changing this screen
 
 Edit this file, then make the phone change and draft the Lovable prompt together, each citing the
 section changed. A Lovable prompt that touches the advice screen says how the phone matches it.
