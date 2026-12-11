@@ -1,0 +1,84 @@
+// 312: the card's sections, headings and order (docs/ADVICE_SCREEN_SPEC.md section 4).
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import AdviceCard, { GHILLIE_UNAVAILABLE } from "./AdviceCard";
+import fixture from "@/lib/shared/fixtures/get_venue_advice_grafham_20261213.json";
+import type { VenueAdviceResponse } from "@/services/adviceService";
+
+const grafham = fixture as unknown as VenueAdviceResponse;
+const headings = (html: string): string[] =>
+  [...html.matchAll(/<h2 data-advice-heading[^>]*>(.*?)<\/h2>/g)].map((m) => m[1]);
+const text = (html: string): string => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+
+const FULL_ORDER = [
+  "Ghillie says", "Fishery rules", "Conditions", "River conditions", "Read of the day", "Tactical plan",
+  "Top flies for December", "Where to fish today", "Hatches in December", "December on this water type",
+  "Venue notes", "Your catches here",
+];
+
+describe("AdviceCard", () => {
+  it("renders the recorded Grafham answer in the spec's order and leaves empty sections out", () => {
+    const html = renderToStaticMarkup(
+      <AdviceCard advice={grafham} ghillie={{ status: "ok", narrative: "Fish deep.", chips: [], confidence: "high" }} dateNote="Showing Sunday 13 December." />,
+    );
+    // The recording has no rules line, river readings or month narrative.
+    expect(headings(html)).toEqual([
+      "Ghillie says", "Conditions", "Read of the day", "Tactical plan", "Top flies for December",
+      "Where to fish today", "Hatches in December", "Venue notes", "Your catches here",
+    ]);
+    const t = text(html);
+    expect(t).toContain("Grafham Water");
+    expect(t).toContain("Sunday 13 December · Large reservoir");
+    expect(t).toContain("Showing Sunday 13 December.");
+    expect(t).toContain("5.9 to 9.9 °C (mean 7.9 °C)");
+    expect(t).toContain("11 mph, up to 13 mph, from W");
+    expect(t).toContain("08:02 to 15:48");
+    expect(t).toContain("Weather data from MET Norway");
+    expect(t).toContain("07:21 - 10:55");
+    expect(t).toContain("check opening hours");
+    expect(t).toContain("Strong");
+    expect(t).toContain("Venue-specific advice · 438 reports · score 81.2 · data from 11 Dec 2026");
+    expect(t).not.toContain("stillwater_large");
+    expect(t).not.toContain("STRONG");
+  });
+
+  it("shows at most 12 flies, 10 spots and 6 notes", () => {
+    const many = {
+      ...grafham,
+      venue_flies: Array.from({ length: 20 }, (_, i) => ({ n: `Fly${i + 1}x` })),
+      top_spots: Array.from({ length: 12 }, (_, i) => ({ name: `Spot${i + 1}x` })),
+      venue_tips: Array.from({ length: 9 }, (_, i) => ({ title: `Tip${i + 1}x`, content: "c" })),
+    } as VenueAdviceResponse;
+    const t = text(renderToStaticMarkup(<AdviceCard advice={many} />));
+    expect(t).toContain("Fly12x");
+    expect(t).not.toContain("Fly13x");
+    expect(t).toContain("Spot10x");
+    expect(t).not.toContain("Spot11x");
+    expect(t).toContain("Tip6x");
+    expect(t).not.toContain("Tip7x");
+  });
+
+  it("puts every section in the spec's order when all have content", () => {
+    const full = {
+      ...grafham,
+      rules_line: "Fly only. Barbless hooks.",
+      monthly_narrative: "Short days and cold water.",
+      river_conditions: { level: { latest: 0.41, unit: "m", trend: "steady" }, recent_rain_mm_7d: 12, forecast_rain_mm_ahead: 3, state_label: "Normal" },
+    } as VenueAdviceResponse;
+    const html = renderToStaticMarkup(<AdviceCard advice={full} ghillie={{ status: "failed" }} />);
+    expect(headings(html)).toEqual(FULL_ORDER);
+    expect(GHILLIE_UNAVAILABLE).toBe("The Ghillie's written answer is not available right now.");
+    expect(text(html)).toContain(GHILLIE_UNAVAILABLE);
+  });
+
+  it("shows a closed water's message and no plan or fly sections", () => {
+    const closed = {
+      venue: { venue_id: "X", name: "River Example" }, date: "2026-12-13", plan_kind: "river_chalk",
+      season_status: { open: false, reopens: "2027-03-22" }, plan_message: "Closed until 22 March.",
+      tactical_plan: [], venue_flies: [], rules_line: "Dry fly only.",
+    } as VenueAdviceResponse;
+    const html = renderToStaticMarkup(<AdviceCard advice={closed} />);
+    expect(headings(html)).toEqual(["Fishery rules"]);
+    expect(text(html)).toContain("Closed until 22 March.");
+  });
+});

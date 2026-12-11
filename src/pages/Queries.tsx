@@ -1,20 +1,15 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+// 312: the advice screen (docs/ADVICE_SCREEN_SPEC.md). A question names a venue and a day;
+// the card comes from get-venue-advice and the written answer from ask-ghillie, asked together.
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  ArrowLeft,
-  Sparkles,
-  Send,
-  Trash2,
-  RotateCcw,
-  Clock,
-} from "lucide-react";
+import { ArrowLeft, Sparkles, Send, Trash2, Clock, MapPin, X } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,98 +21,170 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-
-interface ChipAction {
-  category: "swap_in" | "change_line" | "retrieve" | "spot" | "method";
-  label: string;
-  detail?: string;
-}
+import AdviceCard, { GhillieSays, type GhillieAnswer } from "@/components/advice/AdviceCard";
+import { dateNoteFor, inAdviceWindow } from "@/components/advice/adviceText";
+import VenueForecast from "@/components/VenueForecast";
+import { parseAdviceDate } from "@/lib/shared/advice_date";
+import { resolveAdviceVenue, type AdviceVenue } from "@/lib/adviceVenue";
+import type { VenueAdviceResponse } from "@/services/adviceService";
 
 interface UserQueryRow {
   query_id: string;
   question: string;
-  answer_narrative: string | null;
-  answer_chips: ChipAction[] | null;
   confidence: string | null;
+  venue_id: string | null;
   venue_name: string | null;
   created_at: string;
 }
 
 const SUGGESTIONS = [
   "Best fly for my home water this evening?",
-  "Slow weekend dry-fly tactic in mild wind?",
-  "A small reservoir I haven't fished — where to start?",
+  "What should I fish tomorrow morning?",
+  "Where should I start on Saturday?",
 ];
+
+const SOURCE_NOTE = { question: "named in your question", picker: "picked above", home: "your home venue" } as const;
+
+async function errorText(err: unknown, fallback: string): Promise<string> {
+  try {
+    const body = await (err as any)?.context?.json?.();
+    if (body && typeof body.error === "string") return body.error;
+  } catch { /* the body was not JSON */ }
+  return fallback;
+}
 
 export default function Queries() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user, profile } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const asked = (params.get("q") ?? "").trim();
+  const pickedId = params.get("venue");
 
-  const [question, setQuestion] = useState("");
-  const [asking, setAsking] = useState(false);
-  const [answer, setAnswer] = useState<{
-    query_id: string | null;
-    narrative: string;
-    chips: ChipAction[];
-    confidence: string;
-  } | null>(null);
+  const [draft, setDraft] = useState("");
+  const [askNo, setAskNo] = useState(0);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [venueFilter, setVenueFilter] = useState("");
 
-  const [recent, setRecent] = useState<UserQueryRow[]>([]);
-  const [selected, setSelected] = useState<UserQueryRow | null>(null);
-
+  const homeId: string | null = (profile as any)?.home_venue_id ?? null;
   const greeting = `Tight lines, ${profile?.display_name?.split(" ")[0] ?? "angler"}.`;
 
+  // The listed venues: read once, used to find a venue named in the question and by the picker.
+  const venuesQ = useQuery({
+    queryKey: ["advice-venues"],
+    staleTime: 60 * 60 * 1000,
+    queryFn: async (): Promise<AdviceVenue[]> => {
+      const { data, error } = await supabase
+        .from("venues_new")
+        .select("venue_id, name, county, aliases")
+        .eq("lifecycle", "active")
+        .order("name")
+        .limit(1000);
+      if (error) throw error;
+      return (data ?? []) as AdviceVenue[];
+    },
+  });
+  const venues = venuesQ.data ?? [];
+  const venuesReady = !venuesQ.isLoading;
+  const byId = (id: string | null): AdviceVenue | null =>
+    id ? venues.find((v) => v.venue_id === id) ?? { venue_id: id, name: "" } : null;
+  const picked = byId(pickedId);
+  const home = byId(homeId);
+
+  const resolved = useMemo(
+    () => (asked && venuesReady ? resolveAdviceVenue(asked, venues, { picked, home }) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [asked, venuesReady, venues, pickedId, homeId],
+  );
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const parsed = useMemo(() => parseAdviceDate(asked), [asked, askNo]);
+  const inWindow = inAdviceWindow(parsed.daysAhead);
+  const venueId = resolved?.venue.venue_id ?? null;
+  const ready = asked.length >= 3 && venuesReady && inWindow;
+
+  const adviceQ = useQuery({
+    queryKey: ["advice-card", venueId, parsed.iso, askNo],
+    enabled: ready && !!venueId,
+    retry: false,
+    staleTime: Infinity,
+    queryFn: async (): Promise<VenueAdviceResponse> => {
+      // No prose: the written answer on this screen is the Ghillie's.
+      const { data, error } = await supabase.functions.invoke("get-venue-advice", {
+        body: { venue_id: venueId, date: parsed.iso, include_prose: false },
+      });
+      if (error) throw new Error(await errorText(error, "The advice could not be loaded right now."));
+      return data as VenueAdviceResponse;
+    },
+  });
+
+  const ghillieQ = useQuery({
+    queryKey: ["ask-ghillie", asked, venueId, parsed.iso, askNo],
+    enabled: ready,
+    retry: false,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke("ask-ghillie", {
+        body: { question: asked, surface: "queries_tab", venue_id: venueId, date: parsed.iso },
+      });
+      if (error) throw new Error(await errorText(error, "The Ghillie could not be reached."));
+      if (!data || data.model === "fallback" || typeof data.narrative !== "string") throw new Error("no answer");
+      return data as { narrative: string; chips?: GhillieAnswer["chips"]; confidence?: string };
+    },
+  });
+
+  const recentQ = useQuery({
+    queryKey: ["recent-ghillie-questions", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<UserQueryRow[]> => {
+      const { data, error } = await supabase
+        .from("user_queries")
+        .select("query_id, question, confidence, venue_id, venue_name, created_at")
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      return (data ?? []) as unknown as UserQueryRow[];
+    },
+  });
+  const recent = recentQ.data ?? [];
+
+  // A new answer is a new row in the recent list.
   useEffect(() => {
-    if (!user) return;
-    loadRecent();
-  }, [user]);
+    if (ghillieQ.dataUpdatedAt) queryClient.invalidateQueries({ queryKey: ["recent-ghillie-questions"] });
+  }, [ghillieQ.dataUpdatedAt, queryClient]);
 
-  async function loadRecent() {
-    const { data, error } = await supabase
-      .from("user_queries")
-      .select("query_id, question, answer_narrative, answer_chips, confidence, venue_name, created_at")
-      .order("created_at", { ascending: false })
-      .limit(20);
-    if (!error && data) {
-      setRecent(data as unknown as UserQueryRow[]);
-    }
-  }
+  const ghillie: GhillieAnswer | null = !ready
+    ? null
+    : ghillieQ.isError
+    ? { status: "failed" }
+    : ghillieQ.data
+    ? { status: "ok", narrative: ghillieQ.data.narrative, chips: ghillieQ.data.chips ?? [], confidence: ghillieQ.data.confidence ?? null }
+    : { status: "loading" };
 
-  async function ask(text?: string) {
-    const q = (text ?? question).trim();
+  function ask(text: string, venue?: string | null) {
+    const q = text.trim().slice(0, 500);
     if (q.length < 3) {
       toast.error("Type a longer question");
       return;
     }
-    setAsking(true);
-    setAnswer(null);
-    try {
-      const { data, error } = await supabase.functions.invoke("ask-ghillie", {
-        body: {
-          question: q,
-          surface: "queries_tab",
-          venue_id: profile?.home_venue_id ?? null,
-        },
-      });
-      if (error) throw error;
-      setAnswer({
-        query_id: data.query_id ?? null,
-        narrative: data.narrative,
-        chips: data.chips ?? [],
-        confidence: data.confidence ?? "medium",
-      });
-      setQuestion("");
-      loadRecent();
-    } catch (err) {
-      toast.error((err as Error).message || "Couldn't reach the guide");
-    } finally {
-      setAsking(false);
+    const next = new URLSearchParams(params);
+    next.set("q", q);
+    if (venue !== undefined) {
+      if (venue) next.set("venue", venue);
+      else next.delete("venue");
     }
+    setParams(next);
+    setAskNo((n) => n + 1); // asked again, even when the words are the same
+    setDraft("");
+    setPickerOpen(false);
   }
 
-  async function reaskWithToday(q: UserQueryRow) {
-    setSelected(null);
-    await ask(q.question);
+  function pickVenue(id: string | null) {
+    const next = new URLSearchParams(params);
+    if (id) next.set("venue", id);
+    else next.delete("venue");
+    setParams(next, { replace: true });
+    setPickerOpen(false);
+    setVenueFilter("");
   }
 
   async function deleteQuery(id: string) {
@@ -127,251 +194,224 @@ export default function Queries() {
       return;
     }
     toast.success("Deleted");
-    setSelected(null);
-    loadRecent();
+    queryClient.invalidateQueries({ queryKey: ["recent-ghillie-questions"] });
   }
+
+  const filter = venueFilter.trim().toLowerCase();
+  const pickerMatches = filter.length >= 2 ? venues.filter((v) => v.name.toLowerCase().includes(filter)).slice(0, 8) : [];
+  const pickerVenue = picked ?? home;
+  const pickerLabel = pickerVenue
+    ? `${pickerVenue.name || "Your venue"}${picked ? "" : " (home)"}`
+    : "No venue chosen";
+
+  const advice = adviceQ.data ?? null;
+  const county = advice?.venue?.venue_id ? venues.find((v) => v.venue_id === advice.venue!.venue_id)?.county ?? null : null;
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-[420px] mx-auto p-4 space-y-4 pb-12">
-        {/* Header */}
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Back">
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <h1 className="text-xl font-semibold tracking-tight">Ask the Ghillie</h1>
+      <div className="max-w-[480px] lg:max-w-5xl mx-auto p-4 space-y-4 pb-12">
+        <div className="max-w-[480px] space-y-4">
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Back">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <p className="text-xl font-semibold tracking-tight">Ask the Ghillie</p>
+          </div>
+
+          <p className="text-sm text-muted-foreground italic">{greeting}</p>
+
+          {/* Venue picker: used when the question names no venue */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-sm">
+              <MapPin className="h-4 w-4 text-primary shrink-0" />
+              <span className="min-w-0 truncate">{pickerLabel}</span>
+              <Button variant="outline" size="sm" className="ml-auto shrink-0" onClick={() => setPickerOpen((o) => !o)}>
+                {pickerOpen ? "Close" : "Change venue"}
+              </Button>
+              {picked && (
+                <Button variant="ghost" size="icon" className="shrink-0" onClick={() => pickVenue(null)} aria-label="Clear picked venue">
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+            {pickerOpen && (
+              <div className="space-y-1.5">
+                <Input
+                  value={venueFilter}
+                  onChange={(e) => setVenueFilter(e.target.value)}
+                  placeholder="Search venues…"
+                  aria-label="Search venues"
+                  autoFocus
+                />
+                {pickerMatches.map((v) => (
+                  <button
+                    key={v.venue_id}
+                    type="button"
+                    onClick={() => pickVenue(v.venue_id)}
+                    className="w-full text-left text-sm rounded-lg border border-border bg-card hover:bg-muted/40 px-3 py-2 transition-colors"
+                  >
+                    {v.name}
+                    {v.county && <span className="text-muted-foreground"> · {v.county}</span>}
+                  </button>
+                ))}
+                {filter.length >= 2 && pickerMatches.length === 0 && (
+                  <p className="text-xs text-muted-foreground">No listed venue matches.</p>
+                )}
+              </div>
+            )}
+            <p className="text-[11px] text-muted-foreground">A venue named in your question is used first.</p>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              ask(draft);
+            }}
+            className="flex gap-2"
+          >
+            <div className="relative flex-1">
+              <Sparkles className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-primary" />
+              <Input
+                value={draft}
+                onChange={(e) => setDraft(e.target.value.slice(0, 500))}
+                placeholder="What flies for Grafham on Saturday?"
+                aria-label="Your question"
+                className="pl-9"
+              />
+            </div>
+            <Button type="submit" disabled={draft.trim().length < 3} aria-label="Send question">
+              <Send className="h-4 w-4" />
+            </Button>
+          </form>
+
+          {!asked && (
+            <div className="space-y-2">
+              <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Try one of these</p>
+              <div className="flex flex-col gap-1.5">
+                {SUGGESTIONS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => ask(s)}
+                    className="text-left text-sm rounded-lg border border-border bg-card hover:bg-muted/40 px-3 py-2 transition-colors"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {asked && (
+            <p className="text-sm">
+              <span className="text-muted-foreground">You asked: </span>
+              <span className="italic">"{asked}"</span>
+            </p>
+          )}
         </div>
 
-        {/* Greeting */}
-        <p className="text-sm text-muted-foreground italic">{greeting}</p>
-
-        {/* Ask pill */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            ask();
-          }}
-          className="flex gap-2"
-        >
-          <div className="relative flex-1">
-            <Sparkles className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-primary" />
-            <Input
-              value={question}
-              onChange={(e) => setQuestion(e.target.value.slice(0, 500))}
-              placeholder="Ask about flies, lines, spots…"
-              className="pl-9"
-              disabled={asking}
-            />
-          </div>
-          <Button type="submit" disabled={asking || question.trim().length < 3} aria-label="Send question">
-            <Send className="h-4 w-4" />
-          </Button>
-        </form>
-
-        {/* Suggestions */}
-        {!answer && !asking && (
-          <div className="space-y-2">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-              Try one of these
-            </p>
-            <div className="flex flex-col gap-1.5">
-              {SUGGESTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => ask(s)}
-                  className="text-left text-sm rounded-lg border border-border bg-card hover:bg-muted/40 px-3 py-2 transition-colors"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Asking placeholder */}
-        {asking && (
+        {/* The answer */}
+        {asked && !inWindow && (
           <Card>
-            <CardContent className="p-4 space-y-2">
-              <div className="h-2 w-1/3 bg-muted animate-pulse rounded" />
-              <div className="h-2 w-2/3 bg-muted animate-pulse rounded" />
-              <div className="h-2 w-1/2 bg-muted animate-pulse rounded" />
-              <p className="text-xs text-muted-foreground pt-1">The Ghillie is thinking…</p>
+            <CardContent className="p-4 text-sm">
+              Advice covers yesterday to 16 days ahead, and your question reads as {parsed.label || parsed.iso}. Ask about a nearer day.
             </CardContent>
           </Card>
         )}
 
-        {/* Latest answer */}
-        {answer && !asking && (
-          <AnswerCard
-            narrative={answer.narrative}
-            chips={answer.chips}
-            confidence={answer.confidence}
-          />
+        {ready && venueId && resolved && (
+          <>
+            {adviceQ.isLoading && (
+              <Card>
+                <CardContent className="p-4 space-y-2" aria-live="polite">
+                  <p className="text-sm font-semibold">{resolved.venue.name || "Your venue"}</p>
+                  <div className="h-2 w-1/3 bg-muted animate-pulse rounded" />
+                  <div className="h-2 w-2/3 bg-muted animate-pulse rounded" />
+                  <p className="text-xs text-muted-foreground pt-1">Building the card…</p>
+                </CardContent>
+              </Card>
+            )}
+            {adviceQ.isError && (
+              <>
+                <Card>
+                  <CardContent className="p-4 space-y-1">
+                    <p className="text-sm font-semibold">{resolved.venue.name || "Your venue"}</p>
+                    <p className="text-sm text-muted-foreground">{(adviceQ.error as Error).message}</p>
+                  </CardContent>
+                </Card>
+                {ghillie && <GhillieSays ghillie={ghillie} />}
+              </>
+            )}
+            {advice && (
+              <AdviceCard
+                advice={advice}
+                ghillie={ghillie}
+                county={county}
+                dateNote={`${dateNoteFor(parsed)} Venue ${SOURCE_NOTE[resolved.source]}.`}
+                forecast={advice.venue?.venue_id ? <VenueForecast venueId={advice.venue.venue_id} /> : undefined}
+              />
+            )}
+          </>
         )}
 
-        {/* Recent journal */}
-        {recent.length > 0 && (
-          <div className="space-y-2 pt-2">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-              Recent questions
+        {/* No venue anywhere: the written answer alone */}
+        {ready && !venueId && ghillie && (
+          <div className="max-w-[480px] space-y-3">
+            <p className="text-xs text-muted-foreground">
+              {dateNoteFor(parsed)} No venue in your question and none picked, so this is general advice. Pick a venue above for the full card.
             </p>
-            <div className="space-y-1.5">
-              {recent.map((r) => (
-                <button
-                  key={r.query_id}
-                  type="button"
-                  onClick={() => setSelected(r)}
-                  className="w-full text-left rounded-lg border border-border bg-card hover:bg-muted/40 px-3 py-2 transition-colors"
-                >
-                  <p className="text-sm font-medium line-clamp-2">{r.question}</p>
-                  <p className="text-[11px] text-muted-foreground flex items-center gap-2 mt-1">
-                    <Clock className="h-3 w-3" />
-                    {timeAgo(r.created_at)}
-                    {r.confidence && (
-                      <>
-                        <span>·</span>
-                        <span className="capitalize">{r.confidence} confidence</span>
-                      </>
-                    )}
-                  </p>
-                </button>
-              ))}
-            </div>
+            <GhillieSays ghillie={ghillie} />
           </div>
         )}
 
-        {/* Detail modal */}
-        {selected && (
-          <div className="fixed inset-0 z-40 bg-background/95 backdrop-blur-sm overflow-y-auto">
-            <div className="max-w-[420px] mx-auto p-4 space-y-3">
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="icon" onClick={() => setSelected(null)} aria-label="Close">
-                  <ArrowLeft className="h-5 w-5" />
-                </Button>
-                <h2 className="text-base font-semibold">Saved question</h2>
-              </div>
-
-              <Card>
-                <CardContent className="p-4 space-y-2">
-                  <p className="text-xs uppercase tracking-wider text-muted-foreground">You asked</p>
-                  <p className="text-sm font-medium italic">"{selected.question}"</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {new Date(selected.created_at).toLocaleString("en-GB")}
-                  </p>
-                </CardContent>
-              </Card>
-
-              {selected.answer_narrative && (
-                <AnswerCard
-                  narrative={selected.answer_narrative}
-                  chips={selected.answer_chips ?? []}
-                  confidence={selected.confidence ?? "medium"}
-                />
-              )}
-
-              <div className="flex gap-2 pt-1">
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => reaskWithToday(selected)}
-                >
-                  <RotateCcw className="h-4 w-4 mr-1" /> Re-ask with today's weather
-                </Button>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="outline" size="icon" className="text-destructive">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Delete this question?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        This cannot be undone.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => deleteQuery(selected.query_id)}>
-                        Delete
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
+        {/* Recent questions: tapping one asks it again */}
+        {recent.length > 0 && (
+          <div className="max-w-[480px] space-y-2 pt-2">
+            <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Recent questions</p>
+            <div className="space-y-1.5">
+              {recent.map((r) => (
+                <div key={r.query_id} className="flex items-stretch gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => ask(r.question, pickedId ?? r.venue_id ?? null)}
+                    className="flex-1 min-w-0 text-left rounded-lg border border-border bg-card hover:bg-muted/40 px-3 py-2 transition-colors"
+                  >
+                    <p className="text-sm font-medium line-clamp-2">{r.question}</p>
+                    <p className="text-[11px] text-muted-foreground flex items-center gap-2 mt-1">
+                      <Clock className="h-3 w-3" />
+                      {timeAgo(r.created_at)}
+                      {r.venue_name && (
+                        <>
+                          <span>·</span>
+                          <span className="truncate">{r.venue_name}</span>
+                        </>
+                      )}
+                    </p>
+                  </button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="outline" size="icon" className="h-auto text-destructive shrink-0" aria-label="Delete question">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete this question?</AlertDialogTitle>
+                        <AlertDialogDescription>This cannot be undone.</AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => deleteQuery(r.query_id)}>Delete</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              ))}
             </div>
           </div>
         )}
       </div>
     </div>
-  );
-}
-
-function AnswerCard({
-  narrative,
-  chips,
-  confidence,
-}: {
-  narrative: string;
-  chips: ChipAction[];
-  confidence: string;
-}) {
-  return (
-    <Card className="border-primary/30 bg-primary/[0.02]">
-      <CardContent className="p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-primary" />
-            <span className="text-[11px] uppercase tracking-wider text-primary font-semibold">
-              Ghillie says
-            </span>
-          </div>
-          <span
-            className={cn(
-              "text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full",
-              confidence === "high"
-                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                : confidence === "low"
-                ? "bg-muted text-muted-foreground"
-                : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
-            )}
-          >
-            {confidence}
-          </span>
-        </div>
-        <p className="text-sm leading-relaxed">{narrative}</p>
-        {chips.length > 0 && (
-          <div className="space-y-1.5 pt-1">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-              Try this
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {chips.map((chip, i) => (
-                <span
-                  key={i}
-                  className={cn(
-                    "px-2.5 py-1 rounded-full text-xs border inline-flex items-center gap-1",
-                    chip.category === "swap_in"
-                      ? "border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-400"
-                      : chip.category === "change_line"
-                      ? "border-sky-500/40 bg-sky-500/5 text-sky-700 dark:text-sky-400"
-                      : chip.category === "retrieve"
-                      ? "border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-400"
-                      : chip.category === "spot"
-                      ? "border-violet-500/40 bg-violet-500/5 text-violet-700 dark:text-violet-400"
-                      : "border-border text-foreground"
-                  )}
-                  title={chip.detail}
-                >
-                  {chip.label}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
   );
 }
 

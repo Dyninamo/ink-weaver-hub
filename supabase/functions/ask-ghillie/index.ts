@@ -4,6 +4,7 @@ import { callAnthropic } from "../_shared/anthropic.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
 import { capString, cleanWeatherSnapshot, GHILLIE_PROMPT_MAX, GHILLIE_SURFACES, VENUE_NAME_MAX } from "../_shared/ai_input.ts";
+import { buildSystemPrompt, checkDate, findCacheHit, flyBlock, isClosed, type Grounding, type RankedFly } from "./logic.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 interface AskBody {
@@ -14,6 +15,8 @@ interface AskBody {
   venue_type?: "stillwater" | "river" | null;
   session_id?: string | null;
   weather_snapshot?: Record<string, unknown> | null;
+  /** 312: the day the question is about (YYYY-MM-DD); default today in London. */
+  date?: string | null;
 }
 
 interface ChipAction {
@@ -69,6 +72,10 @@ Deno.serve(async (req) => {
     if (body.venue_type != null && body.venue_type !== "stillwater" && body.venue_type !== "river") {
       return jsonResponse({ error: "venue_type must be stillwater or river" }, 400);
     }
+    // 312: the day asked about, inside get-venue-advice's window, checked before any paid call.
+    const dateCheck = checkDate(body.date, new Date());
+    if (dateCheck.ok === false) return jsonResponse({ error: dateCheck.error }, 400);
+    const date = dateCheck.date;
     const venueId: string | null = body.venue_id || null;
     // The client's name, cut to 120; replaced by the stored name when venue_id resolves.
     let venueName: string | null = capString(body.venue_name, VENUE_NAME_MAX);
@@ -84,15 +91,15 @@ Deno.serve(async (req) => {
     );
 
     // ─── Cache (prompt 247): same user, same normalised question, same
-    // venue_id (or both null), same surface, still inside cached_until.
+    // venue_id (or both null), same surface, same day (312), still inside cached_until.
     // A hit costs no quota, no Anthropic call and inserts no row.
     {
-      const norm = (q: unknown) => String(q ?? "").trim().toLowerCase();
       let cacheQuery = adminClient
         .from("user_queries")
-        .select("query_id, question, answer_narrative, answer_chips, confidence, model, created_at")
+        .select("query_id, question, target_date, answer_narrative, answer_chips, confidence, model, created_at")
         .eq("user_id", user.id)
         .eq("surface", surface)
+        .eq("target_date", date)
         .neq("model", "fallback")
         .gt("cached_until", new Date().toISOString())
         .order("created_at", { ascending: false })
@@ -104,7 +111,7 @@ Deno.serve(async (req) => {
       if (cacheErr) {
         console.error("ask-ghillie cache lookup failed", cacheErr);
       } else {
-        const hit = (cachedRows ?? []).find((r: any) => norm(r.question) === norm(question));
+        const hit = findCacheHit(cachedRows as any[], question, date);
         if (hit) {
           return jsonResponse({
             query_id: (hit as any).query_id,
@@ -113,6 +120,7 @@ Deno.serve(async (req) => {
             confidence: (hit as any).confidence,
             model: (hit as any).model,
             created_at: (hit as any).created_at,
+            date,
             cached: true,
           });
         }
@@ -158,34 +166,52 @@ Deno.serve(async (req) => {
       }
     }
 
-    // ─── Pull top patterns for (water_type, current month) ───────────────
-    const monthIdx = new Date().getMonth() + 1; // 1..12
-    interface GroundedFly {
-      fly_name: string;
-      fly_style: string | null;
-      rank: number | null;
-      importance: string | null;
-      notes: string | null;
+    // ─── 312: ground on the same advice the card shows ───────────────────
+    // One advice path: get-venue-advice, called as this user. No prose is asked for, so the
+    // call costs no paid text and shares the card's cache entry.
+    // deno-lint-ignore no-explicit-any
+    let advice: Record<string, any> | null = null;
+    if (venueId) {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/get-venue-advice`, {
+          method: "POST",
+          headers: { Authorization: authHeader, apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ venue_id: venueId, date, include_prose: false }),
+          signal: AbortSignal.timeout(25000),
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json && typeof json === "object" && json.venue) advice = json;
+        } else {
+          await res.body?.cancel();
+          console.warn("ask-ghillie: get-venue-advice answered", res.status);
+        }
+      } catch (err) {
+        console.warn("ask-ghillie: get-venue-advice failed", (err as Error)?.name ?? "error");
+      }
     }
-    let groundedFlies: GroundedFly[] = [];
+    if (advice?.venue?.name) venueName = String(advice.venue.name).slice(0, VENUE_NAME_MAX);
 
-    if (waterTypeId) {
-      const { data: flies } = await adminClient
-        .from("wt_monthly_fly_advice")
-        .select("fly_name, fly_style, rank, importance, notes")
+    // ─── No advice: the month's fly order for the water type (fly_month_rank, 311) ───
+    const monthIdx = Number(date.slice(5, 7)); // 1..12
+    const month = new Date(`${date}T12:00:00Z`).toLocaleString("en-GB", { month: "long", timeZone: "UTC" });
+    let rankedFlies: RankedFly[] = [];
+    if (!advice && waterTypeId) {
+      const { data: flies, error: flyErr } = await adminClient
+        .from("fly_month_rank")
+        .select("pattern_name, rank, suitability")
         .eq("water_type_id", waterTypeId)
         .eq("month", monthIdx)
-        .order("rank", { ascending: true })
-        .order("importance", { ascending: true })
-        .limit(10);
-      groundedFlies = (flies as any[]) ?? [];
+        .lte("rank", 10)
+        .order("rank", { ascending: true });
+      if (flyErr) console.error("ask-ghillie fly_month_rank read failed", flyErr.message);
+      rankedFlies = (flies as RankedFly[]) ?? [];
     }
 
-    // Build a compact context block from weather + venue
     const ctxLines: string[] = [];
     if (venueName) ctxLines.push(`Venue: ${venueName}`);
-    if (waterTypeLabel) ctxLines.push(`Water type: ${waterTypeLabel}`);
-    if (weather) {
+    if (!advice && waterTypeLabel) ctxLines.push(`Water type: ${waterTypeLabel}`);
+    if (!advice && weather) {
       // 306: numbers only, read in either spelling the PWA sends.
       const w = weather;
       const bits: string[] = [];
@@ -197,38 +223,17 @@ Deno.serve(async (req) => {
       if (w.cloud_pct != null) bits.push(`${w.cloud_pct}% cloud`);
       if (bits.length) ctxLines.push(`Weather: ${bits.join(", ")}`);
     }
-    const month = new Date().toLocaleString("en-GB", { month: "long" });
-    ctxLines.push(`Month: ${month}`);
+    ctxLines.push(`Date: ${date} (${month})`);
 
-    const groundedListText = groundedFlies.length > 0
-      ? `\n\nGROUND TRUTH — top patterns for ${waterTypeLabel ?? "this water"} in ${month}, ranked by curated importance:\n${
-          groundedFlies.map((f) => {
-            const styleNote = f.fly_style ? ` (${f.fly_style})` : "";
-            const importanceNote = f.importance === "secondary" ? " — secondary" : "";
-            const richNote = f.notes ? `\n   Note: ${f.notes}` : "";
-            return `${f.rank ?? "?"}. ${f.fly_name}${styleNote}${importanceNote}${richNote}`;
-          }).join("\n")
-        }\n\nUse these as your PRIMARY recommendations, especially the top-ranked ones. Lean on the rank-1 pattern unless the angler's question explicitly steers elsewhere. The angler wants actionable tactical advice (size, presentation, line, retrieve), not invented fly names.`
-      : "";
-
-    const grounded = groundedFlies.length > 0;
-
-    const groundingInstruction = grounded
-      ? `\n\nWhen recommending flies, draw FROM THE GROUND TRUTH LIST above where possible. Lean on the rank-1 pattern unless the question explicitly steers elsewhere. If the question is genuinely off-topic (presentation, knots, not patterns), answer normally without citing flies.`
-      : `\n\nWe have no curated fly data for this water-type and month. Be honest about that uncertainty: recommend conservative generalist patterns (e.g. Pheasant Tail Nymph, Klinkhammer, Cormorant) rather than confidently specific picks, and prefer presentation / method advice over fly names. Do not invent local hatch information.`;
-
-    const systemPrompt = `You are "the Ghillie" — a calm, plain-spoken UK fly-fishing guide. Reply with two parts only:
-
-1) NARRATIVE — 2-4 short sentences of practical advice. No fluff, no greetings.
-2) CHIPS — 2-5 actionable chips as a JSON array. Each chip:
-   { "category": "swap_in" | "change_line" | "retrieve" | "spot" | "method",
-     "label": "<short imperative, max 5 words>",
-     "detail": "<optional one-line reason, <80 chars>" }
-
-For category "swap_in", you MUST also include a "fly_name" field naming the canonical fly pattern (use the exact name from the GROUND TRUTH list above where one matches — e.g. "Mayfly", "Pheasant Tail", "Klinkhammer", not a free-text label). Skip the swap_in chip if the recommendation doesn't map to a single named pattern.${groundedListText}${groundingInstruction}
-
-Output ONLY this exact JSON shape (no markdown):
-{"narrative": "...", "chips": [...], "confidence": "high"|"medium"|"low"}`;
+    const grounding: Grounding = advice
+      ? { kind: "advice", advice, date }
+      : rankedFlies.length > 0
+      ? { kind: "flies", text: flyBlock(rankedFlies, waterTypeLabel, month) }
+      : { kind: "none" };
+    // A venue was asked about but its advice could not be read: the answer is marked low.
+    const groundingFailed = !!venueId && !advice;
+    const grounded = grounding.kind !== "none";
+    const systemPrompt = buildSystemPrompt(grounding);
 
     const userPrompt = `${ctxLines.join("\n")}\n\nQuestion: ${question}`;
     if (userPrompt.length > GHILLIE_PROMPT_MAX) {
@@ -269,7 +274,7 @@ Output ONLY this exact JSON shape (no markdown):
             }))
             .slice(0, 5);
         }
-        if (parsed.confidence === "low") {
+        if (parsed.confidence === "low" || groundingFailed) {
           confidence = "low";
         } else if (grounded) {
           confidence = "high";
@@ -320,12 +325,21 @@ Output ONLY this exact JSON shape (no markdown):
         confidence,
         model,
         cached_until: new Date(Date.now() + 1000 * 60 * 60 * 6).toISOString(),
-        grounding: groundedFlies.length > 0 ? {
+        target_date: date,
+        grounding: advice ? {
+          source: "get-venue-advice",
+          date,
+          venue_id: venueId,
+          plan_kind: advice.plan_kind ?? null,
+          plan_rows: Array.isArray(advice.tactical_plan) ? advice.tactical_plan.length : 0,
+          closed: isClosed(advice),
+        } : rankedFlies.length > 0 ? {
+          source: "fly_month_rank",
+          date,
           water_type_id: waterTypeId,
           water_type: waterTypeLabel,
           month: monthIdx,
-          fly_count: groundedFlies.length,
-          source: "wt_monthly_fly_advice",
+          fly_count: rankedFlies.length,
           archetype: !venueId && (venueName === "Home" || !venueName),
         } : null,
       })
@@ -354,6 +368,7 @@ Output ONLY this exact JSON shape (no markdown):
       confidence,
       model,
       created_at: saved.created_at,
+      date,
     });
   } catch (err) {
     const envResp = envErrorResponse(err, corsHeaders);

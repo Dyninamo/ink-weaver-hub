@@ -279,10 +279,24 @@ export async function getFishingAdvice(
 export interface VenueAdviceResponse {
   schema_version?: number
   query_id?: string
-  venue?: { venue_id: string; name: string; water_type_id?: number | null; river_name?: string | null }
+  venue?: { venue_id: string; name: string; water_type_id?: number | null; river_name?: string | null; county?: string | null }
   date?: string
+  // 312: the fields the one advice card reads
+  plan_kind?: string | null
+  confidence_tier?: string | null
+  confidence_score?: number | null
+  n_reports?: number | null
+  sunrise?: string | null
+  sunset?: string | null
   weather?: {
     temp_avg_c?: number | null
+    temp_min_c?: number | null
+    temp_max_c?: number | null
+    wind_max_ms?: number | null
+    wind_direction_deg?: number | null
+    pressure_hpa?: number | null
+    sunrise?: string | null
+    sunset?: string | null
     wind_mean_ms?: number | null
     precip_mm?: number | null
     cloud_cover_pct?: number | null
@@ -308,6 +322,8 @@ export interface VenueAdviceResponse {
     station?: { label?: string; river?: string | null; distance_km?: number }
     level?: { latest?: number; latest_date?: string; unit?: string; trend?: string }
     flow?: { latest?: number; latest_date?: string; unit?: string; trend?: string }
+    recent_rain_mm_7d?: number | null
+    forecast_rain_mm_ahead?: number | null
     projected_trend?: string
     state_label?: string
     advice?: string

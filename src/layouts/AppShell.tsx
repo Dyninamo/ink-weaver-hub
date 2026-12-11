@@ -72,7 +72,7 @@ const TABS: TabDef[] = [
   },
   {
     key: "queries",
-    label: "Queries",
+    label: "Advice", // 312: /queries is the advice screen
     icon: "insight",
     to: "/queries",
     isActive: (p) => p === "/queries" || p.startsWith("/queries/"),

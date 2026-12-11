@@ -5655,6 +5655,7 @@ export type Database = {
           question: string
           session_id: string | null
           surface: string
+          target_date: string | null
           updated_at: string
           user_id: string
           venue_id: string | null
@@ -5675,6 +5676,7 @@ export type Database = {
           question: string
           session_id?: string | null
           surface?: string
+          target_date?: string | null
           updated_at?: string
           user_id: string
           venue_id?: string | null
@@ -5694,6 +5696,7 @@ export type Database = {
           question?: string
           session_id?: string | null
           surface?: string
+          target_date?: string | null
           updated_at?: string
           user_id?: string
           venue_id?: string | null

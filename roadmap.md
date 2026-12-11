@@ -96,3 +96,6 @@
 - [ ] 310 open: publish (Update) for the delete page, Settings link and forecast list; Claude's live probes (forecast, cache, dry run, a throwaway delete, 401/409/400); Claude to confirm whether shared sessions should stay in this database (all are deleted here; ids kept for master); the `OPENWEATHER_API_KEY` secret can be removed.
 - [x] 311 applied 2026-12-11 (0055): `fly_month_rank` table; venue advice lists flies in month order without ungraded or banned flies, behind `FLY_LISTS_V7`. Tests pass.
 - [ ] 311 open: master to publish `fly_month_rank`; the diary fly picker still orders by `fly_water_type_monthly`.
+
+- [x] 312 applied 2026-12-11 (0057): `/queries` is the advice screen (venue and day from the question, one `AdviceCard` shared with `/results`), `ask-ghillie` answers from the same get-venue-advice answer with a dated cache; tab renamed "Advice". Deno 4/4, vitest 268/268.
+- [ ] 312 open: publish (Update); Claude's signed-in probes (nothing was run in a browser); owner/Claude to say whether the sections dropped from the `/results` venue card (rod average, methods, diary network, your performance, data confidence, your record here) should return.
