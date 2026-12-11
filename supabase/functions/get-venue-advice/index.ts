@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser } from "../_shared/user_auth.ts";
-import { isListed, pickUsableVenue } from "../_shared/venue_visibility.ts";
+import { pickUsableVenue } from "../_shared/venue_visibility.ts";
 import { buildReadText, buildTacticalPlan, filterFliesForMonth, planTextFiller, resolveArchetype, seasonBucket, waterKindFor } from "../_shared/advice_templates.ts";
 import { dayPlan } from "../_shared/plan_engine.ts";
 import { buildPlanDoc, closedUntilText, hasMeta, parseFacts, seasonStatus, type PlanDbRow, type SeasonStatus } from "../_shared/plan_venue.ts";
@@ -13,6 +13,7 @@ import type { DiaryDetail, OwnCatch, OwnSession, PersonalRecord } from "./diary_
 import { readJsonBody, badBodyResponse } from '../_shared/body.ts';
 import { capString, dateInWindow, VENUE_NAME_MAX } from '../_shared/ai_input.ts';
 import { normalise } from '../_shared/venue_name.ts';
+import { advicePressure, classifyPressure } from './pressure.ts';
 import { forecastDays, londonDate, METNO_CREDIT } from '../_shared/metno.ts';
 import { getMet } from '../_shared/metno_fetch.ts';
 import { hhmm, sunAnchors } from '../_shared/plan_engine.ts';
@@ -30,25 +31,24 @@ const PROSE_FACTS_V4 = true
 // 264: "did you mean" suggestions for an unknown venue (422) and saving the query when the caller
 // sends save_query. false = today's behaviour, exactly (404 'Venue not found', nothing saved).
 const SAVE_QUERY_V5 = true
-// 306 S13: the date is checked, the venue is resolved before the cache is read, the cache key is
-// the venue id (never the caller's text), a name is matched exactly or by its normalised key
-// (never as a pattern), uncached builds are counted per user, and expired cache rows are removed
-// on write. false = the pre-306 order and key (the documented rollback).
+// 306 S13: the date is checked and a name is matched exactly or by its normalised key (never as
+// a pattern). false = the pre-306 checks. 314: there is no answer cache any more (every call
+// builds the answer, counted per user), so this constant no longer guards a cache.
 const SAFE_CACHE_V7 = true
 // 309: day plans from the plan engine (`_shared/plan_engine.ts`) with the venue's facts, the season
 // gate, the rules line, and tier 3 flies from fly_water_type_monthly instead of
-// wt_monthly_fly_advice. false = the 262–306 behaviour. Cache key suffix `-e9`.
+// wt_monthly_fly_advice. false = the 262–306 behaviour.
 const PLAN_ENGINE_V6 = true
 // 310: the forecast (today on) comes from MET Norway through the shared cache; Open-Meteo is asked
-// only for days before today. false = the pre-310 Open-Meteo forecast. Cache key suffix `-w8`.
+// only for days before today. false = the pre-310 Open-Meteo forecast.
 const WEATHER_METNO_V8 = true
 // 311: catalogue flies in fly_month_rank order, and every fly list without flies the catalogue
-// does not grade for the month or the fishery bans. false = the 309 lists. Cache key suffix `-f7`.
+// does not grade for the month or the fishery bans. false = the 309 lists.
 const FLY_LISTS_V7 = true
 const BUILD_DAILY_CAP = 200
-// 284: what shared diaries show at the venue (`diary_detail`, cached, the same for everyone) and
-// the caller's own record there (`personal_record`, per user, never cached). Needs ADVICE_V3.
-// false = the 264 response, exactly (no new reads, fields, prose line or cache suffix).
+// 284: what shared diaries show at the venue (`diary_detail`, the same for everyone) and
+// the caller's own record there (`personal_record`, per user). Needs ADVICE_V3.
+// false = the 264 response, exactly (no new reads, fields or prose line).
 const DIARY_DETAIL_V6 = true
 const DIARY_ON = DIARY_DETAIL_V6 && ADVICE_V3
 const PROSE_SYSTEM = 'You are a concise UK fly fishing advisor. Write 2-3 short paragraphs of practical advice based on the data provided. Be specific about flies, methods, and timing. No disclaimers.' +
@@ -70,11 +70,6 @@ function classifyWind(ms: number) {
   return 'strong'
 }
 const MPH_PER_MS = 2.23694
-function classifyPressure(hPa: number) {
-  if (hPa < 1005) return 'low'
-  if (hPa <= 1020) return 'medium'
-  return 'high'
-}
 function classifyPrecip(mm: number) {
   if (mm === 0) return 'dry'
   if (mm <= 2) return 'light rain'
@@ -161,7 +156,7 @@ async function fetchWeatherOpenMeteo(lat: number, lon: number, date: string) {
   const startDate = MATCH_V2
     ? new Date(new Date(date + 'T12:00:00Z').getTime() - 7 * 86400000).toISOString().slice(0, 10)
     : date
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_speed_10m_mean,surface_pressure_mean,sunrise,sunset${MATCH_V2 ? ',cloud_cover_mean' : ''}${ADVICE_V3 ? ',wind_direction_10m_dominant' : ''}&timezone=Europe/London&start_date=${startDate}&end_date=${date}&wind_speed_unit=ms`
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_speed_10m_mean,pressure_msl_mean,sunrise,sunset${MATCH_V2 ? ',cloud_cover_mean' : ''}${ADVICE_V3 ? ',wind_direction_10m_dominant' : ''}&timezone=Europe/London&start_date=${startDate}&end_date=${date}&wind_speed_unit=ms`
   const res = await fetch(url)
   if (!res.ok) return null
   const j = await res.json()
@@ -173,7 +168,7 @@ async function fetchWeatherOpenMeteo(lat: number, lon: number, date: string) {
   const avgTemp = (d.temperature_2m_max[i] + d.temperature_2m_min[i]) / 2
   const windMeanMs = d.wind_speed_10m_mean?.[i] ?? null
   const windMaxMs = d.wind_speed_10m_max?.[i] ?? null
-  const pressHpa = d.surface_pressure_mean[i]
+  const pressHpa = d.pressure_msl_mean[i]
   const precipMm = d.precipitation_sum[i]
 
   const base = {
@@ -245,7 +240,7 @@ async function fetchWeather(sb: any, lat: number, lon: number, date: string): Pr
   const days = forecastDays(met.raw, londonToday)
   // A date past MET's last day has no weather: never invented.
   const day = days.find((d) => d.date === date)
-  if (!day || day.temp_max_c == null || day.temp_min_c == null || day.pressure_surface_hpa == null) return null
+  if (!day || day.temp_max_c == null || day.temp_min_c == null || day.pressure_msl_hpa == null) return null
 
   // The week before the target, for the pressure trend, river state and past air means (MATCH_V2).
   const dayMs = 86400000
@@ -274,7 +269,8 @@ async function fetchWeather(sb: any, lat: number, lon: number, date: string): Pr
   const avgTemp = (day.temp_max_c + day.temp_min_c) / 2
   const windMeanMs = day.wind_mean_ms
   const windMaxMs = day.wind_max_ms
-  const pressHpa = Math.round(day.pressure_surface_hpa)
+  // 314: sea-level pressure, the figure forecasts and barometers quote.
+  const pressHpa = advicePressure(day)!.pressure_hpa
   const sun = sunAnchors(lat, lon, date)
   const airMeans = [
     ...past.filter((x) => typeof x.hi === 'number' && typeof x.lo === 'number')
@@ -361,21 +357,19 @@ Deno.serve(async (req) => {
     const saveQuery = SAVE_QUERY_V5 && body.save_query === true
 
     // 264: the response for this caller. With save_query, one `queries` row per ask, holding the
-    // whole answer; its id goes on this response only. The row and the id are per user, so they
-    // never reach query_cache (the cached object stays the same for everyone).
+    // whole answer; its id goes on this response only.
     // deno-lint-ignore no-explicit-any
-    const respond = async (cacheable: any) => {
-      // 284: the caller's own record is added here, after the cache read and for cache hits too,
-      // to a copy. The object that is cached is never touched.
-      let structured = cacheable
+    const respond = async (built: any) => {
+      // 284: the caller's own record is added here, to a copy.
+      let structured = built
       if (DIARY_ON) {
         let personal: PersonalRecord | null = null
         try {
-          personal = await readPersonalRecord(cacheable)
+          personal = await readPersonalRecord(built)
         } catch (e) {
           console.error('personal_record failed (advice still returned):', e)
         }
-        structured = { ...cacheable, personal_record: personal }
+        structured = { ...built, personal_record: personal }
       }
       if (!saveQuery) return new Response(JSON.stringify(structured), { headers })
       let queryId: string | null = null
@@ -422,23 +416,6 @@ Deno.serve(async (req) => {
 
     if (!venueId && !venueName) {
       return new Response(JSON.stringify({ error: 'venue_id or venue_name required' }), { status: 400, headers })
-    }
-
-    /* ── cache check ── */
-    const keySuffix = `-${date}-${premium}-${includeProse ? 'prose' : 'data'}${MATCH_V2 ? '-m2' : ''}${ADVICE_V3 ? '-v3' : ''}${PROSE_FACTS_V4 ? '-p4' : ''}${DIARY_ON ? '-d6' : ''}${PLAN_ENGINE_V6 ? '-e9' : ''}${WEATHER_METNO_V8 ? '-w8' : ''}${FLY_LISTS_V7 ? '-f7' : ''}`
-    let cacheKey = `venue-advice-${venueId || venueName}${keySuffix}`
-    const readCache = async (key: string) => {
-      const { data } = await sb
-        .from('query_cache')
-        .select('response_data')
-        .eq('cache_key', key)
-        .gt('expires_at', new Date().toISOString())
-        .maybeSingle()
-      return data?.response_data ?? null
-    }
-    if (!SAFE_CACHE_V7) {
-      const cachedOld = await readCache(cacheKey)
-      if (cachedOld) return await respond(cachedOld)
     }
 
     /* ── resolve venue ── */
@@ -488,15 +465,9 @@ Deno.serve(async (req) => {
       }), { status: 422, headers })
     }
 
-    if (SAFE_CACHE_V7) {
-      // 306: the cache is keyed on the resolved venue, so the caller's text never names a row.
-      cacheKey = `venue-advice-${venue.venue_id}${keySuffix}-k7`
-      const cachedNow = await readCache(cacheKey)
-      if (cachedNow) return await respond(cachedNow)
-      // An uncached build fans out to many reads and the weather service: counted per user.
-      if (!(await consumeAiQuota(sb, auth.user.id, 'get-venue-advice-build', BUILD_DAILY_CAP))) {
-        return new Response(JSON.stringify({ error: AI_QUOTA_EXCEEDED_MESSAGE }), { status: 429, headers })
-      }
+    // 314: no answer cache. Every call builds the answer, so every call is counted per user.
+    if (!(await consumeAiQuota(sb, auth.user.id, 'get-venue-advice-build', BUILD_DAILY_CAP))) {
+      return new Response(JSON.stringify({ error: AI_QUOTA_EXCEEDED_MESSAGE }), { status: 429, headers })
     }
 
     const waterTypeId = venue.water_type_id
@@ -952,8 +923,7 @@ Deno.serve(async (req) => {
       structured.prose_note = (v3.plan_message as string | null) ?? 'Closed'
     } else if (includeProse && ADVICE_V3) {
       // 262: Claude, under the 247 quota. Quota is taken here, right before the paid call, so a
-      // cache hit or a no-prose request costs nothing. A refusal or failure still returns the
-      // structured advice; the cache rule below leaves such a response out.
+      // no-prose request costs nothing. A refusal or failure still returns the structured advice.
       const allowed = await consumeAiQuota(sb, auth.user.id, 'get-venue-advice', 20)
       if (!allowed) {
         structured.prose_note = AI_QUOTA_EXCEEDED_MESSAGE
@@ -1002,24 +972,6 @@ Deno.serve(async (req) => {
       } catch (e) {
         console.error('Prose generation failed (non-fatal):', e)
       }
-    }
-
-    /* ── cache the response ── */
-    // A prose request whose prose failed is returned but not cached, so the next call retries the
-    // AI rather than serving empty advice for 6 hours.
-    // 296: advice for a provisional venue is never cached: the cache is shared by everyone.
-    if ((!includeProse || structured.prose || seasonClosed) && isListed(venue.lifecycle)) {
-      const expiresAt = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString()
-      if (SAFE_CACHE_V7) {
-        // 306: expired rows go when a new one is written, so the table cannot only grow.
-        const { error: sweepErr } = await sb.from('query_cache').delete().lt('expires_at', new Date().toISOString())
-        if (sweepErr) console.error('query_cache sweep failed', sweepErr.message)
-      }
-      await sb.from('query_cache').upsert({
-        cache_key: cacheKey,
-        response_data: structured,
-        expires_at: expiresAt,
-      }, { onConflict: 'cache_key' })
     }
 
     return await respond(structured)

@@ -1,6 +1,6 @@
 // 312. Run: deno test --allow-read supabase/functions/ask-ghillie/logic.test.ts
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { adviceBlock, buildSystemPrompt, checkDate, findCacheHit, londonToday } from "./logic.ts";
+import { adviceBlock, buildSystemPrompt, checkDate, dateLine, londonToday } from "./logic.ts";
 
 const fixture = JSON.parse(
   await Deno.readTextFile(new URL("../../../src/lib/shared/fixtures/get_venue_advice_grafham_20261213.json", import.meta.url)),
@@ -14,7 +14,8 @@ Deno.test("a dated question's prompt holds the plan windows and the rules line, 
     assert(prompt.includes(`${row.from} - ${row.to}`), `window ${row.from} - ${row.to}`);
   }
   assert(prompt.includes("Fishery rules: Fly only. Barbless hooks. Two-fish limit."));
-  assert(prompt.includes("Date: 2026-12-13"));
+  assert(prompt.includes("Date: Sunday 13 December 2026"));
+  assert(!prompt.includes("2026-12-13"));
   assert(prompt.includes("wind up to 13 mph from W"));
   assert(prompt.includes("sunrise 08:02, sunset 15:48"));
   assert(prompt.includes("Booby"));
@@ -29,7 +30,7 @@ Deno.test("a closed water's prompt starts with the closure and holds no plan", (
     tactical_plan: [], venue_flies: [], fly_recommendations: [], rules_line: "Dry fly and upstream nymph only.",
   };
   const prompt = buildSystemPrompt({ kind: "advice", advice: closed, date: "2026-12-13" });
-  assert(prompt.startsWith("CLOSED: River Example is closed to fishing on 2026-12-13. Closed until 22 March."));
+  assert(prompt.startsWith("CLOSED: River Example is closed to fishing on Sunday 13 December 2026. Closed until 22 March."));
   assert(prompt.includes("suggest nothing to fish there"));
   assert(!adviceBlock(closed, "2026-12-13").includes("Tactical plan:"));
 });
@@ -44,12 +45,9 @@ Deno.test("a date outside yesterday to 16 days ahead is refused; no date is toda
   assertEquals(londonToday(new Date("2026-06-30T23:30:00Z")), "2026-07-01");
 });
 
-Deno.test("the cache matches the same question only on the same date", () => {
-  const rows = [
-    { query_id: "old", question: "What flies?", target_date: null },
-    { query_id: "sat", question: " what flies? ", target_date: "2026-12-12" },
-  ];
-  assertEquals(findCacheHit(rows, "What flies?", "2026-12-12")?.query_id, "sat");
-  assertEquals(findCacheHit(rows, "What flies?", "2026-12-13"), null);
-  assertEquals(findCacheHit(rows, "What line?", "2026-12-12"), null);
+Deno.test("the date line given to Claude is written out, never ISO", () => {
+  assert(/^Date: [A-Z][a-z]+day \d{1,2} [A-Z][a-z]+ \d{4}/.test(dateLine("2026-12-20")));
+  assertEquals(dateLine("2026-12-20"), "Date: Sunday 20 December 2026");
+  assertEquals(dateLine("2026-06-01"), "Date: Monday 1 June 2026");
+  assert(buildSystemPrompt({ kind: "none" }).includes("never as 2026-12-20"));
 });

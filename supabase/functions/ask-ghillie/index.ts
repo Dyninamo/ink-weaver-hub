@@ -4,7 +4,7 @@ import { callAnthropic } from "../_shared/anthropic.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
 import { capString, cleanWeatherSnapshot, GHILLIE_PROMPT_MAX, GHILLIE_SURFACES, VENUE_NAME_MAX } from "../_shared/ai_input.ts";
-import { buildSystemPrompt, checkDate, findCacheHit, flyBlock, isClosed, type Grounding, type RankedFly } from "./logic.ts";
+import { buildSystemPrompt, checkDate, dateLine, flyBlock, isClosed, type Grounding, type RankedFly } from "./logic.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 interface AskBody {
@@ -90,42 +90,7 @@ Deno.serve(async (req) => {
       requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
     );
 
-    // ─── Cache (prompt 247): same user, same normalised question, same
-    // venue_id (or both null), same surface, same day (312), still inside cached_until.
-    // A hit costs no quota, no Anthropic call and inserts no row.
-    {
-      let cacheQuery = adminClient
-        .from("user_queries")
-        .select("query_id, question, target_date, answer_narrative, answer_chips, confidence, model, created_at")
-        .eq("user_id", user.id)
-        .eq("surface", surface)
-        .eq("target_date", date)
-        .neq("model", "fallback")
-        .gt("cached_until", new Date().toISOString())
-        .order("created_at", { ascending: false })
-        .limit(100);
-      cacheQuery = venueId
-        ? cacheQuery.eq("venue_id", venueId)
-        : cacheQuery.is("venue_id", null);
-      const { data: cachedRows, error: cacheErr } = await cacheQuery;
-      if (cacheErr) {
-        console.error("ask-ghillie cache lookup failed", cacheErr);
-      } else {
-        const hit = findCacheHit(cachedRows as any[], question, date);
-        if (hit) {
-          return jsonResponse({
-            query_id: (hit as any).query_id,
-            narrative: (hit as any).answer_narrative,
-            chips: (hit as any).answer_chips ?? [],
-            confidence: (hit as any).confidence,
-            model: (hit as any).model,
-            created_at: (hit as any).created_at,
-            date,
-            cached: true,
-          });
-        }
-      }
-    }
+    // 314: no repeat-answer cache. Every question gets a fresh answer, under the AI quota.
 
     let waterTypeId: number | null = null;
     let waterTypeLabel: string | null = null;
@@ -168,7 +133,7 @@ Deno.serve(async (req) => {
 
     // ─── 312: ground on the same advice the card shows ───────────────────
     // One advice path: get-venue-advice, called as this user. No prose is asked for, so the
-    // call costs no paid text and shares the card's cache entry.
+    // call costs no paid text.
     // deno-lint-ignore no-explicit-any
     let advice: Record<string, any> | null = null;
     if (venueId) {
@@ -223,7 +188,7 @@ Deno.serve(async (req) => {
       if (w.cloud_pct != null) bits.push(`${w.cloud_pct}% cloud`);
       if (bits.length) ctxLines.push(`Weather: ${bits.join(", ")}`);
     }
-    ctxLines.push(`Date: ${date} (${month})`);
+    ctxLines.push(dateLine(date));
 
     const grounding: Grounding = advice
       ? { kind: "advice", advice, date }
@@ -324,7 +289,7 @@ Deno.serve(async (req) => {
         answer_chips: chips,
         confidence,
         model,
-        cached_until: new Date(Date.now() + 1000 * 60 * 60 * 6).toISOString(),
+        cached_until: null, // 314: nothing is served again from this row
         target_date: date,
         grounding: advice ? {
           source: "get-venue-advice",

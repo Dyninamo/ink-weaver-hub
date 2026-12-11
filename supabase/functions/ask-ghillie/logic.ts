@@ -1,4 +1,4 @@
-// 312: what ask-ghillie needs around its calls: the date rule, the cache match, and the prompt
+// 312: what ask-ghillie needs around its calls: the date rule and the prompt
 // built from a get-venue-advice answer. No Deno or network use, so the tests import this file
 // as deployed.
 import { dateInWindow, isIsoDate } from "../_shared/ai_input.ts";
@@ -23,11 +23,15 @@ export function checkDate(raw: unknown, now: Date): DateCheck {
 
 export const normQuestion = (q: unknown): string => String(q ?? "").trim().toLowerCase();
 
-export interface CacheRow { question?: unknown; target_date?: string | null }
-/** 247 + 312: same question and the same day. A row without a day (before 312) never matches. */
-export function findCacheHit<T extends CacheRow>(rows: T[] | null | undefined, question: string, date: string): T | null {
-  return (rows ?? []).find((r) => r.target_date === date && normQuestion(r.question) === normQuestion(question)) ?? null;
+/** 314: a date as an angler writes it: "Sunday 20 December 2026". Never the ISO form. */
+export function longDate(date: string): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return date;
+  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...o }).format(d);
+  return `${part({ weekday: "long" })} ${d.getUTCDate()} ${part({ month: "long" })} ${d.getUTCFullYear()}`;
 }
+/** The date line Claude is given. */
+export const dateLine = (date: string): string => `Date: ${longDate(date)}`;
 
 const PLAN_KIND_WORDS: Record<string, string> = {
   stillwater_small: "small stillwater", stillwater_large: "large reservoir", stillwater_wild: "wild stillwater",
@@ -55,7 +59,7 @@ export function closureLine(a: Advice | null | undefined, date: string): string 
   if (!isClosed(a)) return "";
   const name = cut(a!.venue?.name, 120) || "This water";
   const msg = cut(a!.plan_message, 200) || (a!.season_status?.reopens ? `Closed until ${cut(a!.season_status.reopens, 40)}.` : "Closed.");
-  return `CLOSED: ${name} is closed to fishing on ${date}. ${msg}`;
+  return `CLOSED: ${name} is closed to fishing on ${longDate(date)}. ${msg}`;
 }
 
 /** The advice the card shows, as compact prompt lines. */
@@ -65,7 +69,7 @@ export function adviceBlock(a: Advice, date: string): string {
   if (closed) out.push(closed);
   const kind = PLAN_KIND_WORDS[a.plan_kind] ?? "";
   out.push(`Venue: ${cut(a.venue?.name, 120) || "unknown"}${kind ? ` (${kind})` : ""}`);
-  out.push(`Date: ${date}`);
+  out.push(dateLine(date));
   if (!closed && cut(a.plan_message)) out.push(`Plan note: ${cut(a.plan_message)}`);
   if (cut(a.rules_line)) out.push(`Fishery rules: ${cut(a.rules_line, 500)}`);
 
@@ -130,7 +134,7 @@ const SHAPE = `Reply with two parts only:
 
 For category "swap_in", you MUST also include a "fly_name" field with the fly's name exactly as written in the advice. Skip the swap_in chip if it does not map to one named fly.
 
-Wind in mph, temperatures in °C.
+Wind in mph, temperatures in °C. Write dates as an angler would ('Sunday 20 December'), never as 2026-12-20.
 
 Output ONLY this exact JSON shape (no markdown):
 {"narrative": "...", "chips": [...], "confidence": "high"|"medium"|"low"}`;
