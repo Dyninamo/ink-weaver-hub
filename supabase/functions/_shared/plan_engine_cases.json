@@ -58,7 +58,7 @@
        "Treacle Parkin"
       ],
       "notes": [
-       "Not allowed here: nymph. Use the other option in this slot."
+       "Not allowed here: nymphs. Use the other option in this slot."
       ]
      }
     ],
@@ -737,7 +737,7 @@
        "Treacle Parkin"
       ],
       "notes": [
-       "Not allowed here: nymph. Use the other option in this slot."
+       "Not allowed here: nymphs. Use the other option in this slot."
       ]
      }
     ],
@@ -809,9 +809,8 @@
        "Shrimp"
       ],
       "notes": [
-       "check opening hours",
        "check the season",
-       "check the fishery's rules on nymph"
+       "check the fishery's rules on nymphs"
       ]
      },
      {
@@ -828,9 +827,7 @@
        "Olive Dun Thorax",
        "Parachute Adams"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      },
      {
       "slot": 3,
@@ -844,10 +841,7 @@
       "flies": [
        "Sawyer's Pheasant Tail"
       ],
-      "notes": [
-       "check the season",
-       "check the fishery's rules on nymph"
-      ]
+      "notes": []
      }
     ],
     "message": null
@@ -890,9 +884,8 @@
        "Sawyer's Pheasant Tail"
       ],
       "notes": [
-       "check opening hours",
        "check the season",
-       "check the fishery's rules on nymph"
+       "check the fishery's rules on nymphs"
       ]
      },
      {
@@ -908,9 +901,7 @@
        "Large Dark Olive",
        "Black Gnat"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      },
      {
       "slot": 1,
@@ -927,9 +918,7 @@
        "Iron Blue Dun",
        "Hawthorn Fly"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      },
      {
       "slot": 2,
@@ -946,9 +935,7 @@
        "Medium Olive",
        "Large Dark Olive Spinner"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      }
     ],
     "message": null
@@ -992,7 +979,6 @@
        "Black Gnat"
       ],
       "notes": [
-       "check opening hours",
        "check the season"
       ]
      },
@@ -1009,9 +995,7 @@
        "Medium Olive",
        "Iron Blue Dun"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      },
      {
       "slot": 2,
@@ -1027,9 +1011,7 @@
        "Medium Olive",
        "Iron Blue Dun"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      },
      {
       "slot": 3,
@@ -1044,9 +1026,7 @@
        "Pheasant Tail Spinner",
        "Spent Gnat"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      }
     ],
     "message": null
@@ -1091,7 +1071,6 @@
        "Black Gnat"
       ],
       "notes": [
-       "check opening hours",
        "check the season"
       ]
      },
@@ -1109,8 +1088,7 @@
        "Grey Goose"
       ],
       "notes": [
-       "check the season",
-       "check the fishery's rules on nymph"
+       "check the fishery's rules on nymphs"
       ]
      },
      {
@@ -1127,9 +1105,7 @@
        "Medium Olive",
        "Detached Mayfly"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      },
      {
       "slot": 3,
@@ -1144,9 +1120,7 @@
        "Blue Winged Olive",
        "Pale Watery Dun"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      },
      {
       "slot": 4,
@@ -1161,9 +1135,7 @@
        "Sherry Spinner",
        "Spent Gnat"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      }
     ],
     "message": null
@@ -1208,7 +1180,6 @@
        "Caenis"
       ],
       "notes": [
-       "check opening hours",
        "check the season"
       ]
      },
@@ -1226,8 +1197,7 @@
        "Grey Goose"
       ],
       "notes": [
-       "check the season",
-       "check the fishery's rules on nymph"
+       "check the fishery's rules on nymphs"
       ]
      },
      {
@@ -1244,9 +1214,7 @@
        "Small Dark Olive",
        "Ant"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      },
      {
       "slot": 3,
@@ -1261,9 +1229,7 @@
        "Blue Winged Olive",
        "Tup's Indispensable"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      },
      {
       "slot": 4,
@@ -1277,9 +1243,7 @@
       "flies": [
        "Sherry Spinner"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      }
     ],
     "message": null
@@ -1323,7 +1287,6 @@
        "Pale Watery Dun"
       ],
       "notes": [
-       "check opening hours",
        "check the season"
       ]
      },
@@ -1340,9 +1303,7 @@
        "Daddy Long Legs",
        "Ant"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      },
      {
       "slot": 3,
@@ -1357,9 +1318,7 @@
        "Sherry Spinner",
        "Elk Hair Caddis"
       ],
-      "notes": [
-       "check the season"
-      ]
+      "notes": []
      }
     ],
     "message": null
@@ -1405,7 +1364,6 @@
        "Treacle Parkin"
       ],
       "notes": [
-       "check opening hours",
        "check the season"
       ]
      }
@@ -1522,9 +1480,7 @@
        "Partridge & Orange Spider",
        "Pheasant Tail"
       ],
-      "notes": [
-       "check opening hours"
-      ]
+      "notes": []
      },
      {
       "slot": 2,
@@ -1610,9 +1566,7 @@
        "Klinkhamer",
        "Pheasant Tail"
       ],
-      "notes": [
-       "check opening hours"
-      ]
+      "notes": []
      },
      {
       "slot": 1,
@@ -1698,9 +1652,7 @@
        "Pheasant Tail",
        "Gold Ribbed Hare's Ear"
       ],
-      "notes": [
-       "check opening hours"
-      ]
+      "notes": []
      },
      {
       "slot": 1,
@@ -1802,9 +1754,7 @@
        "Pheasant Tail",
        "Gold Ribbed Hare's Ear"
       ],
-      "notes": [
-       "check opening hours"
-      ]
+      "notes": []
      },
      {
       "slot": 1,
@@ -1905,9 +1855,7 @@
        "Pheasant Tail Spinner",
        "Pheasant Tail"
       ],
-      "notes": [
-       "check opening hours"
-      ]
+      "notes": []
      },
      {
       "slot": 1,
@@ -2009,9 +1957,7 @@
        "Gold Ribbed Hare's Ear",
        "Pheasant Tail"
       ],
-      "notes": [
-       "check opening hours"
-      ]
+      "notes": []
      },
      {
       "slot": 1,
@@ -2218,7 +2164,7 @@
        "Cat's Whisker"
       ],
       "notes": [
-       "Not allowed here: tandem_lure. Use the other option in this slot."
+       "Not allowed here: tandem or double-hook lures. Use the other option in this slot."
       ]
      }
     ],
@@ -2820,7 +2766,7 @@
        "Cormorant"
       ],
       "notes": [
-       "Not allowed here: buoyant_lure. Use the other option in this slot."
+       "Not allowed here: boobies. Use the other option in this slot."
       ]
      },
      {
@@ -2837,7 +2783,7 @@
        "Minkie"
       ],
       "notes": [
-       "Not allowed here: tandem_lure. Use the other option in this slot.",
+       "Not allowed here: tandem or double-hook lures. Use the other option in this slot.",
        "last 20 minutes before closing: Last light"
       ]
      }
@@ -2943,7 +2889,7 @@
        "Cat's Whisker"
       ],
       "notes": [
-       "Not allowed here: tandem_lure. Use the other option in this slot."
+       "Not allowed here: tandem or double-hook lures. Use the other option in this slot."
       ]
      }
     ],
@@ -5933,9 +5879,7 @@
        "Gold Ribbed Hare's Ear",
        "Pheasant Tail"
       ],
-      "notes": [
-       "check opening hours"
-      ]
+      "notes": []
      },
      {
       "slot": 1,
@@ -6001,9 +5945,7 @@
        "Partridge & Orange Spider",
        "Gold Ribbed Hare's Ear"
       ],
-      "notes": [
-       "check opening hours"
-      ]
+      "notes": []
      },
      {
       "slot": 1,
@@ -6084,9 +6026,7 @@
        "Snipe & Purple Spider",
        "Gold Ribbed Hare's Ear"
       ],
-      "notes": [
-       "check opening hours"
-      ]
+      "notes": []
      },
      {
       "slot": 1,
@@ -6168,9 +6108,7 @@
        "Partridge & Yellow Spider",
        "Snipe & Purple Spider"
       ],
-      "notes": [
-       "check opening hours"
-      ]
+      "notes": []
      },
      {
       "slot": 1,
@@ -6255,9 +6193,7 @@
        "Ant",
        "Daddy Long Legs"
       ],
-      "notes": [
-       "check opening hours"
-      ]
+      "notes": []
      },
      {
       "slot": 1,
@@ -6337,9 +6273,7 @@
        "Gold Ribbed Hare's Ear",
        "Partridge & Orange Spider"
       ],
-      "notes": [
-       "check opening hours"
-      ]
+      "notes": []
      },
      {
       "slot": 1,
