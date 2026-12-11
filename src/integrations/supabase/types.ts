@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_deletions: {
+        Row: {
+          deleted_at: string
+          deletion_id: string
+          kept_session_ids: string[]
+          login_deleted_at: string | null
+          sessions_deleted: number
+          source: string
+          user_hash: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          deleted_at?: string
+          deletion_id?: string
+          kept_session_ids?: string[]
+          login_deleted_at?: string | null
+          sessions_deleted?: number
+          source: string
+          user_hash?: string | null
+        }
+        Update: {
+          deleted_at?: string
+          deletion_id?: string
+          kept_session_ids?: string[]
+          login_deleted_at?: string | null
+          sessions_deleted?: number
+          source?: string
+          user_hash?: string | null
+        }
+        Relationships: []
+      }
       admin_access_log: {
         Row: {
           action: string
@@ -728,7 +759,7 @@ export type Database = {
           notes: string | null
           reason: string
           report_id: string
-          reporter_profile_id: string
+          reporter_profile_id: string | null
           reviewed_at: string | null
           status: string
         }
@@ -740,7 +771,7 @@ export type Database = {
           notes?: string | null
           reason: string
           report_id?: string
-          reporter_profile_id: string
+          reporter_profile_id?: string | null
           reviewed_at?: string | null
           status?: string
         }
@@ -751,7 +782,7 @@ export type Database = {
           notes?: string | null
           reason?: string
           report_id?: string
-          reporter_profile_id?: string
+          reporter_profile_id?: string | null
           reviewed_at?: string | null
           status?: string
         }
@@ -833,7 +864,7 @@ export type Database = {
           id: string
           kind: string
           session_id: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -841,14 +872,14 @@ export type Database = {
           id: string
           kind: string
           session_id: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           deleted_at?: string
           id?: string
           kind?: string
           session_id?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -1054,6 +1085,7 @@ export type Database = {
           rods: number | null
           satisfaction_score: number | null
           session_date: string
+          shared_for_advice: boolean
           size_mode: string | null
           size_units: string | null
           source: string | null
@@ -1113,6 +1145,7 @@ export type Database = {
           rods?: number | null
           satisfaction_score?: number | null
           session_date: string
+          shared_for_advice?: boolean
           size_mode?: string | null
           size_units?: string | null
           source?: string | null
@@ -1171,6 +1204,7 @@ export type Database = {
           rods?: number | null
           satisfaction_score?: number | null
           session_date?: string
+          shared_for_advice?: boolean
           size_mode?: string | null
           size_units?: string | null
           source?: string | null
@@ -1287,7 +1321,7 @@ export type Database = {
           id: number
           pattern_name: string
           request_id: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1298,7 +1332,7 @@ export type Database = {
           id?: never
           pattern_name: string
           request_id: string
-          user_id?: string
+          user_id?: string | null
         }
         Update: {
           colour?: string
@@ -1308,7 +1342,7 @@ export type Database = {
           id?: never
           pattern_name?: string
           request_id?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -2039,6 +2073,31 @@ export type Database = {
         }
         Relationships: []
       }
+      metno_cache: {
+        Row: {
+          body: NonNullable<Json>
+          expires_at: string
+          fetched_at: string
+          key: string
+          last_modified: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: NonNullable<Json>
+          expires_at: string
+          fetched_at?: string
+          key: string
+          last_modified?: string | null
+        }
+        Update: {
+          body?: NonNullable<Json>
+          expires_at?: string
+          fetched_at?: string
+          key?: string
+          last_modified?: string | null
+        }
+        Relationships: []
+      }
       notable_fish: {
         Row: {
           check_edit_clean: boolean | null
@@ -2237,31 +2296,6 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
         ]
-      }
-      openweather_cache: {
-        Row: {
-          endpoint: string
-          fetched_at: string
-          lat: number
-          lon: number
-          payload: NonNullable<Json>
-        }
-        ComputedFields: never
-        Insert: {
-          endpoint: string
-          fetched_at?: string
-          lat: number
-          lon: number
-          payload: NonNullable<Json>
-        }
-        Update: {
-          endpoint?: string
-          fetched_at?: string
-          lat?: number
-          lon?: number
-          payload?: NonNullable<Json>
-        }
-        Relationships: []
       }
       outbound_email_log: {
         Row: {
@@ -4458,7 +4492,7 @@ export type Database = {
       social_groups: {
         Row: {
           created_at: string
-          created_by_profile_id: string
+          created_by_profile_id: string | null
           group_id: string
           invite_code: string | null
           is_active: boolean
@@ -4468,7 +4502,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
-          created_by_profile_id: string
+          created_by_profile_id?: string | null
           group_id?: string
           invite_code?: string | null
           is_active?: boolean
@@ -4477,7 +4511,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          created_by_profile_id?: string
+          created_by_profile_id?: string | null
           group_id?: string
           invite_code?: string | null
           is_active?: boolean
@@ -4988,7 +5022,7 @@ export type Database = {
           cost_estimate: number | null
           cost_total: number | null
           created_at: string
-          created_by: string
+          created_by: string | null
           date_stocked: string
           distribution_points: Json | null
           distribution_summary: string | null
@@ -5010,7 +5044,7 @@ export type Database = {
           cost_estimate?: number | null
           cost_total?: number | null
           created_at?: string
-          created_by: string
+          created_by?: string | null
           date_stocked: string
           distribution_points?: Json | null
           distribution_summary?: string | null
@@ -5031,7 +5065,7 @@ export type Database = {
           cost_estimate?: number | null
           cost_total?: number | null
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           date_stocked?: string
           distribution_points?: Json | null
           distribution_summary?: string | null
@@ -6220,7 +6254,7 @@ export type Database = {
           root_url: string | null
           search_id: string
           searched_at: string
-          session_id: string
+          session_id: string | null
           status: string
           venue_id: string
         }
@@ -6231,7 +6265,7 @@ export type Database = {
           root_url?: string | null
           search_id?: string
           searched_at?: string
-          session_id: string
+          session_id?: string | null
           status?: string
           venue_id: string
         }
@@ -6241,7 +6275,7 @@ export type Database = {
           root_url?: string | null
           search_id?: string
           searched_at?: string
-          session_id?: string
+          session_id?: string | null
           status?: string
           venue_id?: string
         }
@@ -7580,6 +7614,10 @@ export type Database = {
         Returns: boolean
       }
       _venue_repoint: { Args: { p_from: string; p_to: string }; Returns: Json }
+      account_deletions_cleanup: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       admin_update_venue_requests: {
         Args: { p_insert: Json; p_rows: Json }
         Returns: Json
@@ -7631,6 +7669,15 @@ export type Database = {
       current_user_writable_venue_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
+      }
+      delete_account: {
+        Args: {
+          p_delete_shared?: boolean
+          p_dry_run: boolean
+          p_source: string
+          p_user: string
+        }
+        Returns: Json
       }
       diary_upload_events: { Args: { p_rows: Json }; Returns: Json }
       diary_upload_sessions: {
@@ -7695,6 +7742,10 @@ export type Database = {
       retire_venue: {
         Args: { p_dry_run?: boolean; p_venue: string }
         Returns: Json
+      }
+      set_sessions_unshared: {
+        Args: { p_session_ids: string[]; p_user: string }
+        Returns: number
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }

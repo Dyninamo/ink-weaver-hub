@@ -13,6 +13,10 @@ import type { DiaryDetail, OwnCatch, OwnSession, PersonalRecord } from "./diary_
 import { readJsonBody, badBodyResponse } from '../_shared/body.ts';
 import { capString, dateInWindow, VENUE_NAME_MAX } from '../_shared/ai_input.ts';
 import { normalise } from '../_shared/venue_name.ts';
+import { forecastDays, londonDate, METNO_CREDIT } from '../_shared/metno.ts';
+import { getMet } from '../_shared/metno_fetch.ts';
+import { hhmm, sunAnchors } from '../_shared/plan_engine.ts';
+import { catalogueIndex, filterVenueFlies, rankedCatalogueFlies, type RankRow } from '../_shared/fly_lists.ts';
 
 // 261: match advice by condition type with the master's bands. false = the pre-261 behaviour,
 // exactly (the old queries, filters and cache keys). Flip this to roll 261 back.
@@ -35,6 +39,12 @@ const SAFE_CACHE_V7 = true
 // gate, the rules line, and tier 3 flies from fly_water_type_monthly instead of
 // wt_monthly_fly_advice. false = the 262–306 behaviour. Cache key suffix `-e9`.
 const PLAN_ENGINE_V6 = true
+// 310: the forecast (today on) comes from MET Norway through the shared cache; Open-Meteo is asked
+// only for days before today. false = the pre-310 Open-Meteo forecast. Cache key suffix `-w8`.
+const WEATHER_METNO_V8 = true
+// 311: catalogue flies in fly_month_rank order, and every fly list without flies the catalogue
+// does not grade for the month or the fishery bans. false = the 309 lists. Cache key suffix `-f7`.
+const FLY_LISTS_V7 = true
 const BUILD_DAILY_CAP = 200
 // 284: what shared diaries show at the venue (`diary_detail`, cached, the same for everyone) and
 // the caller's own record there (`personal_record`, per user, never cached). Needs ADVICE_V3.
@@ -145,8 +155,8 @@ function tomorrow(): string {
   return d.toISOString().slice(0, 10)
 }
 
-/* ── Open-Meteo weather fetch ── */
-async function fetchWeather(lat: number, lon: number, date: string) {
+/* ── Open-Meteo weather fetch (pre-310; still the whole answer for a date before today) ── */
+async function fetchWeatherOpenMeteo(lat: number, lon: number, date: string) {
   // 261: with MATCH_V2 the request starts 7 days before the target and adds cloud cover.
   const startDate = MATCH_V2
     ? new Date(new Date(date + 'T12:00:00Z').getTime() - 7 * 86400000).toISOString().slice(0, 10)
@@ -219,6 +229,100 @@ async function fetchWeather(lat: number, lon: number, date: string) {
       target_air_mean_c: targetMean,
   }
   return v2
+}
+
+/* ── 310: MET Norway forecast (today on), Open-Meteo only for the days before today ── */
+type Weather = NonNullable<Awaited<ReturnType<typeof fetchWeatherOpenMeteo>>>
+// deno-lint-ignore no-explicit-any
+async function fetchWeather(sb: any, lat: number, lon: number, date: string): Promise<Weather | null> {
+  if (!WEATHER_METNO_V8) return fetchWeatherOpenMeteo(lat, lon, date)
+  const londonToday = londonDate(new Date().toISOString())
+  // OPEN_METEO_PAST: until ERA5 (January)
+  if (date < londonToday) return fetchWeatherOpenMeteo(lat, lon, date)
+
+  const met = await getMet(sb, lat, lon)
+  if (!met) return null
+  const days = forecastDays(met.raw, londonToday)
+  // A date past MET's last day has no weather: never invented.
+  const day = days.find((d) => d.date === date)
+  if (!day || day.temp_max_c == null || day.temp_min_c == null || day.pressure_surface_hpa == null) return null
+
+  // The week before the target, for the pressure trend, river state and past air means (MATCH_V2).
+  const dayMs = 86400000
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+  const start = iso(Date.parse(date + 'T12:00:00Z') - 7 * dayMs)
+  const yesterday = iso(Date.parse(londonToday + 'T12:00:00Z') - dayMs)
+  let past: Array<{ t: string, hi: number | null, lo: number | null, precip: number | null }> = []
+  if (MATCH_V2 && start <= yesterday) {
+    // OPEN_METEO_PAST: until ERA5 (January)
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Europe/London&start_date=${start}&end_date=${yesterday}`
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(10000) })
+      if (!res.ok) console.error('Open-Meteo past days: HTTP', res.status)
+      else {
+        const d = (await res.json())?.daily
+        past = (d?.time ?? []).map((t: string, i: number) => ({
+          t, hi: d.temperature_2m_max?.[i] ?? null, lo: d.temperature_2m_min?.[i] ?? null, precip: d.precipitation_sum?.[i] ?? null,
+        }))
+      }
+    } catch (e) {
+      console.error('Open-Meteo past days failed', String(e))
+    }
+  }
+  const ahead = days.filter((d) => d.date <= date)   // today .. the target day
+
+  const avgTemp = (day.temp_max_c + day.temp_min_c) / 2
+  const windMeanMs = day.wind_mean_ms
+  const windMaxMs = day.wind_max_ms
+  const pressHpa = Math.round(day.pressure_surface_hpa)
+  const sun = sunAnchors(lat, lon, date)
+  const airMeans = [
+    ...past.filter((x) => typeof x.hi === 'number' && typeof x.lo === 'number')
+      .map((x) => ({ t: x.t, v: ((x.hi as number) + (x.lo as number)) / 2 })),
+    ...ahead.filter((d) => d.temp_max_c != null && d.temp_min_c != null)
+      .map((d) => ({ t: d.date, v: ((d.temp_max_c as number) + (d.temp_min_c as number)) / 2 })),
+  ].filter((x) => x.t <= londonToday).slice(-5)
+  const pastMean = airMeans.length ? airMeans.reduce((a, x) => a + x.v, 0) / airMeans.length : null
+
+  const w = {
+    date,
+    temp_max_c: day.temp_max_c,
+    temp_min_c: day.temp_min_c,
+    temp_avg_c: Math.round(avgTemp * 10) / 10,
+    wind_mean_ms: windMeanMs == null ? null : Math.round(windMeanMs * 10) / 10,
+    wind_max_ms: windMaxMs == null ? null : Math.round(windMaxMs * 10) / 10,
+    pressure_hpa: pressHpa,
+    precip_mm: day.precip_mm,
+    // 310: from the plan engine's own sun times (the London clock), in Open-Meteo's format
+    sunrise: `${date}T${hhmm(sun.sunrise)}`,
+    sunset: `${date}T${hhmm(sun.sunset)}`,
+    ...(ADVICE_V3 ? { wind_direction_deg: day.wind_direction_deg } : {}),
+    bands: {
+      temp: classifyTemp(avgTemp),
+      wind: windMeanMs == null ? null : classifyWind(windMeanMs),
+      pressure: classifyPressure(pressHpa),
+      precip: classifyPrecip(day.precip_mm),
+    },
+    cloud_cover_pct: day.cloud_pct,
+    past_air_mean_c: pastMean == null ? null : Math.round(pastMean * 10) / 10,
+    precip_series: [...past.map((x) => x.precip ?? 0), ...ahead.map((d) => d.precip_mm)],
+    target_air_mean_c: avgTemp,
+  }
+  return w as Weather
+}
+
+/* ── 311: the catalogue's names and aliases, read once per instance (it changes weekly at most) ── */
+let catalogueCache: Map<string, string> | null = null
+// deno-lint-ignore no-explicit-any
+async function loadCatalogue(sb: any): Promise<Map<string, string>> {
+  if (catalogueCache) return catalogueCache
+  const { data, error } = await sb.from('flies').select('name, aliases')
+  if (error) { console.error('flies read failed:', error.message); return new Map() }
+  catalogueCache = catalogueIndex(((data ?? []) as Array<{ name: string, aliases: unknown }>).map((f) => ({
+    name: f.name,
+    aliases: Array.isArray(f.aliases) ? f.aliases.filter((a): a is string => typeof a === 'string') : [],
+  })))
+  return catalogueCache
 }
 
 /* ── Main handler ── */
@@ -321,7 +425,7 @@ Deno.serve(async (req) => {
     }
 
     /* ── cache check ── */
-    const keySuffix = `-${date}-${premium}-${includeProse ? 'prose' : 'data'}${MATCH_V2 ? '-m2' : ''}${ADVICE_V3 ? '-v3' : ''}${PROSE_FACTS_V4 ? '-p4' : ''}${DIARY_ON ? '-d6' : ''}${PLAN_ENGINE_V6 ? '-e9' : ''}`
+    const keySuffix = `-${date}-${premium}-${includeProse ? 'prose' : 'data'}${MATCH_V2 ? '-m2' : ''}${ADVICE_V3 ? '-v3' : ''}${PROSE_FACTS_V4 ? '-p4' : ''}${DIARY_ON ? '-d6' : ''}${PLAN_ENGINE_V6 ? '-e9' : ''}${WEATHER_METNO_V8 ? '-w8' : ''}${FLY_LISTS_V7 ? '-f7' : ''}`
     let cacheKey = `venue-advice-${venueId || venueName}${keySuffix}`
     const readCache = async (key: string) => {
       const { data } = await sb
@@ -399,9 +503,9 @@ Deno.serve(async (req) => {
     const month = new Date(date).getMonth() + 1
 
     /* ── parallel data fetch ── */
-    const [weatherResult, confidenceResult, weatherEffectsResult, flyCondResult, seasonalFliesResult, hatchResult, condAdviceResult, wtFliesResult, sliceResult, riverResult, catchPointsResult, depthRetrieveResult, catchTimesResult, factsResult] = await Promise.all([
+    const [weatherResult, confidenceResult, weatherEffectsResult, flyCondResult, seasonalFliesResult, hatchResult, condAdviceResult, wtFliesResult, sliceResult, riverResult, catchPointsResult, depthRetrieveResult, catchTimesResult, factsResult, rankResult, catalogue] = await Promise.all([
       // weather
-      (venue.latitude && venue.longitude) ? fetchWeather(venue.latitude, venue.longitude, date) : Promise.resolve(null),
+      (venue.latitude && venue.longitude) ? fetchWeather(sb, venue.latitude, venue.longitude, date) : Promise.resolve(null),
       // confidence
       sb.from('report_advice_confidence').select('*').eq('venue_name', venue.name).maybeSingle(),
       // weather effects
@@ -473,6 +577,12 @@ Deno.serve(async (req) => {
       (PLAN_ENGINE_V6 && ADVICE_V3)
         ? sb.from('venue_plan_facts').select('*').eq('venue_id', venue.venue_id).maybeSingle()
         : Promise.resolve(null),
+      // 311: this water type and month's catalogue order, and the catalogue's names
+      FLY_LISTS_V7
+        ? sb.from('fly_month_rank').select('pattern_name, rank, ban_classes')
+            .eq('water_type_id', waterTypeId).eq('month', month).order('rank').limit(400)
+        : Promise.resolve(null),
+      FLY_LISTS_V7 ? loadCatalogue(sb) : Promise.resolve(new Map<string, string>()),
     ])
 
     const weather = weatherResult
@@ -524,7 +634,15 @@ Deno.serve(async (req) => {
     const seasonalFlies = seasonalFliesResult.data ?? []
     const hatches = hatchResult.data ?? []
     const condAdvice = condAdviceResult.data ?? []
-    const wtFlies = wtFliesResult.data ?? []
+    // 311: no rank rows for the cell (table empty, or a water type without them) = today's lists.
+    if (rankResult?.error) console.error('fly_month_rank read failed', rankResult.error)
+    const rankRows = (FLY_LISTS_V7 ? (rankResult?.data ?? []) : []) as RankRow[]
+    const useRank = rankRows.length > 0
+    // the fishery's bans; null = unknown, so nothing is struck
+    const flyBans = (PLAN_ENGINE_V6 && useRank) ? parseFacts(factsResult?.data, venue).method_bans : null
+    const wtFlies = useRank
+      ? rankedCatalogueFlies(rankRows, flyBans, 10).map((n) => ({ fly_name: n, fly_style: null as string | null, confidence: null as number | null }))
+      : (wtFliesResult.data ?? [])
 
     /* ── determine confidence tier ── */
     let confidenceTier: string
@@ -586,6 +704,12 @@ Deno.serve(async (req) => {
         seen.add(k)
         flyRecs.push({ fly_name: f.fly_name, rank: flyRecs.length + 1, source: 'water-type-monthly', style: f.fly_style, confidence: f.confidence })
       }
+    }
+
+    // 311: every tier through the month's grades and the fishery's bans; one spelling per fly.
+    if (useRank) {
+      const kept = filterVenueFlies(flyRecs.map((r) => ({ ...r, n: r.fly_name })), rankRows, catalogue, flyBans, 12)
+      flyRecs.splice(0, flyRecs.length, ...kept.map(({ n: _n, ...r }, i) => ({ ...r, rank: i + 1 })))
     }
 
     /* ── filter relevant weather effects ── */
@@ -737,13 +861,17 @@ Deno.serve(async (req) => {
       valid_for_date: date,
       archetype,
       forecast_available: weather != null,
+      // 310: MET Norway's credit, wherever its forecast is shown
+      weather_credit: (WEATHER_METNO_V8 && weather && date >= londonDate(new Date().toISOString())) ? METNO_CREDIT : null,
       forecast_note: weather ? null
         : 'No live forecast for this date (more than about 14 days ahead, or the weather service failed). Showing typical guidance for the month.',
       read_text: !daily ? null : PLAN_ENGINE_V6
         ? buildReadText(daily, readMonth, { eight: true, grayling: facts.species?.includes('grayling') ?? false })
         : buildReadText(daily, month),
       tactical_plan: tacticalPlan,
-      venue_flies: (advice?.f && !seasonClosed) ? filterFliesForMonth(advice.f, month, 12) : [],
+      venue_flies: (advice?.f && !seasonClosed)
+        ? filterFliesForMonth(useRank ? filterVenueFlies(advice.f, rankRows, catalogue, flyBans, 999) : advice.f, month, 12)
+        : [],
       ...(PLAN_ENGINE_V6 ? { // 309
         plan_message: planMessage,
         plan_kind: enginePlan?.kind ?? null,

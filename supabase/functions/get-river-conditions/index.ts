@@ -8,6 +8,8 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser } from "../_shared/user_auth.ts";
 import { RIVER_USER_AGENT } from "../_shared/site.ts";
+import { forecastDays, londonDate } from "../_shared/metno.ts";
+import { getMet } from "../_shared/metno_fetch.ts";
 import { isAutoMatch, keepMappedRow, mayPersistMapping, VENUE_NAME_MAX, type NamedVenue } from "./mapping.ts";
 
 const FETCH_TIMEOUT_MS = 15_000;
@@ -305,48 +307,55 @@ async function fetchNRWSeries(
   return out;
 }
 
-// ---------- Open-Meteo ----------
+// ---------- Rain: past week from Open-Meteo, the days ahead from MET Norway (310) ----------
 async function fetchPrecip(
+  // deno-lint-ignore no-explicit-any
+  admin: any,
   lat: number,
   lon: number,
   targetDate: string,
 ): Promise<{ recent_rain_mm_7d: number | null; days_since_rain: number | null; forecast_rain_mm_ahead: number | null }> {
+  const today = isoDate(new Date());
+  let recent: number | null = null;
+  let daysSince: number | null = null;
   try {
-    const today = isoDate(new Date());
-    const end = targetDate > today ? targetDate : today;
-    const start = daysAgo(7);
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=precipitation_sum&start_date=${start}&end_date=${end}&timezone=Europe%2FLondon`;
+    // OPEN_METEO_PAST: until ERA5 (January)
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=precipitation_sum&start_date=${daysAgo(7)}&end_date=${today}&timezone=Europe%2FLondon`;
     const r = await fetchWithTimeout(url);
     if (!r.ok) {
       console.warn("Open-Meteo HTTP", r.status);
-      return { recent_rain_mm_7d: null, days_since_rain: null, forecast_rain_mm_ahead: null };
-    }
-    const j = await r.json();
-    const days: string[] = j?.daily?.time ?? [];
-    const precs: number[] = j?.daily?.precipitation_sum ?? [];
-    let recent = 0;
-    let ahead = 0;
-    let lastRainIdx: number | null = null;
-    let todayIdx = -1;
-    for (let i = 0; i < days.length; i++) {
-      if (days[i] <= today) {
+    } else {
+      const j = await r.json();
+      const days: string[] = j?.daily?.time ?? [];
+      const precs: number[] = j?.daily?.precipitation_sum ?? [];
+      let lastRainIdx: number | null = null;
+      recent = 0;
+      for (let i = 0; i < days.length; i++) {
         recent += precs[i] ?? 0;
-        todayIdx = i;
         if ((precs[i] ?? 0) >= 2.0) lastRainIdx = i;
-      } else {
-        ahead += precs[i] ?? 0;
       }
+      daysSince = lastRainIdx !== null && days.length ? days.length - 1 - lastRainIdx : null;
     }
-    const daysSince = lastRainIdx !== null && todayIdx >= 0 ? todayIdx - lastRainIdx : null;
-    return {
-      recent_rain_mm_7d: recent,
-      days_since_rain: daysSince,
-      forecast_rain_mm_ahead: ahead,
-    };
   } catch (e) {
     console.warn("Open-Meteo fetch failed", String(e));
-    return { recent_rain_mm_7d: null, days_since_rain: null, forecast_rain_mm_ahead: null };
   }
+
+  // 310: the rain forecast for the days after today, up to the target day, from MET Norway.
+  let ahead: number | null = 0;
+  if (targetDate > today) {
+    const met = await getMet(admin, lat, lon);
+    if (!met) {
+      ahead = null;
+    } else {
+      const metDays = forecastDays(met.raw, londonDate(new Date().toISOString()));
+      // A target past MET's last day has no total: a part-sum would read as a dry spell.
+      ahead = metDays.some((d) => d.date === targetDate)
+        ? Math.round(metDays.filter((d) => d.date > today && d.date <= targetDate)
+            .reduce((sum, d) => sum + d.precip_mm, 0) * 10) / 10
+        : null;
+    }
+  }
+  return { recent_rain_mm_7d: recent, days_since_rain: daysSince, forecast_rain_mm_ahead: ahead };
 }
 
 // ---------- Inference ----------
@@ -705,7 +714,7 @@ serve(async (req) => {
     }
 
     // 3. Precip
-    const precip = await fetchPrecip(lat, lon, date);
+    const precip = await fetchPrecip(supabase, lat, lon, date);
 
     // 4. Inference — driver = flow if present else level
     const driver = chosen.flow ?? chosen.level ?? null;

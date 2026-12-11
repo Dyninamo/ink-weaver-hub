@@ -25,6 +25,8 @@ const ALLOWED_TABLES = new Set([
   "venue_requests", "venue_aliases",
   // 297: master diffs provisional venues, which the anon key cannot see
   "venues_new",
+  // 310: which accounts were deleted and which shared sessions master keeps (no user id)
+  "account_deletions",
 ]);
 
 // 286: positions stored as `real` are printed by the API with 6 significant digits (about 11 m).
@@ -36,6 +38,7 @@ const ORDER_KEYS: Record<string, string[]> = {
   venue_requests: ["request_id"],
   venue_aliases: ["alias_norm", "venue_id"],
   venues_new: ["venue_id"],
+  account_deletions: ["deleted_at", "deletion_id"],
 };
 
 const PRECISE_POSITIONS: Record<string, string> = {
@@ -117,6 +120,16 @@ serve(async (req) => {
         });
       }
       query = query.gte("deleted_at", new Date(since).toISOString());
+    }
+  }
+  if (table === "account_deletions") {
+    // 310: the 120-day clean-up runs with every nightly pull, not only at the next deletion.
+    const { error: cleanErr } = await supabase.rpc("account_deletions_cleanup");
+    if (cleanErr) {
+      console.error("account_deletions_cleanup failed:", cleanErr.message);
+      return new Response(JSON.stringify({ error: "clean-up failed" }), {
+        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
   }
   const { data, error } = await query.range(offset, offset + limit - 1);

@@ -483,6 +483,17 @@ export default function Settings() {
           </AlertDialog>
         </div>
 
+        {/* 310: Delete account */}
+        <div className="pt-2">
+          <Button
+            variant="ghost"
+            className="w-full text-destructive hover:bg-destructive/5 hover:text-destructive"
+            onClick={() => navigate("/delete-account")}
+          >
+            Delete account
+          </Button>
+        </div>
+
         <p className="text-center text-[11px] text-muted-foreground pt-4">
           It's Catching · v{APP_VERSION}
         </p>

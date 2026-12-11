@@ -291,6 +291,7 @@ export interface VenueAdviceResponse {
   } | null
   forecast_available?: boolean
   forecast_note?: string | null
+  weather_credit?: string | null // 310: "Weather data from MET Norway"
   prose?: string | null
   prose_note?: string | null
   read_text?: string | null

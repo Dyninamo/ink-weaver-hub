@@ -18,3 +18,15 @@ export function snapshotClock(nowMs: number, owmTimezoneSeconds: unknown): Snaps
     time: `${two(local.getUTCHours())}:${two(local.getUTCMinutes())}`,
   };
 }
+
+/**
+ * 310: MET Norway sends no time zone, so the clock at a position is worked out here, in seconds
+ * east of UTC (the shape OpenWeather's `timezone` had): the UK clock in Britain and Ireland,
+ * UTC in Iceland, and elsewhere the nearest whole hour for the longitude. That last rule is an
+ * approximation (no summer time, no borders); `observed_at` is always exact.
+ */
+export function positionUtcOffsetSeconds(lat: number, lon: number, nowMs: number): number {
+  if (lat >= 49 && lat <= 61.5 && lon >= -11 && lon <= 2.5) return ukOffsetMinutes(nowMs) * 60;
+  if (lat >= 62.5 && lat <= 67.5 && lon >= -25.5 && lon <= -12.5) return 0;
+  return Math.round(lon / 15) * 3600;
+}

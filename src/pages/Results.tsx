@@ -10,6 +10,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { AdviceV2Response, FishingAdviceResponse, VenueAdviceResponse } from "@/services/adviceService";
 import { windMph, orderFliesFromVenueFlies } from "@/services/adviceService";
+import VenueForecast from "@/components/VenueForecast";
 import FlySelector from "@/components/FlySelector";
 import { enrichFliesForSelector } from "@/utils/enrichFlies";
 import type { RecommendedFly } from "@/types/flySelector";
@@ -572,6 +573,11 @@ export default function Results() {
           )}
         </div>
       )}
+      {/* 310: MET Norway's credit under its forecast, and the days ahead */}
+      {va.weather_credit && vw && va.forecast_available !== false && (
+        <p className="text-[11px] text-muted-foreground px-1 -mt-2">{va.weather_credit}</p>
+      )}
+      {va.venue?.venue_id && <VenueForecast venueId={va.venue.venue_id} />}
 
       {/* Advice text */}
       <Card>

@@ -3,8 +3,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
 import { pickWeatherPosition } from "./position.ts";
-import { snapshotClock } from "./clock.ts";
-import { getOpenWeather, owmDeps } from "../_shared/openweather.ts";
+import { positionUtcOffsetSeconds, snapshotClock } from "./clock.ts";
+import { getMet, metStepAt, MS_TO_MPH } from "../_shared/metno_fetch.ts";
 import { readJsonBody, badBodyResponse } from "../_shared/body.ts";
 
 const corsHeaders = {
@@ -121,28 +121,22 @@ serve(async (req) => {
       );
     }
 
-    // ── Call OpenWeatherMap Current Weather API ─────────────────
-    const apiKey = Deno.env.get("OPENWEATHER_API_KEY");
-    if (!apiKey) {
-      return new Response(
-        JSON.stringify({ error: "OPENWEATHER_API_KEY not configured" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // 304: through the shared 30-minute cache; only an uncached call counts against the daily
-    // cap. An answer older than 30 minutes is never logged as the weather now.
-    const ow = await getOpenWeather(owmDeps(supabase, apiKey), user.id, "weather", Number(venue.latitude), Number(venue.longitude));
-    console.log(`poll-session-weather OpenWeather source=${ow.source}`);
-    if (ow.source === "capped" || ow.source === "stale") {
+    // ── 310: the weather now, from MET Norway's time step for this hour ─────────
+    // Through the shared cache (MET's own Expires). An answer MET could not refresh is never
+    // logged as the weather now.
+    const lat = Number(venue.latitude), lon = Number(venue.longitude);
+    const met = await getMet(supabase, lat, lon);
+    console.log(`poll-session-weather MET source=${met?.source ?? "none"}`);
+    if (!met || met.source === "stale") {
       return new Response(
         JSON.stringify({ skipped: "weather unavailable" }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-    const owm = ow.data;
-    if (!owm?.main || !owm?.wind) {
-      console.error("poll-session-weather OpenWeather error:", ow.status);
+    const nowMs = Date.now();
+    const step = metStepAt(met.raw, nowMs, 90 * 60_000);
+    if (!step || step.temp_c == null || step.wind_ms == null) {
+      console.error("poll-session-weather: MET has no time step for now");
       return new Response(
         JSON.stringify({ error: "Weather API error" }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -151,19 +145,20 @@ serve(async (req) => {
 
     // ── Build weather snapshot ─────────────────────────────────
     // 298: the instant, the position's UTC offset, and "HH:MM" on the position's clock.
-    const clock = snapshotClock(Date.now(), owm.timezone);
+    // 310: MET sends no time zone, so the offset comes from the position (clock.ts).
+    const clock = snapshotClock(nowMs, positionUtcOffsetSeconds(lat, lon, nowMs));
 
     const snapshot = {
       time: clock.time,                                                // "HH:MM" at the position
       observed_at: clock.observed_at,                                  // the instant, UTC
       utc_offset_min: clock.utc_offset_min,                            // minutes ahead of UTC there
-      temp: Math.round(owm.main.temp * 10) / 10,                      // Celsius
-      wind_speed: Math.round(owm.wind.speed * 2.237 * 10) / 10,       // m/s → mph
-      wind_dir: degreesToCompass(owm.wind?.deg ?? 0),                  // 16-point compass
-      precip: owm.rain?.["1h"] ?? 0,                                   // mm in last hour
-      pressure: owm.main.pressure,                                     // hPa
-      humidity: owm.main.humidity,                                     // %
-      conditions: owm.weather?.[0]?.description ?? null,               // "overcast clouds" etc.
+      temp: Math.round(step.temp_c * 10) / 10,                         // Celsius
+      wind_speed: Math.round(step.wind_ms * MS_TO_MPH * 10) / 10,      // m/s → mph
+      wind_dir: degreesToCompass(step.wind_dir_deg ?? 0),              // 16-point compass
+      precip: step.precip_mm_hr,                                       // mm in the hour ahead
+      pressure: step.pressure_hpa == null ? null : Math.round(step.pressure_hpa), // hPa, sea level
+      humidity: step.humidity_pct == null ? null : Math.round(step.humidity_pct), // %
+      conditions: step.conditions,                                     // "partly cloudy" etc.
       position_source: venue.position_source,                          // 294: "venue" | "angler"
     };
 
@@ -187,7 +182,7 @@ serve(async (req) => {
     console.log(`Weather logged for session ${session_id}: ${snapshot.temp}°C, ${snapshot.wind_speed}mph ${snapshot.wind_dir} (entry #${updatedLog.length})`);
 
     return new Response(
-      JSON.stringify({ success: true, snapshot, total_entries: updatedLog.length, weather_cached: ow.source === "cache" }),
+      JSON.stringify({ success: true, snapshot, total_entries: updatedLog.length, weather_cached: met.source === "cache" }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {

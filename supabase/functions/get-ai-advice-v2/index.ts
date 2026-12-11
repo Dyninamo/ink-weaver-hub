@@ -13,7 +13,7 @@ import { LISTED_LIFECYCLES, pickUsableVenue } from "../_shared/venue_visibility.
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
 import { checkVenueAndDate } from "../_shared/ai_input.ts";
 import { isAdminEmail } from "../_shared/admin_auth.ts";
-import { getOpenWeather, owmDeps } from "../_shared/openweather.ts";
+import { getMet, londonNoonMs, metStepAt, MS_TO_MPH } from "../_shared/metno_fetch.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -760,50 +760,25 @@ Use UK fly fishing terminology. Be conversational but concrete. Don't invent ven
         conditions: fo.conditions ?? "test override",
         is_historical: false,
       };
-    } else if (lat && lon && daysOut >= 0 && daysOut <= 5) {
-      const apiKey = Deno.env.get("OPENWEATHER_API_KEY");
-      // 304: shared 30-minute cache; only an uncached call counts against the user's daily cap.
-      const ow = await getOpenWeather(owmDeps(supabase, apiKey ?? ""), user.id, "forecast", Number(lat), Number(lon));
-      const owm = ow.data;
-
-      if (owm?.list?.length > 0) {
-        const targetNoon = new Date(`${target_date}T12:00:00Z`).getTime();
-        let closest = owm.list[0];
-        let minDiff = Infinity;
-        for (const entry of owm.list) {
-          const diff = Math.abs(entry.dt * 1000 - targetNoon);
-          if (diff < minDiff) { minDiff = diff; closest = entry; }
-        }
-        forecast = {
-          temp: Math.round(closest.main.temp * 10) / 10,
-          wind_speed_ms: closest.wind.speed,
-          wind_speed_mph: Math.round(closest.wind.speed * 2.237 * 10) / 10,
-          wind_dir: degreesToCompass(closest.wind?.deg ?? 0),
-          precip_mm_hr: closest.rain?.["3h"] ? closest.rain["3h"] / 3 : 0,
-          pressure: closest.main.pressure,
-          humidity: closest.main.humidity,
-          conditions: closest.weather?.[0]?.description ?? "unknown",
-          is_historical: false,
-        };
-      } else {
-        forecast = await buildHistoricalForecast();
-      }
     } else if (lat && lon && daysOut >= 0) {
-      const apiKey = Deno.env.get("OPENWEATHER_API_KEY");
-      const ow = await getOpenWeather(owmDeps(supabase, apiKey ?? ""), user.id, "weather", Number(lat), Number(lon));
-      const owm = ow.data;
-
-      if (owm?.main && owm?.wind) {
+      // 310: MET Norway through the shared cache. Today: the time step for now. A later day:
+      // the step nearest midday there. A date MET has no step for gets the historical
+      // average, never today's weather.
+      const met = await getMet(supabase, Number(lat), Number(lon));
+      const step = !met ? null : daysOut === 0
+        ? (metStepAt(met.raw, Date.now(), 90 * 60_000) ?? metStepAt(met.raw, londonNoonMs(target_date), 6 * 3_600_000))
+        : metStepAt(met.raw, londonNoonMs(target_date), 6 * 3_600_000);
+      if (step && step.temp_c != null && step.wind_ms != null && step.pressure_hpa != null) {
         forecast = {
-          temp: Math.round(owm.main.temp * 10) / 10,
-          wind_speed_ms: owm.wind.speed,
-          wind_speed_mph: Math.round(owm.wind.speed * 2.237 * 10) / 10,
-          wind_dir: degreesToCompass(owm.wind?.deg ?? 0),
-          precip_mm_hr: owm.rain?.["1h"] ?? 0,
-          pressure: owm.main.pressure,
-          humidity: owm.main.humidity,
-          conditions: owm.weather?.[0]?.description ?? "unknown",
-          is_historical: daysOut > 5,
+          temp: Math.round(step.temp_c * 10) / 10,
+          wind_speed_ms: step.wind_ms,
+          wind_speed_mph: Math.round(step.wind_ms * MS_TO_MPH * 10) / 10,
+          wind_dir: degreesToCompass(step.wind_dir_deg ?? 0),
+          precip_mm_hr: step.precip_mm_hr,
+          pressure: Math.round(step.pressure_hpa),
+          humidity: Math.round(step.humidity_pct ?? 75),
+          conditions: step.conditions ?? "unknown",
+          is_historical: false,
         };
       } else {
         forecast = await buildHistoricalForecast();

@@ -21,6 +21,7 @@ import Queries from "./pages/Queries";
 import MapPage from "./pages/MapPage";
 import VenueDetail from "./pages/VenueDetail";
 import NotFound from "./pages/NotFound";
+import DeleteAccount from "./pages/DeleteAccount";
 import AdminUpload from "./pages/AdminUpload";
 import AdminDbStatus from "./pages/AdminDbStatus";
 import AdminTestAdvice from "./pages/AdminTestAdvice";
@@ -86,6 +87,8 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/password-reset" element={<PasswordReset />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            {/* 310: public, so a signed-out angler can reach it from the store listing */}
+            <Route path="/delete-account" element={<DeleteAccount />} />
             <Route 
               path="/dashboard" 
               element={<Shelled><Dashboard /></Shelled>} 
