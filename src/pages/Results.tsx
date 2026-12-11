@@ -608,6 +608,20 @@ export default function Results() {
       )}
 
       {/* Tactical plan */}
+      {/* 309: a closed day or an empty plan says why; the fishery's rules sit with the plan */}
+      {(va.tactical_plan?.length ?? 0) === 0 && va.plan_message && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <ListChecks className="h-4 w-4" /> Tactical Plan
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0 space-y-1">
+            <p className="text-sm font-medium text-foreground">{va.plan_message}</p>
+            {va.rules_line && <p className="text-xs text-muted-foreground">Fishery rules: {va.rules_line}</p>}
+          </CardContent>
+        </Card>
+      )}
       {(va.tactical_plan?.length ?? 0) > 0 && (
         <Card>
           <CardHeader className="pb-2">
@@ -616,9 +630,10 @@ export default function Results() {
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-0 space-y-3">
+            {va.rules_line && <p className="text-xs text-muted-foreground">Fishery rules: {va.rules_line}</p>}
             {va.tactical_plan!.map((row, i) => (
               <div key={i} className="rounded-md border border-border p-3 space-y-1.5">
-                <p className="text-sm font-semibold text-foreground">{row.label}</p>
+                <p className="text-sm font-semibold text-foreground whitespace-pre-line">{row.label}</p>
                 <dl className="grid grid-cols-[3.5rem_1fr] gap-x-2 gap-y-1 text-sm">
                   <dt className="text-xs text-muted-foreground uppercase tracking-wider pt-0.5">Rig</dt>
                   <dd>{row.rig}</dd>
@@ -629,6 +644,9 @@ export default function Results() {
                   <dt className="text-xs text-muted-foreground uppercase tracking-wider pt-0.5">Why</dt>
                   <dd className="text-muted-foreground">{row.why}</dd>
                 </dl>
+                {(row.notes?.length ?? 0) > 0 && (
+                  <p className="text-xs text-muted-foreground">{row.notes!.join(" · ")}</p>
+                )}
               </div>
             ))}
           </CardContent>

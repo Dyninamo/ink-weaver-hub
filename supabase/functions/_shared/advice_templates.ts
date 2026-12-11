@@ -33,12 +33,14 @@ export const WATER_KIND_MAP: Record<string, string> = {
   spate: 'river_spate', freestone: 'river_spate', salmon_river: 'river_spate',
   chalk_stream: 'river_chalk', limestone: 'river_chalk', spring_fed: 'river_chalk',
   mixed: 'stillwater_small',
+  // 309: the plan file's three new kinds
+  stocked_loch: 'stillwater_stocked_loch', upland_reservoir: 'stillwater_upland', small_stream: 'river_small_stream',
 }
 const ARCHETYPE_FOR_WT_ID: Record<number, string> = {
   1: 'medium_fishery', 2: 'large_reservoir', 3: 'freestone', 4: 'chalk_stream',
   5: 'spate', 6: 'limestone', 7: 'hill_loch',
 }
-const RIVER_ARCHETYPES = new Set(['spate', 'freestone', 'salmon_river', 'chalk_stream', 'limestone', 'spring_fed'])
+const RIVER_ARCHETYPES = new Set(['spate', 'freestone', 'salmon_river', 'chalk_stream', 'limestone', 'spring_fed', 'small_stream'])
 const RIVER_WT_IDS = new Set([3, 4, 5, 6])
 
 /** The slice's archetype, unless it is empty or contradicts the venue's water type. */
@@ -54,12 +56,35 @@ export function waterKindFor(archetype: string): string {
 }
 
 /** Read of the day. Every sentence rests on a figure in `daily`; a missing figure says nothing. */
-export function buildReadText(daily: DailyForecast, month: number): string {
+// 309: `opts.eight` uses the plan file's eight season buckets (pass the latitude-shifted month),
+// and the grayling sentence is said only when `opts.grayling` is true. Without `opts`: as before.
+export function buildReadText(daily: DailyForecast, month: number, opts?: { eight?: boolean; grayling?: boolean }): string {
   const tmax = daily.temp_max_c, tmean = daily.temp_avg_c, wind = daily.wind_max_mph
   const windDir = daily.wind_direction, cloud = daily.cloud_pct, precip = daily.precip_mm ?? 0
   const f1 = (x: number | null | undefined) => x == null ? '?' : x.toFixed(1)
   const parts: string[] = []
-  if ([12, 1, 2].includes(month)) {
+  if (opts?.eight) {
+    if ([11, 12, 1, 2].includes(month)) {
+      parts.push(opts.grayling
+        ? 'Cold-water conditions. Grayling focus on rivers, slow-retrieve tactics on stillwaters.'
+        : 'Cold-water conditions. Slow-retrieve tactics on stillwaters.')
+    } else if (month === 3 || month === 4) {
+      const name = month === 3 ? 'early spring' : 'spring'
+      parts.push(tmean != null && tmean > 11
+        ? `Mild for ${name}${tmax != null ? ` at ${tmax.toFixed(1)}°C` : ''} — fish metabolism is waking up after the cold.`
+        : `${name[0].toUpperCase()}${name.slice(1)}, mean ${f1(tmean)}°C — fish still lethargic. Focus on the warmer afternoon window.`)
+    } else if (month === 5) {
+      parts.push(`Peak dry-fly conditions, ${f1(tmax)}°C afternoon high.`)
+    } else if (month === 6) {
+      parts.push(`Early summer, ${f1(tmax)}°C afternoon high.`)
+    } else if ([7, 8].includes(month)) {
+      parts.push(`High-summer temperatures (${f1(tmax)}°C). Scale down, fish early and late.`)
+    } else if (month === 9) {
+      parts.push(`Early autumn, ${f1(tmean)}°C mean.`)
+    } else {
+      parts.push(`Autumn conditions, ${f1(tmean)}°C mean. Pre-spawning aggression.`)
+    }
+  } else if ([12, 1, 2].includes(month)) {
     parts.push('Cold-water conditions. Grayling focus on rivers, slow-retrieve tactics on stillwaters.')
   } else if ([3, 4].includes(month)) {
     parts.push(tmean != null && tmean > 11
@@ -84,6 +109,17 @@ export function buildReadText(daily: DailyForecast, month: number): string {
   if (precip > 5) parts.push(`Significant rain expected (${precip.toFixed(1)} mm) — water will rise and colour; weighted patterns become key.`)
   else if (precip > 0.5) parts.push(`Light rain (${precip.toFixed(1)} mm) — little effect.`)
   return parts.join(' ')
+}
+
+/** 309: fills {cardinal} / {wind_max} / {cloud} in one text, as buildTacticalPlan does. */
+export function planTextFiller(daily: DailyForecast): (s: string) => string {
+  const cardinal = windCardinal(daily.wind_direction)
+  const subs: Record<string, string> = {
+    cardinal: cardinal === '?' ? 'prevailing' : cardinal,
+    wind_max: daily.wind_max_mph != null ? Math.round(daily.wind_max_mph).toString() : '?',
+    cloud: daily.cloud_pct != null ? Math.round(daily.cloud_pct).toString() : '?',
+  }
+  return (s: string) => s.replace(/\{(cardinal|wind_max|cloud)\}/g, (_, k: string) => subs[k])
 }
 
 /** Tactical plan: the template rows with {cardinal} / {wind_max} / {cloud} filled from the forecast. */

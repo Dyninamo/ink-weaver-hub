@@ -3,13 +3,15 @@ import { corsHeaders } from '../_shared/cors.ts'
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser } from "../_shared/user_auth.ts";
 import { isListed, pickUsableVenue } from "../_shared/venue_visibility.ts";
-import { buildReadText, buildTacticalPlan, filterFliesForMonth, resolveArchetype, seasonBucket, waterKindFor } from "../_shared/advice_templates.ts";
+import { buildReadText, buildTacticalPlan, filterFliesForMonth, planTextFiller, resolveArchetype, seasonBucket, waterKindFor } from "../_shared/advice_templates.ts";
+import { dayPlan } from "../_shared/plan_engine.ts";
+import { buildPlanDoc, closedUntilText, hasMeta, parseFacts, seasonStatus, type PlanDbRow, type SeasonStatus } from "../_shared/plan_venue.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
 import { callAnthropic } from "../_shared/anthropic.ts";
 import { buildDiaryDetail, buildPersonalRecord, diaryFactsLine } from "./diary_detail.ts";
 import type { DiaryDetail, OwnCatch, OwnSession, PersonalRecord } from "./diary_detail.ts";
 import { readJsonBody, badBodyResponse } from '../_shared/body.ts';
-import { dateInWindow, VENUE_NAME_MAX } from '../_shared/ai_input.ts';
+import { capString, dateInWindow, VENUE_NAME_MAX } from '../_shared/ai_input.ts';
 import { normalise } from '../_shared/venue_name.ts';
 
 // 261: match advice by condition type with the master's bands. false = the pre-261 behaviour,
@@ -397,7 +399,7 @@ Deno.serve(async (req) => {
     const month = new Date(date).getMonth() + 1
 
     /* ── parallel data fetch ── */
-    const [weatherResult, confidenceResult, weatherEffectsResult, flyCondResult, seasonalFliesResult, hatchResult, condAdviceResult, wtFliesResult, sliceResult, riverResult, catchPointsResult, depthRetrieveResult, catchTimesResult] = await Promise.all([
+    const [weatherResult, confidenceResult, weatherEffectsResult, flyCondResult, seasonalFliesResult, hatchResult, condAdviceResult, wtFliesResult, sliceResult, riverResult, catchPointsResult, depthRetrieveResult, catchTimesResult, factsResult] = await Promise.all([
       // weather
       (venue.latitude && venue.longitude) ? fetchWeather(venue.latitude, venue.longitude, date) : Promise.resolve(null),
       // confidence
@@ -466,6 +468,10 @@ Deno.serve(async (req) => {
       DIARY_ON
         ? sb.from('venue_catch_times').select('hour_local, n_catches')
             .eq('venue_id', venue.venue_id).eq('month', month).limit(24)
+        : Promise.resolve(null),
+      // 309: the venue's plan facts (hours, seasons, species, rules), derived on master
+      (PLAN_ENGINE_V6 && ADVICE_V3)
+        ? sb.from('venue_plan_facts').select('*').eq('venue_id', venue.venue_id).maybeSingle()
         : Promise.resolve(null),
     ])
 
@@ -634,18 +640,64 @@ Deno.serve(async (req) => {
 
     // 262: the venue's sections, the plan rows for its water kind and season, and the new fields.
     let v3: Record<string, unknown> & { prose_note?: string | null } = {}
+    let seasonClosed = false // 309: the season gate
     if (ADVICE_V3) {
       if (sliceResult?.error) console.error('venue_slices read failed', sliceResult.error)
       const advice = sliceResult?.data?.advice ?? null
       const archetype = resolveArchetype(advice?.v?.a, waterTypeId)
       const season = seasonBucket(month)
-      let { data: planRows, error: planError } = await sb.from('advice_tactical_plans')
-        .select('slot, label, rig, flies, where_text, why')
-        .eq('water_kind', waterKindFor(archetype)).eq('season', season).limit(10)
-      if (!planRows?.length) {
+      type OldPlanRow = { slot: number; label: string; rig: string; flies: string; where_text: string; why: string }
+      let planRows: OldPlanRow[] | null = null
+      // deno-lint-ignore no-explicit-any
+      let planError: any = null
+      // 309: the facts, the season gate, and (for rows that carry `meta`) the engine's day plan.
+      const facts = parseFacts(PLAN_ENGINE_V6 ? factsResult?.data : null, venue)
+      const rulesLine: string | null = PLAN_ENGINE_V6 ? (factsResult?.data?.rules_line ?? null) : null
+      const gate: SeasonStatus = PLAN_ENGINE_V6 ? seasonStatus(facts.seasons, date) : { open: true, reopens: null }
+      seasonClosed = !gate.open
+      let enginePlan: ReturnType<typeof dayPlan> | null = null
+      let planMessage: string | null = seasonClosed ? closedUntilText(gate.reopens) : null
+      if (PLAN_ENGINE_V6) {
+        if (factsResult?.error) console.error('venue_plan_facts read failed', factsResult.error)
+        const kind = facts.kind ?? waterKindFor(archetype)
+        const familyKind = RIVER_TYPES.has(waterTypeId) ? 'river_spate' : 'stillwater_small'
+        const { data: allRows, error } = await sb.from('advice_tactical_plans')
+          .select('water_kind, season, slot, label, rig, flies, where_text, why, meta')
+          .in('water_kind', [...new Set([kind, familyKind, 'stillwater_small'])]).limit(400)
+        planError = error
+        const rows = (allRows ?? []) as PlanDbRow[]
+        if (hasMeta(rows)) {
+          // New format. Only a kind with no plans at all falls back, to its own family.
+          const useKind = rows.some((r) => r.water_kind === kind) ? kind : familyKind
+          if (seasonClosed) {
+            // closed: no rows; the message already says until when
+          } else if (facts.lat == null || facts.lon == null) {
+            planMessage = 'No plan: this venue has no position to work out the day from.'
+          } else {
+            try {
+              enginePlan = dayPlan(buildPlanDoc(rows.filter((r) => r.water_kind === useKind)),
+                { ...facts, lat: facts.lat, lon: facts.lon, kind: useKind }, date)
+              planMessage = enginePlan.message
+            } catch (e) {
+              console.error('plan engine failed', e)
+              planMessage = 'Plan unavailable right now.'
+            }
+          }
+        } else {
+          // Old format (master has not loaded the new plans yet): the pre-309 choice of rows.
+          const pick = (k: string) => rows.filter((r) => r.water_kind === k && r.season === season)
+          planRows = pick(waterKindFor(archetype))
+          if (!planRows.length) planRows = pick('stillwater_small')
+        }
+      } else {
         ({ data: planRows, error: planError } = await sb.from('advice_tactical_plans')
           .select('slot, label, rig, flies, where_text, why')
-          .eq('water_kind', 'stillwater_small').eq('season', season).limit(10))
+          .eq('water_kind', waterKindFor(archetype)).eq('season', season).limit(10))
+        if (!planRows?.length) {
+          ({ data: planRows, error: planError } = await sb.from('advice_tactical_plans')
+            .select('slot, label, rig, flies, where_text, why')
+            .eq('water_kind', 'stillwater_small').eq('season', season).limit(10))
+        }
       }
       if (planError) console.error('advice_tactical_plans read failed', planError)
 
@@ -658,6 +710,16 @@ Deno.serve(async (req) => {
         cloud_pct: weather.cloud_cover_pct ?? null, precip_mm: weather.precip_mm,
       } : null
       const monthData = advice?.m?.[String(month).padStart(2, '0')] ?? null
+      // 309: the engine's rows keep the five fields the apps read (`flies` stays the text) and add
+      // from / to / fly_names / notes; the read of the day uses the eight buckets on the shifted month.
+      const fill = planTextFiller(daily ?? {})
+      const tacticalPlan = seasonClosed ? []
+        : enginePlan ? enginePlan.rows.map((r) => ({
+            label: fill(r.label), rig: fill(r.rig), flies: fill(r.flies_text), where: fill(r.where), why: fill(r.why),
+            from: r.from, to: r.to, fly_names: r.flies, notes: r.notes,
+          }))
+        : buildTacticalPlan(daily ?? {}, planRows ?? [])
+      const readMonth = enginePlan ? Number(enginePlan.effective_date.slice(5, 7)) : month
 
       // 284: a read error is logged and treated as no rows; it never fails the advice.
       let diaryDetail: DiaryDetail | null = null
@@ -677,9 +739,19 @@ Deno.serve(async (req) => {
       forecast_available: weather != null,
       forecast_note: weather ? null
         : 'No live forecast for this date (more than about 14 days ahead, or the weather service failed). Showing typical guidance for the month.',
-      read_text: daily ? buildReadText(daily, month) : null,
-      tactical_plan: buildTacticalPlan(daily ?? {}, planRows ?? []),
-      venue_flies: advice?.f ? filterFliesForMonth(advice.f, month, 12) : [],
+      read_text: !daily ? null : PLAN_ENGINE_V6
+        ? buildReadText(daily, readMonth, { eight: true, grayling: facts.species?.includes('grayling') ?? false })
+        : buildReadText(daily, month),
+      tactical_plan: tacticalPlan,
+      venue_flies: (advice?.f && !seasonClosed) ? filterFliesForMonth(advice.f, month, 12) : [],
+      ...(PLAN_ENGINE_V6 ? { // 309
+        plan_message: planMessage,
+        plan_kind: enginePlan?.kind ?? null,
+        plan_season: enginePlan?.season ?? null,
+        fishable: enginePlan?.fishable ?? null,
+        season_status: gate,
+        rules_line: rulesLine,
+      } : {}),
       monthly_hatches: (monthData?.h ?? []).map((h: Record<string, string>) => ({
         species: h.sp, family: h.fa || null, time_of_day: h.tod || null, notes: h.no || null })),
       monthly_narrative: monthData?.wn || null,
@@ -716,7 +788,7 @@ Deno.serve(async (req) => {
       } : weather,
       confidence_tier: confidenceTier,
       confidence_score: confidence?.confidence_score ?? null,
-      fly_recommendations: flyRecs.slice(0, 12),
+      fly_recommendations: seasonClosed ? [] : flyRecs.slice(0, 12), // 309: none on a closed day
       weather_effects: relevantEffects.slice(0, 6).map((e) => ({
         variable: e.variable,
         condition: e.condition_value,
@@ -747,7 +819,10 @@ Deno.serve(async (req) => {
     }
 
     /* ── optional prose generation via Lovable AI ── */
-    if (includeProse && ADVICE_V3) {
+    if (includeProse && ADVICE_V3 && seasonClosed) {
+      // 309: a closed water gets no paid advice text; the plan message says until when.
+      structured.prose_note = (v3.plan_message as string | null) ?? 'Closed'
+    } else if (includeProse && ADVICE_V3) {
       // 262: Claude, under the 247 quota. Quota is taken here, right before the paid call, so a
       // cache hit or a no-prose request costs nothing. A refusal or failure still returns the
       // structured advice; the cache rule below leaves such a response out.
@@ -805,7 +880,7 @@ Deno.serve(async (req) => {
     // A prose request whose prose failed is returned but not cached, so the next call retries the
     // AI rather than serving empty advice for 6 hours.
     // 296: advice for a provisional venue is never cached: the cache is shared by everyone.
-    if ((!includeProse || structured.prose) && isListed(venue.lifecycle)) {
+    if ((!includeProse || structured.prose || seasonClosed) && isListed(venue.lifecycle)) {
       const expiresAt = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString()
       if (SAFE_CACHE_V7) {
         // 306: expired rows go when a new one is written, so the table cannot only grow.
@@ -890,6 +965,10 @@ function buildProsePrompt(data: Record<string, unknown>): string {
     // 284: one line of diary facts, with the counts they rest on
     if (DIARY_ON && data.diary_detail) {
       prompt += `${diaryFactsLine(data.diary_detail as DiaryDetail, new Date(data.date as string).getMonth() + 1)}\n`
+    }
+    // 309: the fishery's own rules, which the text must not contradict
+    if (PLAN_ENGINE_V6 && data.rules_line) {
+      prompt += `Fishery rules (the advice must not contradict these, and must not suggest anything they forbid): ${capString(String(data.rules_line), 400)}\n`
     }
     prompt += `Use only the flies named in the data above; do not name any other fly.\n`
     if (PROSE_FACTS_V4) {

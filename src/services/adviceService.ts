@@ -294,7 +294,11 @@ export interface VenueAdviceResponse {
   prose?: string | null
   prose_note?: string | null
   read_text?: string | null
-  tactical_plan?: { label: string; rig: string; flies: string; where: string; why: string }[]
+  tactical_plan?: { label: string; rig: string; flies: string; where: string; why: string; from?: string; to?: string; fly_names?: string[]; notes?: string[] }[]
+  // 309
+  plan_message?: string | null
+  season_status?: { open: boolean; reopens: string | null }
+  rules_line?: string | null
   venue_flies?: { n: string; r?: string }[]
   top_spots?: { name: string; mentions?: number }[]
   monthly_hatches?: { species: string; family?: string | null; time_of_day?: string | null; notes?: string | null }[]
