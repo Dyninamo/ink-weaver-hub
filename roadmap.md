@@ -88,3 +88,6 @@
 - [x] 306 applied 2026-12-10 (0049–0051): advice sharing from the Dashboard writes its own links (SMS removed); no invented forecast; a matching-rig save is a use; purge clears rigs, lines and outreach; security S3–S13 (S1/S2 are 307, S14 deferred). 222 tests pass. Nothing called live, as asked.
 - [ ] 306 open: publish (Update) for the share dialog, shared-session page and rig save; Claude's live probes; `venue_station_map` and `venue_aliases` are registered publish targets but not on the allowed list (now refused); `forecast_override` is admin-only.
 
+
+- [x] 309 part applied 2026-12-11 (0054): `venue_plan_facts` table, `advice_tactical_plans.meta`, two hatch-calendar columns; tier 3 flies read `fly_water_type_monthly` behind `PLAN_ENGINE_V6`.
+- [ ] 309 open: Tasks 2 and 3 (plan engine, 81-case test, season gate, rules line, eight-bucket read text, three new water kinds) wait on the three attached files, which did not arrive.

@@ -46,6 +46,7 @@ export type Database = {
         Row: {
           flies: string
           label: string
+          meta: string | null
           rig: string
           season: string
           slot: number
@@ -57,6 +58,7 @@ export type Database = {
         Insert: {
           flies: string
           label: string
+          meta?: string | null
           rig: string
           season: string
           slot: number
@@ -67,6 +69,7 @@ export type Database = {
         Update: {
           flies?: string
           label?: string
+          meta?: string | null
           rig?: string
           season?: string
           slot?: number
@@ -4502,9 +4505,11 @@ export type Database = {
       }
       species_hatch_calendar: {
         Row: {
+          evidence: string | null
           hatch_intensity: string | null
           hatch_time_of_day: string | null
           id: number
+          latitude_band: string | null
           month: number
           notes: string | null
           region_id: number | null
@@ -4514,9 +4519,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          evidence?: string | null
           hatch_intensity?: string | null
           hatch_time_of_day?: string | null
           id: number
+          latitude_band?: string | null
           month: number
           notes?: string | null
           region_id?: number | null
@@ -4525,9 +4532,11 @@ export type Database = {
           water_type_id?: number | null
         }
         Update: {
+          evidence?: string | null
           hatch_intensity?: string | null
           hatch_time_of_day?: string | null
           id?: number
+          latitude_band?: string | null
           month?: number
           notes?: string | null
           region_id?: number | null
@@ -6321,6 +6330,61 @@ export type Database = {
             referencedColumns: ["venue_id"]
           },
         ]
+      }
+      venue_plan_facts: {
+        Row: {
+          altitude_ft: number | null
+          boats: number | null
+          built_at: string | null
+          closes: string | null
+          flags: string | null
+          kind: string | null
+          latitude: number | null
+          longitude: number | null
+          method_bans: string | null
+          opens: string | null
+          rules_line: string | null
+          seasons: string | null
+          single_fly: number | null
+          species: string | null
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          altitude_ft?: number | null
+          boats?: number | null
+          built_at?: string | null
+          closes?: string | null
+          flags?: string | null
+          kind?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          method_bans?: string | null
+          opens?: string | null
+          rules_line?: string | null
+          seasons?: string | null
+          single_fly?: number | null
+          species?: string | null
+          venue_id: string
+        }
+        Update: {
+          altitude_ft?: number | null
+          boats?: number | null
+          built_at?: string | null
+          closes?: string | null
+          flags?: string | null
+          kind?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          method_bans?: string | null
+          opens?: string | null
+          rules_line?: string | null
+          seasons?: string | null
+          single_fly?: number | null
+          species?: string | null
+          venue_id?: string
+        }
+        Relationships: []
       }
       venue_preferences: {
         Row: {

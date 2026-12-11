@@ -29,6 +29,10 @@ const SAVE_QUERY_V5 = true
 // (never as a pattern), uncached builds are counted per user, and expired cache rows are removed
 // on write. false = the pre-306 order and key (the documented rollback).
 const SAFE_CACHE_V7 = true
+// 309: day plans from the plan engine (`_shared/plan_engine.ts`) with the venue's facts, the season
+// gate, the rules line, and tier 3 flies from fly_water_type_monthly instead of
+// wt_monthly_fly_advice. false = the 262–306 behaviour. Cache key suffix `-e9`.
+const PLAN_ENGINE_V6 = true
 const BUILD_DAILY_CAP = 200
 // 284: what shared diaries show at the venue (`diary_detail`, cached, the same for everyone) and
 // the caller's own record there (`personal_record`, per user, never cached). Needs ADVICE_V3.
@@ -315,7 +319,7 @@ Deno.serve(async (req) => {
     }
 
     /* ── cache check ── */
-    const keySuffix = `-${date}-${premium}-${includeProse ? 'prose' : 'data'}${MATCH_V2 ? '-m2' : ''}${ADVICE_V3 ? '-v3' : ''}${PROSE_FACTS_V4 ? '-p4' : ''}${DIARY_ON ? '-d6' : ''}`
+    const keySuffix = `-${date}-${premium}-${includeProse ? 'prose' : 'data'}${MATCH_V2 ? '-m2' : ''}${ADVICE_V3 ? '-v3' : ''}${PROSE_FACTS_V4 ? '-p4' : ''}${DIARY_ON ? '-d6' : ''}${PLAN_ENGINE_V6 ? '-e9' : ''}`
     let cacheKey = `venue-advice-${venueId || venueName}${keySuffix}`
     const readCache = async (key: string) => {
       const { data } = await sb
@@ -421,7 +425,13 @@ Deno.serve(async (req) => {
       // condition advice
       sb.from('wt_condition_advice').select('*').eq('water_type_id', waterTypeId).limit(20),
       // water-type monthly flies
-      sb.from('wt_monthly_fly_advice').select('*').eq('water_type_id', waterTypeId).eq('month', month).order('rank', { ascending: true }).limit(10),
+      PLAN_ENGINE_V6
+        // 309: the catalogue's own month table; 'main' sorts before 'secondary'
+        ? sb.from('fly_water_type_monthly').select('pattern_name, suitability')
+            .eq('water_type_id', waterTypeId).eq('month', month).in('suitability', ['main', 'secondary'])
+            .order('suitability', { ascending: true }).order('pattern_name', { ascending: true }).limit(10)
+            .then((r) => ({ ...r, data: (r.data ?? []).map((f) => ({ fly_name: f.pattern_name as string, fly_style: null as string | null, confidence: null as number | null })) }))
+        : sb.from('wt_monthly_fly_advice').select('*').eq('water_type_id', waterTypeId).eq('month', month).order('rank', { ascending: true }).limit(10),
       // 262: the venue's advice sections (projected on master from its slice)
       ADVICE_V3
         ? sb.from('venue_slices').select('advice, slice_built_at').eq('venue_id', venue.venue_id).maybeSingle()
