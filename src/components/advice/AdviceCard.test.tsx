@@ -36,10 +36,9 @@ describe("AdviceCard", () => {
     expect(t).toContain("Weather data from MET Norway");
     expect(t).toContain("07:21 - 10:55");
     expect(t).toContain("check opening hours");
-    expect(t).toContain("Strong");
+    expect(t).toContain("STRONG");
     expect(t).toContain("Venue-specific advice · 438 reports · score 81.2 · data from 11 Dec 2026");
     expect(t).not.toContain("stillwater_large");
-    expect(t).not.toContain("STRONG");
   });
 
   it("shows at most 12 flies, 10 spots and 6 notes", () => {
@@ -80,5 +79,29 @@ describe("AdviceCard", () => {
     const html = renderToStaticMarkup(<AdviceCard advice={closed} />);
     expect(headings(html)).toEqual(["Fishery rules"]);
     expect(text(html)).toContain("Closed until 22 March.");
+  });
+
+  // 313: the house look (spec section 6).
+  it("is one card with the gild left border, ranks flies 01, 02 and colours the rating pill", () => {
+    const html = renderToStaticMarkup(
+      <AdviceCard advice={grafham} ghillie={{ status: "ok", narrative: "Fish deep.", chips: [], confidence: "high" }} />,
+    );
+    expect(html.match(/data-advice-card/g)).toHaveLength(1);
+    expect(html.startsWith("<div")).toBe(true);
+    const root = html.slice(0, html.indexOf(">") + 1);
+    expect(root).toContain('data-testid="advice-card"');
+    expect(root).toContain("border-left:3px solid var(--gild-500)");
+    expect(root).toContain("background:var(--paper-50)");
+    // No shadcn Card per section.
+    expect(html).not.toContain("shadow-sm");
+    const firstFly = text(html.slice(html.indexOf(">", html.indexOf("data-advice-fly")) + 1)).trim();
+    expect(firstFly.startsWith("01 Booby STRONG")).toBe(true);
+    const pill = html.match(/<span data-advice-rating[^>]*>STRONG<\/span>/)?.[0] ?? "";
+    expect(pill).toContain("background:#4A6741");
+    expect(text(html)).toContain(
+      "CANONICAL = master-curated · STRONG = 10+ videos, recent · MEDIUM = moderate · EMERGING/ANECDOTAL = thin signal.",
+    );
+    expect(html).toContain('<span class="not-italic font-bold" style="color:#E8788A">CANONICAL</span>');
+    expect(html).toContain('<span class="not-italic font-bold" style="color:#4A6741">STRONG</span>');
   });
 });

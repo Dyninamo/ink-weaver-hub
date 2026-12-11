@@ -2,43 +2,50 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { coreName, resolveAdviceVenue, venueInQuestion, type AdviceVenue } from "./adviceVenue";
+import { resolveAdviceVenue, venueInQuestion, type AdviceVenue } from "./adviceVenue";
 import { parseAdviceDate } from "./shared/advice_date";
 import { dateNoteFor, inAdviceWindow } from "@/components/advice/adviceText";
+import listedNames from "./shared/fixtures/listed_venue_names.json";
 
-const venues: AdviceVenue[] = [
-  { venue_id: "AW-GRAFHAM", name: "Grafham Water", aliases: {} },
-  { venue_id: "AW-RUTLAND", name: "Rutland Water", aliases: [] },
-  { venue_id: "R-TEST", name: "River Test" },
-  { venue_id: "R-ITCHEN", name: "River Itchen" },
-  { venue_id: "HOMEF", name: "Home Fishery" },
-  { venue_id: "ITCHEN-ABBAS", name: "River Itchen - Itchen Abbas", aliases: ["abbas beat"] },
-];
-const home: AdviceVenue = { venue_id: "AW-RUTLAND", name: "Rutland Water" };
-const picked: AdviceVenue = { venue_id: "R-TEST", name: "River Test" };
+// 313: the listed venues' names as read from the venue directory on 2026-12-11.
+const venues: AdviceVenue[] = (listedNames as string[]).map((name, i) => ({ venue_id: `V${i}`, name }));
+const named = (n: string): AdviceVenue => venues.find((v) => v.name === n)!;
+const home = named("Rutland Water");
+const picked = named("River Itchen");
 
 describe("which venue a question is about", () => {
-  it("picks Grafham Water from 'what flies for grafham tomorrow'", () => {
-    expect(resolveAdviceVenue("what flies for grafham tomorrow", venues, { home })).toEqual({ venue: venues[0], source: "question" });
+  it.each([
+    ["what flies for grafham tomorrow", "Grafham Water"],
+    ["test at stockbridge", "River Test"],
+    ["brown trout on the dee", "Dee"],
+    ["chatton lakes", "Chatton Trout Fishery"],
+    ["upper irfon next week", "Upper Irfon"],
+  ])("reads %j as %s", (question, venue) => {
+    expect(resolveAdviceVenue(question, venues, { home })).toEqual({ venue: named(venue), source: "question" });
   });
   it("falls back to the home venue for 'what leader for buzzers?'", () => {
     expect(resolveAdviceVenue("what leader for buzzers?", venues, { home })).toEqual({ venue: home, source: "home" });
   });
   it("uses the picked venue before the home venue, and a named venue before both", () => {
     expect(resolveAdviceVenue("what leader for buzzers?", venues, { picked, home })?.source).toBe("picker");
-    expect(resolveAdviceVenue("Grafham Water on Saturday?", venues, { picked, home })?.venue.venue_id).toBe("AW-GRAFHAM");
+    expect(resolveAdviceVenue("Grafham Water on Saturday?", venues, { picked, home })?.venue.name).toBe("Grafham Water");
     expect(resolveAdviceVenue("what leader for buzzers?", venues, {})).toBeNull();
   });
-  it("takes an exact name first, else the longest name in the question, and reads aliases", () => {
-    expect(venueInQuestion("river itchen", venues)?.venue_id).toBe("R-ITCHEN");
-    expect(venueInQuestion("dries on the River Itchen - Itchen Abbas today", venues)?.venue_id).toBe("ITCHEN-ABBAS");
-    expect(venueInQuestion("is the abbas beat fishing?", venues)?.venue_id).toBe("ITCHEN-ABBAS");
+  it("matches against the list it is given, and a new list replaces the old one", () => {
+    const few: AdviceVenue[] = [{ venue_id: "A", name: "Rutland Water" }];
+    expect(venueInQuestion("grafham tomorrow", few)).toBeNull();
+    expect(venueInQuestion("rutland tomorrow", few)?.venue_id).toBe("A");
+    expect(venueInQuestion("grafham tomorrow", venues)?.name).toBe("Grafham Water");
+    expect(venueInQuestion("grafham tomorrow", [])).toBeNull();
   });
-  it("does not take a common word for a venue", () => {
-    expect(coreName("Home Fishery")).toBeNull();
-    expect(coreName("River Test")).toBeNull();
-    expect(venueInQuestion("best fly for my home water to test this evening?", venues)).toBeNull();
-    expect(venueInQuestion("grafhams", venues)).toBeNull();
+});
+
+describe("the phone's matcher files", () => {
+  it.each([
+    ["venueQueryCore.ts", "64fab159848349d284508a584885d9a9d07088ef275b21265417077e186509ba"],
+    ["queryStopwords.ts", "98e28ce578dc75acc588d2ec71e3b74bd2e8c461c54eafa24fa85b5f4b6ff2cd"],
+  ])("%s is the attached file, byte for byte", (file, sha) => {
+    expect(createHash("sha256").update(readFileSync(`src/lib/shared/${file}`)).digest("hex")).toBe(sha);
   });
 });
 

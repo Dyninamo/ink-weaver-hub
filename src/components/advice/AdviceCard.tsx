@@ -1,13 +1,12 @@
-// 312: the one advice card, used by /queries and /results so the two cannot differ.
+// 312: the one advice card (313: in the house look, spec section 6), used by /queries and /results so the two cannot differ.
 // Sections, headings and order are those of docs/ADVICE_SCREEN_SPEC.md section 4; a section
 // with no content is left out. Screen size changes the layout only.
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { VenueAdviceResponse } from "@/services/adviceService";
 import { MPH_PER_MS } from "@/services/adviceService";
 import { prettyDate } from "@/lib/shared/advice_date";
-import { clock, compassPoint, monthOf, oneDp, planKindLabel, ratingLabel, shortDate, tierLabel } from "./adviceText";
+import { clock, compassPoint, monthOf, oneDp, planKindLabel, shortDate, tierLabel } from "./adviceText";
 
 const CatchMap = lazy(() => import("@/components/FishingMap"));
 
@@ -24,70 +23,103 @@ export interface GhillieAnswer {
 }
 export const GHILLIE_UNAVAILABLE = "The Ghillie's written answer is not available right now.";
 
-function Section({ title, right, children, className }: { title: string; right?: ReactNode; children: ReactNode; className?: string }) {
+// 313: the house look (docs/ADVICE_SCREEN_SPEC.md section 6). One card; the colours are the
+// tokens in src/styles/tokens.css, so the dusk theme follows without anything here changing.
+const INK900 = "text-[color:var(--ink-900)]";
+const INK700 = "text-[color:var(--ink-700)]";
+const INK500 = "text-[color:var(--ink-500)]";
+const GILD700 = "text-[color:var(--gild-700)]";
+const RULE = "border-[color:var(--paper-200)]";
+const PROSE = `text-[14px] leading-[1.5] ${INK900}`;
+const BLOCK = "rounded-[6px] bg-[var(--paper-100)]";
+const LABEL = `text-[10px] font-bold uppercase tracking-[0.14em] ${INK500}`;
+const CARD_STYLE: CSSProperties = {
+  background: "var(--paper-50)",
+  border: "1px solid var(--paper-200)",
+  borderLeft: "3px solid var(--gild-500)",
+  borderRadius: 6,
+  padding: 20,
+};
+// The phone's warning colour (#B15A2E day, #C9704A dusk) is the existing --event-lost token.
+const WARN = "var(--event-lost)";
+
+export const RATING_COLOURS: Record<string, string> = {
+  CANONICAL: "#E8788A", STRONG: "#4A6741", MEDIUM: "#A8A23B", EMERGING: "#C28F5B", ANECDOTAL: "#6B7280", "WT-ONLY": "#7A8AA5",
+};
+const ratingKey = (r: string): string => r.trim().toUpperCase().replace(/[_\s]+/g, "-");
+const ratingColour = (r: string): string => RATING_COLOURS[ratingKey(r)] ?? RATING_COLOURS.ANECDOTAL;
+
+function Shell({ children, testId }: { children: ReactNode; testId?: string }) {
+  return <div data-testid={testId} data-advice-card style={CARD_STYLE}>{children}</div>;
+}
+
+function Section({ title, right, children, first }: { title: string; right?: ReactNode; children: ReactNode; first?: boolean }) {
   return (
-    <Card className={className}>
-      <CardContent className="p-4 space-y-2">
-        <div className="flex items-center justify-between gap-3">
-          <h2 data-advice-heading className="text-[11px] uppercase tracking-wider font-semibold text-primary">{title}</h2>
-          {right}
-        </div>
-        {children}
-      </CardContent>
-    </Card>
+    <section className={cn(!first && `mt-4 pt-[14px] border-t ${RULE}`)}>
+      <div className="flex items-center justify-between gap-3 mb-[10px]">
+        <h2 data-advice-heading className={LABEL}>{title}</h2>
+        {right}
+      </div>
+      <div className="space-y-2">{children}</div>
+    </section>
   );
 }
 
+function Notice({ children, warn }: { children: ReactNode; warn?: boolean }) {
+  return (
+    <p
+      className={`mt-3 px-3 py-2 rounded-[4px] bg-[var(--paper-100)] text-[12px] ${warn ? `font-semibold ${INK900}` : INK700}`}
+      style={{ borderLeft: `3px solid ${warn ? WARN : "var(--gild-500)"}` }}
+    >
+      {children}
+    </p>
+  );
+}
+
+/** A paper-100 block of label and value rows, with a rule between rows. */
+function Rows({ children }: { children: ReactNode }) {
+  return <div className={`${BLOCK} px-3 divide-y divide-[color:var(--paper-200)]`}>{children}</div>;
+}
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-mono text-right">{children}</span>
+    <div className="flex items-baseline gap-3 py-2">
+      <span className={`w-[92px] shrink-0 text-[12px] font-bold ${INK700}`}>{label}</span>
+      <span className={`text-[13px] tabular-nums ${INK900}`}>{children}</span>
     </div>
   );
 }
 
-const CHIP_CLASS: Record<string, string> = {
-  swap_in: "border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-400",
-  change_line: "border-sky-500/40 bg-sky-500/5 text-sky-700 dark:text-sky-400",
-  retrieve: "border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-400",
-  spot: "border-violet-500/40 bg-violet-500/5 text-violet-700 dark:text-violet-400",
-};
-
-/** Section 2. Also shown alone when there is no venue to build a card for. */
-export function GhillieSays({ ghillie }: { ghillie: GhillieAnswer }) {
+function GhillieSection({ ghillie, first }: { ghillie: GhillieAnswer; first?: boolean }) {
   const paragraphs = (ghillie.narrative ?? "").split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
   const chips = ghillie.chips ?? [];
   return (
     <Section
       title="Ghillie says"
-      className="border-primary/30 bg-primary/[0.02]"
+      first={first}
       right={ghillie.status === "ok" && ghillie.confidence ? (
-        <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-          {ghillie.confidence} confidence
-        </span>
+        <span className={`text-[10px] font-bold uppercase tracking-[0.14em] ${GILD700}`}>{ghillie.confidence} confidence</span>
       ) : undefined}
     >
       {ghillie.status === "loading" && (
         <div className="space-y-2" aria-live="polite">
-          <div className="h-2 w-2/3 bg-muted animate-pulse rounded" />
-          <div className="h-2 w-1/2 bg-muted animate-pulse rounded" />
-          <p className="text-xs text-muted-foreground pt-1">The Ghillie is thinking…</p>
+          <div className="h-2 w-2/3 bg-[var(--paper-200)] animate-pulse rounded" />
+          <div className="h-2 w-1/2 bg-[var(--paper-200)] animate-pulse rounded" />
+          <p className={`text-[12px] italic pt-1 ${INK500}`}>The Ghillie is thinking…</p>
         </div>
       )}
-      {ghillie.status === "failed" && <p className="text-sm text-muted-foreground">{GHILLIE_UNAVAILABLE}</p>}
+      {ghillie.status === "failed" && <p className={`text-[14px] leading-[1.5] ${INK500}`}>{GHILLIE_UNAVAILABLE}</p>}
       {ghillie.status === "ok" && (
         <>
-          {paragraphs.map((t, i) => <p key={i} className="text-sm leading-relaxed">{t}</p>)}
+          {paragraphs.map((t, i) => <p key={i} className={PROSE}>{t}</p>)}
           {chips.length > 0 && (
-            <div className="space-y-1.5 pt-1">
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Try this</p>
+            <div className="pt-1">
+              <p className={`${LABEL} mb-2`}>Try this</p>
               <div className="flex flex-wrap gap-1.5">
                 {chips.map((chip, i) => (
                   <span
                     key={i}
                     title={chip.detail}
-                    className={cn("px-2.5 py-1 rounded-full text-xs border inline-flex items-center gap-1", CHIP_CLASS[chip.category] ?? "border-border text-foreground")}
+                    className={`px-2.5 py-1 rounded-full text-[12px] border ${RULE} bg-[var(--paper-100)] ${INK900}`}
                   >
                     {chip.label}
                   </span>
@@ -99,6 +131,11 @@ export function GhillieSays({ ghillie }: { ghillie: GhillieAnswer }) {
       )}
     </Section>
   );
+}
+
+/** Section 2 as a card of its own, for when there is no venue to build a card for. */
+export function GhillieSays({ ghillie }: { ghillie: GhillieAnswer }) {
+  return <Shell><GhillieSection ghillie={ghillie} first /></Shell>;
 }
 
 function useWideScreen(): boolean {
@@ -163,33 +200,28 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
   const notRecorded = (v: string) => (v === "not_recorded" ? "not recorded" : v);
 
   return (
-    <div className="space-y-4" data-testid="advice-card">
+    <Shell testId="advice-card">
       {/* 0 Header */}
-      <header className="space-y-0.5">
-        <h1 className="text-xl font-semibold tracking-tight">{a.venue?.name ?? "Advice"}</h1>
-        {headerLine && <p className="text-sm text-muted-foreground">{headerLine}</p>}
-        {dateNote && <p className="text-xs text-muted-foreground">{dateNote}</p>}
+      <header>
+        <h1 className={`text-[22px] font-bold leading-tight ${INK900}`}>{a.venue?.name ?? "Advice"}</h1>
+        {headerLine && <p className={`text-[12px] mt-0.5 ${GILD700}`}>{headerLine}</p>}
+        <div className={`mt-3 border-t ${RULE}`} />
+        {dateNote && <p className={`text-[12px] italic mt-2 ${INK700}`}>{dateNote}</p>}
       </header>
 
       {/* 1 Notices */}
-      {!hasWeather && a.forecast_note && (
-        <p className="text-xs px-3 py-2 rounded-md bg-muted/50 text-muted-foreground">{a.forecast_note}</p>
-      )}
+      {!hasWeather && a.forecast_note && <Notice>{a.forecast_note}</Notice>}
 
       {/* 2 Ghillie says */}
-      {ghillie && <GhillieSays ghillie={ghillie} />}
+      {ghillie && <GhillieSection ghillie={ghillie} />}
 
-      <div className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 lg:items-start">
-        <div className="space-y-4">
+      <div className="lg:grid lg:grid-cols-2 lg:gap-x-8 lg:items-start">
+        <div>
           {/* 3 Season and rules */}
-          {closed && (
-            <p className="text-sm font-medium px-3 py-2 rounded-md border border-destructive/30 bg-destructive/5 text-foreground">
-              {a.plan_message || "Closed on this date."}
-            </p>
-          )}
+          {closed && <Notice warn>{a.plan_message || "Closed on this date."}</Notice>}
           {a.rules_line && (
             <Section title="Fishery rules">
-              <p className="text-sm leading-relaxed">{a.rules_line}</p>
+              <p className={PROSE}>{a.rules_line}</p>
             </Section>
           )}
 
@@ -197,7 +229,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
           {(hasWeather || forecast) && (
             <Section title="Conditions">
               {hasWeather && (
-                <div className="space-y-1">
+                <Rows>
                   {w!.temp_min_c != null && w!.temp_max_c != null ? (
                     <Row label="Temperature">
                       {oneDp(w!.temp_min_c)} to {oneDp(w!.temp_max_c)} °C{w!.temp_avg_c != null ? ` (mean ${oneDp(w!.temp_avg_c)} °C)` : ""}
@@ -211,22 +243,19 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
                   {w!.precip_mm != null && <Row label="Rain">{w!.precip_mm} mm</Row>}
                   {rise && set && <Row label="Sun">{rise} to {set}</Row>}
                   {w!.water_temp_c != null && <Row label="Water">about {oneDp(w!.water_temp_c)} °C (estimate)</Row>}
-                </div>
+                </Rows>
               )}
-              {hasWeather && a.weather_credit && <p className="text-[11px] text-muted-foreground">{a.weather_credit}</p>}
+              {hasWeather && a.weather_credit && <p className={`text-[11px] ${INK500}`}>{a.weather_credit}</p>}
               {forecast}
             </Section>
           )}
 
           {/* 5 River conditions */}
           {(river || a.river_note) && (
-            <Section
-              title="River conditions"
-              right={river?.state_label ? <span className="text-[10px] text-muted-foreground">{river.state_label}</span> : undefined}
-            >
+            <Section title="River conditions">
               {river ? (
                 <>
-                  <div className="space-y-1">
+                  <Rows>
                     {river.level?.latest != null && (
                       <Row label="Level">
                         {Number(river.level.latest).toFixed(2)} {river.level.unit ?? "m"}{river.level.trend ? ` · ${river.level.trend}` : ""}
@@ -237,20 +266,21 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
                         {Number(river.flow.latest).toFixed(2)} {river.flow.unit ?? "m³/s"}{river.flow.trend ? ` · ${river.flow.trend}` : ""}
                       </Row>
                     )}
-                    {river.recent_rain_mm_7d != null && <Row label="Rain, last 7 days">{river.recent_rain_mm_7d} mm</Row>}
+                    {river.recent_rain_mm_7d != null && <Row label="Rain, 7 days">{river.recent_rain_mm_7d} mm</Row>}
                     {river.forecast_rain_mm_ahead != null && <Row label="Rain ahead">{river.forecast_rain_mm_ahead} mm</Row>}
-                    {river.projected_trend && <Row label="Trend for the day">{river.projected_trend}</Row>}
-                  </div>
-                  {river.advice && <p className="text-sm text-muted-foreground leading-relaxed">{river.advice}</p>}
+                    {river.projected_trend && <Row label="Day trend">{river.projected_trend}</Row>}
+                  </Rows>
+                  {river.state_label && <p className={`text-[13px] font-bold ${INK900}`}>{river.state_label}</p>}
+                  {river.advice && <p className={PROSE}>{river.advice}</p>}
                   {(river.station?.label || riverReading?.latest_date) && (
-                    <p className="text-xs text-muted-foreground">
+                    <p className={`text-[11px] ${INK500}`}>
                       {river.station?.label ? `Gauge: ${river.station.label}` : "Gauge"}
                       {riverReading?.latest_date ? ` · reading from ${shortDate(riverReading.latest_date)}` : ""}
                     </p>
                   )}
                 </>
               ) : (
-                <p className="text-sm text-muted-foreground">{a.river_note}</p>
+                <p className={`text-[13px] ${INK700}`}>{a.river_note}</p>
               )}
             </Section>
           )}
@@ -258,34 +288,25 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
           {/* 6 Read of the day */}
           {a.read_text && (
             <Section title="Read of the day">
-              <p className="text-sm leading-relaxed">{a.read_text}</p>
+              <p className={PROSE}>{a.read_text}</p>
             </Section>
           )}
         </div>
 
-        <div className="space-y-4">
+        <div>
           {/* 7 Tactical plan */}
           {plan.length > 0 ? (
             <Section title="Tactical plan">
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {plan.map((row, i) => (
-                  <div key={i} className="rounded-md border border-border p-3 space-y-1.5">
-                    <p className="text-sm font-semibold whitespace-pre-line">{row.label}</p>
-                    <dl className="grid grid-cols-[3.5rem_1fr] gap-x-2 gap-y-1 text-sm">
-                      <dt className="text-xs text-muted-foreground uppercase tracking-wider pt-0.5">Rig</dt>
-                      <dd>{row.rig}</dd>
-                      <dt className="text-xs text-muted-foreground uppercase tracking-wider pt-0.5">Flies</dt>
-                      <dd>{row.flies}</dd>
-                      <dt className="text-xs text-muted-foreground uppercase tracking-wider pt-0.5">Where</dt>
-                      <dd>{row.where}</dd>
-                      <dt className="text-xs text-muted-foreground uppercase tracking-wider pt-0.5">Why</dt>
-                      <dd className="text-muted-foreground">{row.why}</dd>
-                      {(row.notes?.length ?? 0) > 0 && (
-                        <>
-                          <dt className="text-xs text-muted-foreground uppercase tracking-wider pt-0.5">Note</dt>
-                          <dd className="text-muted-foreground">{row.notes!.join(" · ")}</dd>
-                        </>
-                      )}
+                  <div key={i} className={`${BLOCK} p-3`}>
+                    <p className={`text-[13px] font-bold whitespace-pre-line ${INK900}`}>{row.label}</p>
+                    <dl className={`mt-2 grid grid-cols-[3.25rem_1fr] gap-x-2 gap-y-1.5 text-[12px] ${INK900}`}>
+                      <PlanField label="RIG">{row.rig}</PlanField>
+                      <PlanField label="FLIES">{row.flies}</PlanField>
+                      <PlanField label="WHERE">{row.where}</PlanField>
+                      <PlanField label="WHY">{row.why}</PlanField>
+                      {(row.notes?.length ?? 0) > 0 && <PlanField label="NOTE">{row.notes!.join(" · ")}</PlanField>}
                     </dl>
                   </div>
                 ))}
@@ -293,23 +314,38 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
             </Section>
           ) : !closed && a.plan_message ? (
             <Section title="Tactical plan">
-              <p className="text-sm">{a.plan_message}</p>
+              <p className={PROSE}>{a.plan_message}</p>
             </Section>
           ) : null}
 
           {/* 8 Top flies */}
           {flies.length > 0 && (
             <Section title={`Top flies for ${month}`}>
-              <div className="space-y-1.5">
+              <div className="space-y-2.5">
                 {flies.map((f, i) => (
-                  <div key={i} className="flex items-center justify-between gap-3 text-sm">
-                    <span>{f.n}</span>
-                    {f.r && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{ratingLabel(f.r)}</span>
-                    )}
+                  <div key={i} className="flex items-start gap-3" data-advice-fly>
+                    <span className="w-7 shrink-0 text-[18px] leading-[1.2] font-bold tabular-nums text-[color:var(--paper-300)]">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <div className="min-w-0">
+                      <p className={`text-[15px] font-bold leading-tight ${INK900}`}>{f.n}</p>
+                      {f.r && (
+                        <span
+                          data-advice-rating
+                          className="inline-block mt-1 px-1.5 py-[2px] rounded-[3px] text-[9px] leading-none font-extrabold tracking-[0.08em] text-white"
+                          style={{ background: ratingColour(f.r) }}
+                        >
+                          {ratingKey(f.r)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
+              <p className={`text-[11px] italic pt-1 ${INK500}`}>
+                <span className="not-italic font-bold" style={{ color: RATING_COLOURS.CANONICAL }}>CANONICAL</span> = master-curated ·{" "}
+                <span className="not-italic font-bold" style={{ color: RATING_COLOURS.STRONG }}>STRONG</span> = 10+ videos, recent · MEDIUM = moderate · EMERGING/ANECDOTAL = thin signal.
+              </p>
             </Section>
           )}
         </div>
@@ -318,11 +354,12 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
       {/* 9 Where to fish today */}
       {spots.length > 0 && (
         <Section title="Where to fish today">
-          <div className="space-y-1.5">
+          <div className="divide-y divide-[color:var(--paper-200)]">
             {spots.map((s, i) => (
-              <div key={i} className="flex items-center justify-between gap-3 text-sm">
-                <span>{s.name}</span>
-                {s.mentions != null && <span className="text-xs text-muted-foreground font-mono">{s.mentions} mentions</span>}
+              <div key={i} className="flex items-baseline gap-3 py-2 first:pt-0 last:pb-0">
+                <span className={`w-5 shrink-0 text-[13px] font-bold tabular-nums ${GILD700}`}>{i + 1}</span>
+                <span className={`flex-1 text-[14px] ${INK900}`}>{s.name}</span>
+                {s.mentions != null && <span className={`text-[11px] tabular-nums ${INK500}`}>{s.mentions} mentions</span>}
               </div>
             ))}
           </div>
@@ -332,12 +369,15 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
       {/* 10 Hatches */}
       {hatches.length > 0 && (
         <Section title={`Hatches in ${month}`}>
-          <div className="space-y-1.5">
+          <div className="space-y-2.5">
             {hatches.map((h, i) => (
-              <div key={i} className="text-sm">
-                <span>{h.species}</span>
-                {h.family && <span className="text-muted-foreground"> · {h.family}</span>}
-                {h.time_of_day && <p className="text-xs text-muted-foreground">{h.time_of_day}</p>}
+              <div key={i}>
+                <p className="text-[14px]">
+                  <span className={`font-bold ${INK900}`}>{h.species}</span>
+                  {h.family && <span className={INK500}> · {h.family}</span>}
+                </p>
+                {h.time_of_day && <p className={`text-[12px] ${INK500}`}>{h.time_of_day}</p>}
+                {h.notes && <p className={`text-[12px] italic ${INK500}`}>{h.notes}</p>}
               </div>
             ))}
           </div>
@@ -347,7 +387,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
       {/* 11 Month on this water type */}
       {a.monthly_narrative && (
         <Section title={`${month} on this water type`}>
-          <p className="text-sm leading-relaxed">{a.monthly_narrative}</p>
+          <p className={PROSE}>{a.monthly_narrative}</p>
         </Section>
       )}
 
@@ -357,8 +397,8 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
           <div className="space-y-3">
             {tips.map((t, i) => (
               <div key={i}>
-                <p className="text-sm font-semibold">{t.title}</p>
-                <p className="text-sm text-muted-foreground leading-relaxed">{t.content}</p>
+                <p className={`text-[13px] font-bold ${INK900}`}>{t.title}</p>
+                <p className={PROSE}>{t.content}</p>
               </div>
             ))}
           </div>
@@ -368,25 +408,25 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
       {/* 13 Your catches here */}
       {hasCatches && (
         <Section title="Your catches here">
-          <p className="text-sm">
+          <p className={PROSE}>
             {dd!.n_catches > 0
               ? `${dd!.n_catches} fish from ${dd!.n_sessions} ${dd!.n_sessions === 1 ? "session" : "sessions"} logged here in ${month}.`
               : `No catches logged here in ${month} yet; ${catchPoints.length} across the year.`}
           </p>
           {(dd!.month_flies?.length ?? 0) > 0 && (
-            <p className="text-sm"><span className="text-muted-foreground">Flies: </span>{dd!.month_flies.map((f) => `${f.fly} · ${f.n}`).join(", ")}</p>
+            <p className={PROSE}><span className={INK500}>Flies: </span>{dd!.month_flies.map((f) => `${f.fly} · ${f.n}`).join(", ")}</p>
           )}
           {(dd!.depth_retrieve?.length ?? 0) > 0 && (
             <div className="space-y-1">
               {dd!.depth_retrieve.slice(0, 3).map((r, i) => (
-                <p key={i} className="text-sm">
+                <p key={i} className={PROSE}>
                   {[r.depth_zone, r.retrieve, r.line_type].map(notRecorded).join(" · ")}: {r.n_catches} fish
                 </p>
               ))}
             </div>
           )}
           {dd!.best_hours && (
-            <p className="text-sm">Most fish {dd!.best_hours.from}:00 to {dd!.best_hours.to + 1}:00.</p>
+            <p className={PROSE}>Most fish {dd!.best_hours.from}:00 to {dd!.best_hours.to + 1}:00.</p>
           )}
           {wide && catchPoints.length > 0 && (
             <Suspense fallback={null}>
@@ -401,12 +441,23 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
               />
             </Suspense>
           )}
-          <p className="text-xs text-muted-foreground">From anglers who share their diary. No angler or session is shown.</p>
+          <p className={`text-[11px] ${INK500}`}>From anglers who share their diary. No angler or session is shown.</p>
         </Section>
       )}
 
       {/* 14 Footer */}
-      {footer.length > 0 && <p className="text-xs text-muted-foreground text-center">{footer.join(" · ")}</p>}
-    </div>
+      {footer.length > 0 && (
+        <p className={`mt-4 pt-[14px] border-t ${RULE} text-[11px] text-center ${INK500}`}>{footer.join(" · ")}</p>
+      )}
+    </Shell>
+  );
+}
+
+function PlanField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className={`pt-[2px] text-[9px] font-extrabold tracking-[0.14em] ${GILD700}`}>{label}</dt>
+      <dd>{children}</dd>
+    </>
   );
 }

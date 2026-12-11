@@ -99,3 +99,4 @@
 
 - [x] 312 applied 2026-12-11 (0057): `/queries` is the advice screen (venue and day from the question, one `AdviceCard` shared with `/results`), `ask-ghillie` answers from the same get-venue-advice answer with a dated cache; tab renamed "Advice". Deno 4/4, vitest 268/268.
 - [ ] 312 open: publish (Update); Claude's signed-in probes (nothing was run in a browser); owner/Claude to say whether the sections dropped from the `/results` venue card (rod average, methods, diary network, your performance, data confidence, your record here) should return.
+- [x] 313 applied 2026-12-11: `AdviceCard` restyled as one card in the house look (spec section 6); venue in a question found by the phone's `venueQueryCore.ts`. Vitest 274/274. Not opened in a browser; Claude probes. Preview only until published.

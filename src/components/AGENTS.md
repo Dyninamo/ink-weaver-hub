@@ -1,3 +1,5 @@
 # src/components — project rules
 - Map popups and any other imperative HTML are built from DOM nodes with `textContent` (`map/popupContent.ts`), never an HTML string with row values in it. Why: a shared report's locations ran the sharer's script (307).
 - A get-venue-advice answer is shown only by `advice/AdviceCard.tsx`, on `/queries` and `/results`; its sections, headings and order are `docs/ADVICE_SCREEN_SPEC.md` section 4, changed there first. `src/lib/shared/advice_date.ts` is the phone's and is never edited. Why: both apps must show the same card (312).
+- `advice/AdviceCard.tsx` is one card in the house look of `docs/ADVICE_SCREEN_SPEC.md` section 6: colours only from the `--paper-*`, `--ink-*`, `--gild-*` tokens (plus the spec's rating colours), no shadcn `Card` per section. Why: the dusk theme and the phone's card must match (313).
+- A venue named in a question is found only by `src/lib/shared/venueQueryCore.ts` (with `queryStopwords.ts`), the phone's files, never edited; `src/lib/adviceVenue.ts` hands it the listed venues. Why: two matchers gave different venues for the same question (313).
