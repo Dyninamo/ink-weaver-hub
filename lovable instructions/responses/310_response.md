@@ -1,6 +1,6 @@
 # 310 — response (APPLIED; unit tests only, nothing called live)
 
-**Date:** 2026-12-11. The header said "not sent"; applied because Nick uploaded it.
+**Date:** 2026-12-11. Commit: `ed1becb`. The header said "not sent"; applied because Nick uploaded it.
 
 ## Files changed
 
