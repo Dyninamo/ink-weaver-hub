@@ -1,0 +1,669 @@
+{
+ "venue": {
+  "venue_id": "AW-GRAFHAM",
+  "name": "Grafham Water",
+  "full_name": "Grafham Water",
+  "water_type_id": 2,
+  "river_name": null,
+  "latitude": 52.3,
+  "longitude": -0.3
+ },
+ "date": "2026-12-13",
+ "weather": {
+  "date": "2026-12-13",
+  "temp_max_c": 9.9,
+  "temp_min_c": 5.9,
+  "temp_avg_c": 7.9,
+  "wind_mean_ms": 4.7,
+  "wind_max_ms": 5.7,
+  "pressure_hpa": 1012,
+  "precip_mm": 0,
+  "sunrise": "2026-12-13T08:02",
+  "sunset": "2026-12-13T15:48",
+  "wind_direction_deg": 266,
+  "bands": {
+   "temp": "cool",
+   "wind": "light",
+   "pressure": "medium",
+   "precip": "dry"
+  },
+  "cloud_cover_pct": 87,
+  "past_air_mean_c": 7.3,
+  "precip_series": [
+   0,
+   0.2,
+   0.2,
+   0,
+   1.3,
+   0,
+   2.1,
+   0
+  ],
+  "target_air_mean_c": 7.9,
+  "rule_bands": {
+   "temperature": "cool",
+   "wind": "light",
+   "rainfall": "dry",
+   "water_temp": null,
+   "light": "overcast",
+   "river_state": null
+  },
+  "water_temp_c": 7.5,
+  "engine_bands": {
+   "temp_band": "Cool",
+   "wind_band": "Light",
+   "rain_band": "Dry",
+   "temp_wind": "Cool+Light",
+   "season": "Winter",
+   "day_type": "Weekend",
+   "daylight_band": "Short",
+   "wind_dir_sector": "W",
+   "temp_rain": "Cool+Dry"
+  }
+ },
+ "confidence_tier": "venue-specific",
+ "confidence_score": 81.2,
+ "fly_recommendations": [
+  {
+   "fly_name": "Snake",
+   "rank": 1,
+   "source": "venue-seasonal"
+  },
+  {
+   "fly_name": "Shrimp",
+   "rank": 2,
+   "source": "venue-seasonal"
+  },
+  {
+   "fly_name": "Booby",
+   "rank": 3,
+   "source": "venue-seasonal"
+  },
+  {
+   "fly_name": "Diawl Bach",
+   "rank": 4,
+   "source": "venue-seasonal"
+  },
+  {
+   "fly_name": "Humungus",
+   "rank": 5,
+   "source": "venue-seasonal"
+  },
+  {
+   "fly_name": "Gold Ribbed Hare's Ear",
+   "rank": 6,
+   "source": "venue-seasonal"
+  },
+  {
+   "fly_name": "Cormorant",
+   "rank": 7,
+   "source": "venue-seasonal"
+  },
+  {
+   "fly_name": "Cat's Whisker",
+   "rank": 8,
+   "source": "venue-seasonal"
+  },
+  {
+   "fly_name": "Minkie",
+   "rank": 9,
+   "source": "venue-seasonal"
+  },
+  {
+   "fly_name": "Buzzer",
+   "rank": 10,
+   "source": "condition-matched",
+   "confidence": 77
+  },
+  {
+   "fly_name": "Blob",
+   "rank": 11,
+   "source": "condition-matched",
+   "confidence": 73
+  },
+  {
+   "fly_name": "Black Lure",
+   "rank": 12,
+   "source": "condition-matched",
+   "confidence": 70
+  }
+ ],
+ "weather_effects": [],
+ "condition_advice": [
+  {
+   "condition_type": "temperature",
+   "condition_value": "cool",
+   "fly_adjustments": "Three or four buzzers or nymphs.",
+   "method_adjustments": "Long leader (15-20 ft), slow or static retrieve with lifts; find the feeding depth first.",
+   "catch_modifier": 1.2
+  },
+  {
+   "condition_type": "light",
+   "condition_value": "overcast",
+   "fly_adjustments": "Fish nearer the surface; buzzers, emergers, dries.",
+   "method_adjustments": "Cover open water.",
+   "catch_modifier": 1.1
+  },
+  {
+   "condition_type": "wind",
+   "condition_value": "light",
+   "fly_adjustments": "Dries, emergers, buzzers.",
+   "method_adjustments": "Fish down the wind lanes; cast just upwind of the last rise.",
+   "catch_modifier": 1.1
+  },
+  {
+   "condition_type": "rainfall",
+   "condition_value": "dry",
+   "fly_adjustments": "",
+   "method_adjustments": "Follow the fishery's level reports.",
+   "catch_modifier": 1
+  }
+ ],
+ "hatches": [],
+ "sunrise": "2026-12-13T08:02",
+ "sunset": "2026-12-13T15:48",
+ "prose": "At 7.5°C (estimated), Grafham is in classic cold-water mode, so fish will be deep and sluggish. Start your morning session from first light using a Di5 or Di7 sinking line with a 12–15 ft fluorocarbon leader. Count down to find the feeding depth, then work a Blob on the point with a Booby on the dropper; try Snake as an alternative. Focus on the dam wall and deep corners where cold water concentrates fish. Retrieve slowly or fish static with occasional lifts—this is the key to cold-water success.\n\nBy midday, switch to a Di3 or fast intermediate as the water may warm fractionally in the top layers. Work the deeper bays and drop-offs, trying Snake, Cat's Whisker, or an Orange Fritz Lure at different count-downs to locate where fish have lifted. The heavy cloud cover (87%) will keep fish active throughout the day, so don't expect a dead spell. The light westerly wind (11 mph) is ideal for working wind lanes; cast just upwind of any rises and drift your flies downwind.",
+ "schema_version": 3,
+ "generated_at": "2026-12-11T15:33:55.882Z",
+ "valid_for_date": "2026-12-13",
+ "archetype": "large_reservoir",
+ "forecast_available": true,
+ "weather_credit": "Weather data from MET Norway",
+ "forecast_note": null,
+ "read_text": "Cold-water conditions. Slow-retrieve tactics on stillwaters. Heavy cloud cover will keep fish active throughout the day — classic buzzer / subsurface conditions. Moderate wind up to 13 mph from the W — good for wind-lane tactics; fish the downwind end of drifts.",
+ "tactical_plan": [
+  {
+   "label": "07:21 - 10:55\nMorning",
+   "rig": "Di5 or Di7 sinking line, 12-15 ft fluorocarbon leader; count down",
+   "flies": "Blob on the point; Booby on the dropper where buoyant flies are allowed on sinking lines; Snake as a change.",
+   "where": "The deepest bank water: dam wall and deep corners.",
+   "why": "Cold water keeps fish deep and slow.",
+   "from": "07:21",
+   "to": "10:55",
+   "fly_names": [
+    "Blob",
+    "Booby",
+    "Snake"
+   ],
+   "notes": [
+    "check opening hours"
+   ]
+  },
+  {
+   "label": "10:55 - 13:55\nMidday",
+   "rig": "Di3 or fast intermediate; vary the count",
+   "flies": "Snake, Cat's Whisker or Orange Fritz Lure.",
+   "where": "Deeper bays and drop-offs.",
+   "why": "Fish may lift slightly as the top warms at midday; try each count.",
+   "from": "10:55",
+   "to": "13:55",
+   "fly_names": [
+    "Snake",
+    "Cat's Whisker",
+    "Orange Fritz Lure"
+   ],
+   "notes": []
+  },
+  {
+   "label": "13:55 - 15:03\nAfternoon",
+   "rig": "Intermediate or midge-tip, 12-15 ft leader",
+   "flies": "Buzzer, Diawl Bach and Cruncher.",
+   "where": "Sheltered margins on the sunny shore.",
+   "why": "The one window for buzzers in winter.",
+   "from": "13:55",
+   "to": "15:03",
+   "fly_names": [
+    "Buzzer",
+    "Diawl Bach",
+    "Cruncher"
+   ],
+   "notes": []
+  },
+  {
+   "label": "15:03 - 16:30\nLast of the light",
+   "rig": "Di3, 9 ft leader, single lure",
+   "flies": "Snake or Minkie.",
+   "where": "Back to the deep features.",
+   "why": "Short, and only where the fishery stays open to dusk.",
+   "from": "15:03",
+   "to": "16:30",
+   "fly_names": [
+    "Snake",
+    "Minkie"
+   ],
+   "notes": []
+  }
+ ],
+ "venue_flies": [
+  {
+   "n": "Booby",
+   "o": 43,
+   "r": "STRONG",
+   "s": 210.8,
+   "cm": 11,
+   "hm": [],
+   "su": "main"
+  },
+  {
+   "n": "Buzzer",
+   "o": 14,
+   "r": "STRONG",
+   "s": 196.1,
+   "cm": 12,
+   "hm": [],
+   "su": "main"
+  },
+  {
+   "n": "Snake",
+   "o": 28,
+   "r": "STRONG",
+   "s": 130.3,
+   "cm": 11,
+   "hm": [],
+   "su": "main"
+  },
+  {
+   "n": "Shrimp",
+   "o": 32,
+   "r": "STRONG",
+   "s": 126.1,
+   "cm": 11,
+   "hm": [],
+   "su": "main"
+  },
+  {
+   "n": "Diawl Bach",
+   "o": 24,
+   "r": "STRONG",
+   "s": 109,
+   "cm": 10,
+   "hm": [],
+   "su": "main"
+  },
+  {
+   "n": "Cruncher",
+   "o": 14,
+   "r": "STRONG",
+   "s": 89.1,
+   "cm": 8,
+   "hm": [],
+   "su": "main"
+  },
+  {
+   "n": "Blob",
+   "o": 13,
+   "r": "STRONG",
+   "s": 85.6,
+   "cm": 11,
+   "hm": [],
+   "su": "main"
+  },
+  {
+   "n": "FAB",
+   "o": 19,
+   "r": "STRONG",
+   "s": 59,
+   "cm": 8,
+   "hm": [],
+   "su": "main"
+  },
+  {
+   "n": "Hare's Ear",
+   "o": 18,
+   "r": "STRONG",
+   "s": 54.6,
+   "cm": 8,
+   "hm": [],
+   "su": "main"
+  },
+  {
+   "n": "Killer Shrimp",
+   "o": 14,
+   "r": "STRONG",
+   "s": 49.5,
+   "cm": 7,
+   "hm": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "su": "main"
+  },
+  {
+   "n": "Foam Daddy",
+   "o": 4,
+   "r": "MEDIUM",
+   "s": 27.6,
+   "cm": 6,
+   "hm": [],
+   "su": "main"
+  },
+  {
+   "n": "Cormorant",
+   "o": 2,
+   "r": "MEDIUM",
+   "s": 26.5,
+   "cm": 8,
+   "hm": [],
+   "su": "main"
+  }
+ ],
+ "plan_message": null,
+ "plan_kind": "stillwater_large",
+ "plan_season": "winter",
+ "fishable": [
+  "07:21",
+  "16:30"
+ ],
+ "season_status": {
+  "open": true,
+  "reopens": null
+ },
+ "rules_line": null,
+ "monthly_hatches": [
+  {
+   "species": "Bloodworm",
+   "family": "Worms/Leeches",
+   "time_of_day": "all day near the bed; larvae out morning and early evening",
+   "notes": "Chironomid larvae in the bed silt all year. Most important in winter when other food is scarce; wave action dislodges th"
+  },
+  {
+   "species": "Killer Shrimp",
+   "family": "Crustaceans",
+   "time_of_day": null,
+   "notes": "Invasive Dikerogammarus on stony margins, walls, pontoons and weed, only where established: Grafham, Pitsford, Rutland, "
+  },
+  {
+   "species": "Roach Fry",
+   "family": "Baitfish",
+   "time_of_day": "early and late; watch for scattering fry and gulls",
+   "notes": "Lowland reservoirs with roach, not acid upland ones. Fry bashing around weedbeds, walls and dams in autumn; Rutland's bi"
+  },
+  {
+   "species": "Buzzer/Chironomid",
+   "family": "Flat Winged / True Flies",
+   "time_of_day": "mild afternoons; also dawn and dusk on dull, frosty days",
+   "notes": "Larvae in the bed silt at every depth; pupae hatch over open water and in wind lanes. Top reservoir food; upland waters "
+  },
+  {
+   "species": "Corixa/Water Boatman",
+   "family": "Crustaceans",
+   "time_of_day": "dawn, dusk and dull days; rises for air all day",
+   "notes": "Lives in shallow, weedy margins all year; best in September, active June-October, a few in April-May. Little sign of win"
+  },
+  {
+   "species": "Freshwater Shrimp",
+   "family": "Crustaceans",
+   "time_of_day": "dull weather and low light; hides by day",
+   "notes": "Gammarus in weedy and stony margins all year; most taken early spring to midsummer while spawning, otherwise hidden. A p"
+  },
+  {
+   "species": "Water Louse/Hoglouse",
+   "family": "Crustaceans",
+   "time_of_day": null,
+   "notes": "Asellus on silt and weed in the margins all year. Slow egg-carrying females are heavily eaten; most fed on July-Septembe"
+  },
+  {
+   "species": "Water Snail",
+   "family": "Molluscs",
+   "time_of_day": null,
+   "notes": "In weedbeds all year; matters once or twice a year when snails float just under the surface to move, usually in late Jul"
+  }
+ ],
+ "monthly_narrative": null,
+ "top_spots": [
+  {
+   "name": "North Shore",
+   "mentions": 40
+  },
+  {
+   "name": "Deep Water Point",
+   "mentions": 33
+  },
+  {
+   "name": "Hedge End",
+   "mentions": 29
+  },
+  {
+   "name": "G Buoy",
+   "mentions": 27
+  },
+  {
+   "name": "Hill Farm",
+   "mentions": 25
+  },
+  {
+   "name": "Dam",
+   "mentions": 24
+  },
+  {
+   "name": "Pylon Point",
+   "mentions": 23
+  },
+  {
+   "name": "G Marker",
+   "mentions": 17
+  },
+  {
+   "name": "The Seat",
+   "mentions": 13
+  },
+  {
+   "name": "Willows",
+   "mentions": 11
+  },
+  {
+   "name": "G Bank",
+   "mentions": 10
+  },
+  {
+   "name": "Sanctuary Bay",
+   "mentions": 10
+  }
+ ],
+ "diary_detail": {
+  "points": [
+   {
+    "latitude": 52.30571,
+    "longitude": -0.33782,
+    "month": 4,
+    "year": 2026,
+    "species": "Rainbow Trout",
+    "fly_name": "Snake",
+    "fly_size": 8,
+    "method": "Nymph/Buzzer",
+    "depth_zone": null,
+    "retrieve": null,
+    "line_type": "Floating"
+   },
+   {
+    "latitude": 52.30579,
+    "longitude": -0.33795,
+    "month": 4,
+    "year": 2026,
+    "species": "Rainbow Trout",
+    "fly_name": "Snake",
+    "fly_size": 8,
+    "method": "Nymph/Buzzer",
+    "depth_zone": null,
+    "retrieve": null,
+    "line_type": "Floating"
+   },
+   {
+    "latitude": 52.30571,
+    "longitude": -0.33781,
+    "month": 4,
+    "year": 2026,
+    "species": "Rainbow Trout",
+    "fly_name": "Snake",
+    "fly_size": 8,
+    "method": "Nymph/Buzzer",
+    "depth_zone": null,
+    "retrieve": null,
+    "line_type": "Floating"
+   },
+   {
+    "latitude": 52.30603,
+    "longitude": -0.33915,
+    "month": 4,
+    "year": 2026,
+    "species": "Rainbow Trout",
+    "fly_name": "Zonker",
+    "fly_size": 6,
+    "method": "Nymph/Buzzer",
+    "depth_zone": null,
+    "retrieve": "Figure of eight",
+    "line_type": "Floating"
+   },
+   {
+    "latitude": 52.29207,
+    "longitude": -0.32682,
+    "month": 4,
+    "year": 2026,
+    "species": "Rainbow Trout",
+    "fly_name": "Zonker",
+    "fly_size": 6,
+    "method": "Nymph/Buzzer",
+    "depth_zone": null,
+    "retrieve": "Figure of eight",
+    "line_type": "Floating"
+   },
+   {
+    "latitude": 52.30976,
+    "longitude": -0.32234,
+    "month": 4,
+    "year": 2026,
+    "species": "Rainbow Trout",
+    "fly_name": "Snake",
+    "fly_size": 10,
+    "method": "Lure",
+    "depth_zone": null,
+    "retrieve": "Fast retrieve",
+    "line_type": "Di-3"
+   },
+   {
+    "latitude": 52.30949,
+    "longitude": -0.3313,
+    "month": 4,
+    "year": 2026,
+    "species": "Rainbow Trout",
+    "fly_name": "Snake",
+    "fly_size": 10,
+    "method": "Lure",
+    "depth_zone": null,
+    "retrieve": "Slow retrieve",
+    "line_type": "Di-3"
+   },
+   {
+    "latitude": 52.29103,
+    "longitude": -0.28861,
+    "month": 8,
+    "year": 2026,
+    "species": "Rainbow Trout",
+    "fly_name": "Zonker",
+    "fly_size": 10,
+    "method": "Lure",
+    "depth_zone": null,
+    "retrieve": "Fast retrieve",
+    "line_type": "Di-7"
+   },
+   {
+    "latitude": 52.2854,
+    "longitude": -0.28925,
+    "month": 5,
+    "year": 2026,
+    "species": "Rainbow Trout",
+    "fly_name": "Bloodworm",
+    "fly_size": 12,
+    "method": "Buzzer",
+    "depth_zone": null,
+    "retrieve": "Slow retrieve",
+    "line_type": "Floating"
+   },
+   {
+    "latitude": 52.28818,
+    "longitude": -0.28656,
+    "month": 11,
+    "year": 2026,
+    "species": "Rainbow Trout",
+    "fly_name": "Zonker",
+    "fly_size": 10,
+    "method": "Lure",
+    "depth_zone": "Upper",
+    "retrieve": null,
+    "line_type": "Midge Tip"
+   },
+   {
+    "latitude": 52.29639,
+    "longitude": -0.31101,
+    "month": 11,
+    "year": 2026,
+    "species": "Rainbow Trout",
+    "fly_name": "Cat's Whisker",
+    "fly_size": 10,
+    "method": "Lure",
+    "depth_zone": null,
+    "retrieve": null,
+    "line_type": "Midge Tip"
+   },
+   {
+    "latitude": 52.29421,
+    "longitude": -0.29051,
+    "month": 11,
+    "year": 2026,
+    "species": "Rainbow Trout",
+    "fly_name": "Zonker",
+    "fly_size": 8,
+    "method": "Lure",
+    "depth_zone": "Upper",
+    "retrieve": "Slow retrieve",
+    "line_type": "Midge Tip"
+   },
+   {
+    "latitude": 52.29215,
+    "longitude": -0.30582,
+    "month": 11,
+    "year": 2026,
+    "species": "Rainbow Trout",
+    "fly_name": "Zonker",
+    "fly_size": 8,
+    "method": "Lure",
+    "depth_zone": "Upper",
+    "retrieve": "Slow retrieve",
+    "line_type": "Floating"
+   }
+  ],
+  "month_points": 0,
+  "month_flies": [],
+  "depth_retrieve": [],
+  "catch_times": [],
+  "best_hours": null,
+  "n_catches": 0,
+  "n_sessions": 0
+ },
+ "venue_tips": [
+  {
+   "title": "Red head hot spot enhances shrimp pattern",
+   "content": "Adding a small red head or red tag to shrimp patterns can provoke additional takes on Grafham. Red features prominently in many successful Grafham patterns and seem to trigger fish when shrimp are abundant in the water."
+  },
+  {
+   "title": "Fish are often near water structure features",
+   "content": "Look for and fish near structure such as the water tower or dam wall areas. Structure attracts fish and provides productive fishing spots."
+  }
+ ],
+ "n_reports": 438,
+ "slice_built_at": "2026-12-11T14:46:54.796576+00:00",
+ "river_conditions": null,
+ "river_note": null,
+ "prose_note": null,
+ "personal_record": null
+}
