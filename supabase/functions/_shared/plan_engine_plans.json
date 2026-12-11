@@ -1,0 +1,5995 @@
+{
+ "_about": {
+  "what": "Proposed replacement for config/tactical_plans.json (advice audit fix, root cause 6). Not loaded: config/ is untouched. It needs the engine changes in engine_notes before it can go live.",
+  "written": "2026-12-10",
+  "inputs": [
+   "config/tactical_plans.json",
+   "scripts/advise/load_tactical_plans.py",
+   "C:/code/ink-weaver-hub/supabase/functions/_shared/advice_templates.ts",
+   "C:/code/ink-weaver-hub/supabase/functions/get-venue-advice/index.ts (lines 625-640: plan read)",
+   "FishingDiary/src/lib/adviceTemplates.ts (RN copy of seasonBucket and the plan reader)",
+   "docs/ADVICE_AUDIT_2026-12.md",
+   "data/advice/audit_20261210/results.json",
+   "data/advice/flies/*.md (sourced fly briefings)",
+   "master DB tables flies, fly_water_type_monthly, venues_new (read only)"
+  ],
+  "row_format": "Each plan row keeps the five strings the loader and both apps already read: [label, rig, flies, where, why]. A sixth element (an object) is new; load_tactical_plans.py takes r[:5] and the RN reader takes r[0..4], so both ignore it today. Its keys: window {from, to} (anchors, see engine_notes.time_windows); flies (exact flies.name values; the only fly names the row offers); requires (optional row conditions, see engine_notes.row_conditions); team (true when the rig is a team of flies); sources (repo paths; audit entries are '<results.json> :: <venue id> month <n>'). Added by the checker: optional (a list of {method, flies}: methods the row names as one option among others; see engine_notes.row_conditions.optional) and source_note (present where a row has no venue or briefing source of its own).",
+  "labels": "Labels no longer carry clock times. The engine prints the computed window before the label (engine_notes.time_windows).",
+  "checked": "2026-12-10, by the checker (Fable). See checked_by_fable and check_notes at the end of this file."
+ },
+ "water_kind_map": {
+  "large_reservoir": "stillwater_large",
+  "medium_fishery": "stillwater_small",
+  "small_commercial": "stillwater_small",
+  "hill_loch": "stillwater_wild",
+  "lough": "stillwater_wild",
+  "spate": "river_spate",
+  "freestone": "river_spate",
+  "salmon_river": "river_spate",
+  "chalk_stream": "river_chalk",
+  "limestone": "river_chalk",
+  "spring_fed": "river_chalk",
+  "mixed": "stillwater_small",
+  "stocked_loch": "stillwater_stocked_loch",
+  "upland_reservoir": "stillwater_upland",
+  "small_stream": "river_small_stream"
+ },
+ "season_buckets": {
+  "winter": [
+   11,
+   12,
+   1,
+   2
+  ],
+  "early_spring": [
+   3
+  ],
+  "spring": [
+   4
+  ],
+  "late_spring": [
+   5
+  ],
+  "early_summer": [
+   6
+  ],
+  "summer": [
+   7,
+   8
+  ],
+  "early_autumn": [
+   9
+  ],
+  "autumn": [
+   10
+  ]
+ },
+ "kind_check_water_types": {
+  "stillwater_small": [
+   1
+  ],
+  "stillwater_large": [
+   2
+  ],
+  "stillwater_wild": [
+   7
+  ],
+  "stillwater_stocked_loch": [
+   2,
+   7
+  ],
+  "stillwater_upland": [
+   2,
+   7
+  ],
+  "river_spate": [
+   3,
+   5
+  ],
+  "river_chalk": [
+   4,
+   6
+  ],
+  "river_small_stream": [
+   3,
+   5
+  ],
+  "_note": "water_type_id values each kind's flies were checked against (every fly at least 'occasional' in every month of the bucket, in every listed type). New kinds use two types because their venues are filed under either (stocked lochs as 7 or 2; upland reservoirs as 2)."
+ },
+ "kind_defaults": {
+  "_note": "Opening hours to assume when a venue has no hours of its own (venue_rules, audit root cause 3, does not exist yet). null = no assumption: the window is clipped to daylight only and the first slot says 'check opening hours'.",
+  "stillwater_small": {
+   "assume_open": "08:00",
+   "assume_close": null,
+   "why": "Every small stillwater whose hours the audit found opens between 08:00 and 09:00: Craigluscar 09:00, Garnffrwd 08:00, Chatton 08:30, Swanswater 08:00, Barn Elms 09:00, Burnhouse 08:00 (day tickets 08:00-16:00). Closing varies (Swanswater 16:00 in January and February, Chatton 17:00 on Saturdays), so no closing time is assumed.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: CRW-0032 month 4",
+    "data/advice/audit_20261210/results.json :: SWF-0009 month 7",
+    "data/advice/audit_20261210/results.json :: SWF-0047 month 6",
+    "data/advice/audit_20261210/results.json :: CRW-0094 month 2",
+    "data/advice/audit_20261210/results.json :: SWF-0041 month 9",
+    "data/advice/audit_20261210/results.json :: CRW-0018 month 5"
+   ]
+  },
+  "stillwater_large": {
+   "assume_open": null,
+   "assume_close": null,
+   "why": "None of the six audited 'large reservoirs' was really one, so the audit holds no hours for a true large reservoir; nothing found to assume. With no opening time the engine falls back to civil dawn, so this kind's rows are anchored to solar noon and sunset, never to an offset from 'open'."
+  },
+  "stillwater_wild": {
+   "assume_open": null,
+   "assume_close": null,
+   "why": "Wild lochs are usually fished in daylight; no source for set hours."
+  },
+  "stillwater_stocked_loch": {
+   "assume_open": "08:00",
+   "assume_close": null,
+   "why": "Menteith opens at 08:00; its evening session (to 22:00) runs 1 May to 15 August only.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: CRW-0063 month 4",
+    "data/advice/audit_20261210/results.json :: CRW-0063 month 8"
+   ]
+  },
+  "stillwater_upland": {
+   "assume_open": "08:00",
+   "assume_close": null,
+   "why": "Brenig's spring timetable found by the reviewer was 08:00-17:00; one venue only, so no closing time is assumed.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: SWF-0017 month 3"
+   ]
+  },
+  "river_spate": {
+   "assume_open": null,
+   "assume_close": null,
+   "why": "No source for set hours on spate rivers."
+  },
+  "river_small_stream": {
+   "assume_open": null,
+   "assume_close": null,
+   "why": "No source for set hours."
+  },
+  "river_chalk": {
+   "assume_open": "09:30",
+   "assume_close": null,
+   "why": "The usual Test beat day is about 09:30 to dusk.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: CS-TEST month 4",
+    "data/advice/audit_20261210/results.json :: CS-TEST month 8"
+   ]
+  }
+ },
+ "plans": {
+  "stillwater_small__winter": [
+   [
+    "Morning",
+    "Floating line or midge-tip, 15 ft leader; retrieve very slowly or let it hang",
+    "Buzzer (size 12-14, black) on the point, Bloodworm on the dropper.",
+    "The deepest water you can reach, and any inflow.",
+    "Cold stocked fish are slow: a slow sink-and-hang beats a fast retrieve.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Buzzer",
+      "Bloodworm"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0073 month 2",
+      "data/advice/audit_20261210/results.json :: CRW-0094 month 2",
+      "data/advice/audit_20261210/results.json :: SWF-0047 month 11"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Floating line or intermediate; slow figure-of-eight with long pauses",
+    "Blob (orange) or Egg Fly on the point, Diawl Bach on the dropper.",
+    "Drop-offs and the deeper margins.",
+    "The warmest hours of a short day; give them to your most reliable method.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+90"
+     },
+     "flies": [
+      "Blob",
+      "Egg Fly",
+      "Diawl Bach"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0073 month 2",
+      "data/advice/audit_20261210/results.json :: CRW-0094 month 2",
+      "data/advice/audit_20261210/results.json :: SWF-0047 month 11"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Floating line, long leader; buzzer or bloodworm fished static, under an indicator where the fishery allows one",
+    "Buzzer or App's Bloodworm, fished static.",
+    "Margins and reed edges with some depth.",
+    "A static fly often outfishes a moving one once fish have found it; let the wind drift it.",
+    {
+     "window": {
+      "from": "solar_noon+90",
+      "to": "sunset-45"
+     },
+     "flies": [
+      "Buzzer",
+      "App's Bloodworm"
+     ],
+     "optional": [
+      {
+       "method": "indicator",
+       "flies": []
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0073 month 2"
+     ]
+    }
+   ],
+   [
+    "Last of the light",
+    "Intermediate line, single lure; 20 minutes of active retrieve",
+    "Cat's Whisker or Snake (a single-hook Snake where tandem hooks are banned).",
+    "Cover the water that produced earlier.",
+    "Stocked fish often switch on briefly before dark. Where the fishery shuts before dusk, use the last 20 minutes before closing.",
+    {
+     "window": {
+      "from": "sunset-45",
+      "to": "close"
+     },
+     "flies": [
+      "Cat's Whisker",
+      "Snake"
+     ],
+     "optional": [
+      {
+       "method": "tandem_lure",
+       "flies": [
+        "Snake"
+       ]
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0094 month 2",
+      "data/advice/audit_20261210/results.json :: CRW-0073 month 2",
+      "data/advice/audit_20261210/results.json :: SWF-0029 month 10"
+     ]
+    }
+   ]
+  ],
+  "stillwater_small__early_spring": [
+   [
+    "Morning",
+    "Floating line or midge-tip, 15 ft leader; or a buzzer under an indicator",
+    "Buzzer (size 12-14) or Bloodworm; Cat's Whisker only in the days after a stocking.",
+    "Margins catching the morning sun; the downwind corner.",
+    "March is the changeover month: indicator-fished buzzers come first, lures only for freshly stocked fish.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Buzzer",
+      "Bloodworm",
+      "Cat's Whisker"
+     ],
+     "optional": [
+      {
+       "method": "indicator",
+       "flies": []
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0009 month 3"
+     ]
+    }
+   ],
+   [
+    "Midday buzzer window",
+    "Floating line, long leader, two- or three-fly team",
+    "Buzzer on the point, Diawl Bach in the middle, Cruncher on the top dropper.",
+    "Where the morning drift has gathered hatching buzzers.",
+    "The warmest part of a cold day is the main window.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Cruncher"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0009 month 3",
+      "data/advice/audit_20261210/results.json :: CRW-0032 month 4"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Floating line; a small dry only if fish rise",
+    "Diawl Bach or Damsel Nymph fished slowly; Shipman's Buzzer or Shuttlecocks (size 14-16) to rising fish.",
+    "Wherever fish show; otherwise open water.",
+    "There is no evening rise in March; on a mild afternoon fish may take a buzzer emerger.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Diawl Bach",
+      "Damsel Nymph",
+      "Shipman's Buzzer",
+      "Shuttlecocks"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0009 month 3",
+      "data/advice/audit_20261210/results.json :: CRW-0032 month 4"
+     ]
+    }
+   ]
+  ],
+  "stillwater_small__spring": [
+   [
+    "Morning",
+    "Intermediate or slow sinker (Di3 in a cold snap), retrieved slowly",
+    "Cat's Whisker, Yellow Dancer or Blob.",
+    "Deeper water off the margins.",
+    "On a cold April morning, most of all in the north, slow lures are the banker for stocked fish; on a mild one go straight to the buzzers.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-90"
+     },
+     "flies": [
+      "Cat's Whisker",
+      "Yellow Dancer",
+      "Blob"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0032 month 4",
+      "data/advice/audit_20261210/results.json :: CRW-0063 month 4"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Floating line, buzzers on a team or under an indicator",
+    "Buzzer on the point, Diawl Bach on the dropper; App's Bloodworm under an indicator.",
+    "Sheltered water with some depth.",
+    "Buzzer fishing on a straight line improves through the month as the water warms.",
+    {
+     "window": {
+      "from": "solar_noon-90",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "App's Bloodworm"
+     ],
+     "optional": [
+      {
+       "method": "indicator",
+       "flies": []
+      }
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0032 month 4"
+     ]
+    }
+   ],
+   [
+    "Late afternoon",
+    "Floating line, 12-15 ft leader",
+    "Diawl Bach or Damsel Nymph; Shipman's Buzzer if fish rise; Hawthorn Fly in the last week of April if blown onto the water.",
+    "Downwind margins.",
+    "Dries only if fish show; there is no regular evening rise before May.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Diawl Bach",
+      "Damsel Nymph",
+      "Shipman's Buzzer",
+      "Hawthorn Fly"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0032 month 4",
+      "data/advice/audit_20261210/results.json :: CRW-0063 month 4",
+      "data/advice/flies/hawthorn-fly.md"
+     ]
+    }
+   ]
+  ],
+  "stillwater_small__late_spring": [
+   [
+    "Morning",
+    "Floating line, 12 ft leader, two- or three-fly team",
+    "Buzzer, Diawl Bach and Damsel Nymph.",
+    "Weed edges and warming margins.",
+    "Buzzers and damsels are both active.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-90"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Damsel Nymph"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0029 month 5"
+     ]
+    }
+   ],
+   [
+    "Dry-fly window",
+    "Floating line, 12 ft leader, single dry or dry and dropper",
+    "Hawthorn Fly or Black Gnat when they are on the water; Shipman's Buzzer otherwise.",
+    "Downwind of trees and hedges, where terrestrials land.",
+    "Hawthorn flies are blown onto the water for two to four weeks from late April, later further north.",
+    {
+     "window": {
+      "from": "solar_noon-90",
+      "to": "solar_noon+120"
+     },
+     "flies": [
+      "Hawthorn Fly",
+      "Black Gnat",
+      "Shipman's Buzzer"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0029 month 5",
+      "data/advice/audit_20261210/results.json :: CRW-0018 month 5",
+      "data/advice/flies/hawthorn-fly.md"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Floating line or intermediate, 12 ft leader",
+    "Damsel Nymph or Cruncher; Hopper if fish are up; Blob as a change.",
+    "Weed beds and any cruising fish.",
+    "Cover depth until fish show, then go to the top.",
+    {
+     "window": {
+      "from": "solar_noon+120",
+      "to": "sunset-60"
+     },
+     "flies": [
+      "Damsel Nymph",
+      "Cruncher",
+      "Hopper",
+      "Blob"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0029 month 5"
+     ]
+    }
+   ],
+   [
+    "Evening rise",
+    "Floating line, long leader, buzzer emergers in the film",
+    "Shipman's Buzzer, Bob's Bits or Shuttlecocks; Suspender Shipman's for fussy fish.",
+    "Calm water with rising fish.",
+    "The May evening rise on small waters is to hatching buzzers; sedges and daddies come later.",
+    {
+     "window": {
+      "from": "sunset-60",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Shipman's Buzzer",
+      "Bob's Bits",
+      "Shuttlecocks",
+      "Suspender Shipman's"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0029 month 5",
+      "data/advice/audit_20261210/results.json :: CRW-0018 month 5"
+     ]
+    }
+   ]
+  ],
+  "stillwater_small__early_summer": [
+   [
+    "Morning",
+    "Floating line, two- or three-fly team",
+    "Buzzer, Diawl Bach and Damsel Nymph.",
+    "Margins and weed edges.",
+    "June is usually good all-day fishing unless there is a heatwave.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Damsel Nymph"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0047 month 6"
+     ]
+    }
+   ],
+   [
+    "Day",
+    "Floating line; small dries when fish show",
+    "Damsel Nymph or Diawl Bach; Hopper or Foam Beetle to fish near the top.",
+    "Open water and weed beds.",
+    "In a heatwave fish deep and slow instead (see the conditions rules).",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Damsel Nymph",
+      "Diawl Bach",
+      "Hopper",
+      "Foam Beetle"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0047 month 6"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Floating line, dry and emerger",
+    "Hopper, Shipman's Buzzer or Bob's Bits.",
+    "Sheltered margins.",
+    "Fish come up as the light softens.",
+    {
+     "window": {
+      "from": "sunset-180",
+      "to": "sunset-30"
+     },
+     "flies": [
+      "Hopper",
+      "Shipman's Buzzer",
+      "Bob's Bits"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0073 month 6",
+      "data/advice/audit_20261210/results.json :: SWF-0047 month 6"
+     ]
+    }
+   ],
+   [
+    "Last light",
+    "Floating line, single dry",
+    "Deer Hair Sedge or Hopper.",
+    "Wherever rises show.",
+    "Evening sedges start in June; daddies are a late-summer fly.",
+    {
+     "window": {
+      "from": "sunset-30",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Deer Hair Sedge",
+      "Hopper"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0073 month 6",
+      "data/advice/flies/sedge.md"
+     ]
+    }
+   ]
+  ],
+  "stillwater_small__summer": [
+   [
+    "First session",
+    "Floating line, 12 ft leader",
+    "Damsel Nymph, Diawl Bach or Buzzer.",
+    "Margins before the sun reaches them.",
+    "The coolest fishable hours of the day.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-150"
+     },
+     "flies": [
+      "Damsel Nymph",
+      "Diawl Bach",
+      "Buzzer"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0009 month 7",
+      "data/advice/audit_20261210/results.json :: CRW-0032 month 8"
+     ]
+    }
+   ],
+   [
+    "Heat of the day",
+    "Indicator or slow sink-tip; fish deep and slow",
+    "Buzzer or App's Bloodworm under an indicator; Damsel Nymph on a slow sink-tip; Hopper in a ripple if fish rise.",
+    "The deepest water and shaded margins.",
+    "Warm water sends fish down; expect the middle of the day to be slow.",
+    {
+     "window": {
+      "from": "solar_noon-150",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Buzzer",
+      "App's Bloodworm",
+      "Damsel Nymph",
+      "Hopper"
+     ],
+     "optional": [
+      {
+       "method": "indicator",
+       "flies": []
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0032 month 8"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Floating line, dry and dropper",
+    "Hopper or Deer Hair Sedge; Daddy Long Legs from August.",
+    "Weed-bed edges, sheltered margins.",
+    "The evening is the main event in summer.",
+    {
+     "window": {
+      "from": "sunset-180",
+      "to": "sunset-30"
+     },
+     "flies": [
+      "Hopper",
+      "Deer Hair Sedge",
+      "Daddy Long Legs"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0009 month 7",
+      "data/advice/audit_20261210/results.json :: CRW-0073 month 6",
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ],
+   [
+    "Dusk",
+    "Floating line, single dry",
+    "Deer Hair Sedge or Shipman's Buzzer.",
+    "Any rising fish.",
+    "Sedges hatch into dark.",
+    {
+     "window": {
+      "from": "sunset-30",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Deer Hair Sedge",
+      "Shipman's Buzzer"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0009 month 7",
+      "data/advice/flies/sedge.md"
+     ]
+    }
+   ]
+  ],
+  "stillwater_small__early_autumn": [
+   [
+    "Morning margins",
+    "Floating line, slow retrieve",
+    "Corixa, Buzzer or Diawl Bach.",
+    "The margins and shallow corners.",
+    "Fish feed in the margins early in September.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-120"
+     },
+     "flies": [
+      "Corixa",
+      "Buzzer",
+      "Diawl Bach"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0041 month 9"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Intermediate line, counting down",
+    "Damsel Nymph, or Cat's Whisker or Blob for freshly stocked fish.",
+    "Deeper water, most of all in bright sun.",
+    "Bright September middays push fish down.",
+    {
+     "window": {
+      "from": "solar_noon-120",
+      "to": "solar_noon+120"
+     },
+     "flies": [
+      "Damsel Nymph",
+      "Cat's Whisker",
+      "Blob"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0041 month 9"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Floating line, dry in the ripple",
+    "Daddy Long Legs or Hopper.",
+    "Downwind of grass banks on a breezy day.",
+    "September is crane-fly time.",
+    {
+     "window": {
+      "from": "solar_noon+120",
+      "to": "sunset-60"
+     },
+     "flies": [
+      "Daddy Long Legs",
+      "Hopper"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0041 month 9",
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ],
+   [
+    "Last 90 minutes",
+    "Floating line, dries",
+    "Deer Hair Sedge, Daddy Long Legs or Shipman's Buzzer.",
+    "Calm water with rising fish.",
+    "Sedges, daddies and buzzers all bring fish up late in the day.",
+    {
+     "window": {
+      "from": "sunset-60",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Deer Hair Sedge",
+      "Daddy Long Legs",
+      "Shipman's Buzzer"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0041 month 9"
+     ]
+    }
+   ]
+  ],
+  "stillwater_small__autumn": [
+   [
+    "Morning",
+    "Floating or slow intermediate line",
+    "Damsel Nymph, Minkie or Appetiser.",
+    "Margins and weed edges, where fish chase fry.",
+    "October fish come into the margins after fry.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Damsel Nymph",
+      "Minkie",
+      "Appetiser"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0029 month 10"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Floating line and a long leader: two nymphs on the droppers, and where buoyant flies are allowed a FAB on the point to make a washing line",
+    "Red Diawl Bach and Cormorant on the droppers; FAB on the point.",
+    "Open water and drop-off edges.",
+    "Fish chase well while the water is still above about 10 °C. Buoyant flies go on a floating line only: some fisheries ban them on sinking lines.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "FAB",
+      "Red Diawl Bach",
+      "Cormorant"
+     ],
+     "optional": [
+      {
+       "method": "buoyant_lure",
+       "flies": [
+        "FAB"
+       ]
+      }
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0018 month 10",
+      "data/advice/audit_20261210/results.json :: SWF-0047 month 11"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Intermediate line; Di3 in a cold snap",
+    "Cat's Whisker, Minkie or Snake (a single-hook Snake where tandem hooks are banned) for freshly stocked fish.",
+    "Deeper water near the margins.",
+    "Lures for freshly stocked fish.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "sunset-30"
+     },
+     "flies": [
+      "Cat's Whisker",
+      "Snake",
+      "Minkie"
+     ],
+     "optional": [
+      {
+       "method": "tandem_lure",
+       "flies": [
+        "Snake"
+       ]
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0029 month 10"
+     ]
+    }
+   ],
+   [
+    "Last light",
+    "Floating line",
+    "Daddy Long Legs or Hopper if fish rise.",
+    "Sheltered bays in the last sun.",
+    "October evenings are short; fish while the light lasts.",
+    {
+     "window": {
+      "from": "sunset-30",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Daddy Long Legs",
+      "Hopper"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0029 month 10",
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ]
+  ],
+  "stillwater_large__winter": [
+   [
+    "Morning",
+    "Di5 or Di7 sinking line, 12-15 ft fluorocarbon leader; count down",
+    "Blob on the point; Booby on the dropper where buoyant flies are allowed on sinking lines; Snake as a change.",
+    "The deepest bank water: dam wall and deep corners.",
+    "Cold water keeps fish deep and slow.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Blob",
+      "Booby",
+      "Snake"
+     ],
+     "optional": [
+      {
+       "method": "buoyant_on_sinker",
+       "flies": [
+        "Booby"
+       ]
+      },
+      {
+       "method": "tandem_lure",
+       "flies": [
+        "Snake"
+       ]
+      }
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "config/tactical_plans.json :: stillwater_large__winter (existing plan, reworked)"
+     ],
+     "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
+    }
+   ],
+   [
+    "Midday",
+    "Di3 or fast intermediate; vary the count",
+    "Snake, Cat's Whisker or Orange Fritz Lure.",
+    "Deeper bays and drop-offs.",
+    "Fish may lift slightly as the top warms at midday; try each count.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+120"
+     },
+     "flies": [
+      "Snake",
+      "Cat's Whisker",
+      "Orange Fritz Lure"
+     ],
+     "optional": [
+      {
+       "method": "tandem_lure",
+       "flies": [
+        "Snake"
+       ]
+      }
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "config/tactical_plans.json :: stillwater_large__winter (existing plan, reworked)"
+     ],
+     "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
+    }
+   ],
+   [
+    "Afternoon",
+    "Intermediate or midge-tip, 12-15 ft leader",
+    "Buzzer, Diawl Bach and Cruncher.",
+    "Sheltered margins on the sunny shore.",
+    "The one window for buzzers in winter.",
+    {
+     "window": {
+      "from": "solar_noon+120",
+      "to": "sunset-45"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Cruncher"
+     ],
+     "team": true,
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "config/tactical_plans.json :: stillwater_large__winter (existing plan, reworked)"
+     ],
+     "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
+    }
+   ],
+   [
+    "Last of the light",
+    "Di3, 9 ft leader, single lure",
+    "Snake or Minkie.",
+    "Back to the deep features.",
+    "Short, and only where the fishery stays open to dusk.",
+    {
+     "window": {
+      "from": "sunset-45",
+      "to": "close"
+     },
+     "flies": [
+      "Snake",
+      "Minkie"
+     ],
+     "optional": [
+      {
+       "method": "tandem_lure",
+       "flies": [
+        "Snake"
+       ]
+      }
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "config/tactical_plans.json :: stillwater_large__winter (existing plan, reworked)"
+     ],
+     "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
+    }
+   ]
+  ],
+  "stillwater_large__early_spring": [
+   [
+    "Morning",
+    "Di3 or Di5; slow retrieve",
+    "Blob or Cat's Whisker; Booby where buoyant flies are allowed on sinking lines.",
+    "Deeper bank water out of the wind.",
+    "March water is cold; sinking lines first.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Blob",
+      "Cat's Whisker",
+      "Booby"
+     ],
+     "optional": [
+      {
+       "method": "buoyant_on_sinker",
+       "flies": [
+        "Booby"
+       ]
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0017 month 3",
+      "data/advice/audit_20261210/results.json :: CRW-0063 month 4"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Intermediate, or floating line on a mild day",
+    "Buzzer and Diawl Bach or Cruncher on the droppers, with a Blob on the point.",
+    "Sheltered bays.",
+    "Buzzers only when the day is mild.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Cruncher",
+      "Blob"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0017 month 3"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Intermediate",
+    "Snake, Humungus or Minkie.",
+    "Drop-offs and points.",
+    "Cover water slowly as the light goes.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "sunset"
+     },
+     "flies": [
+      "Snake",
+      "Humungus",
+      "Minkie"
+     ],
+     "optional": [
+      {
+       "method": "tandem_lure",
+       "flies": [
+        "Snake"
+       ]
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0017 month 3"
+     ]
+    }
+   ]
+  ],
+  "stillwater_large__spring": [
+   [
+    "Morning",
+    "Intermediate or slow sinker; floating line with buzzers if mild",
+    "Blob or Cat's Whisker; Buzzer team if fish are up.",
+    "Downwind shore.",
+    "Start deeper and come up as the water warms.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Blob",
+      "Cat's Whisker",
+      "Buzzer"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0063 month 4"
+     ]
+    }
+   ],
+   [
+    "Buzzer window",
+    "Floating line, team of buzzers; where buoyant flies are allowed, a washing line with a buoyant fly on the point; drogue from a boat",
+    "Buzzer and Diawl Bach on the droppers, Cruncher as a change; Booby on the point for the washing line.",
+    "Wind lanes on the downwind shore.",
+    "Midday buzzer hatches lift fish through the water.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+180"
+     },
+     "flies": [
+      "Booby",
+      "Buzzer",
+      "Diawl Bach",
+      "Cruncher"
+     ],
+     "optional": [
+      {
+       "method": "buoyant_lure",
+       "flies": [
+        "Booby"
+       ]
+      }
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0063 month 4"
+     ]
+    }
+   ],
+   [
+    "Late afternoon",
+    "Floating line, long leader",
+    "Buzzer; Shipman's Buzzer if fish rise; Hawthorn Fly in the last week of April.",
+    "Sheltered bays.",
+    "Dries only to rising fish; no regular evening rise before May.",
+    {
+     "window": {
+      "from": "solar_noon+180",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Buzzer",
+      "Shipman's Buzzer",
+      "Hawthorn Fly"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0063 month 4",
+      "data/advice/flies/hawthorn-fly.md"
+     ]
+    }
+   ]
+  ],
+  "stillwater_large__late_spring": [
+   [
+    "Morning",
+    "Floating line, 18 ft leader, three-fly team",
+    "Buzzer, Diawl Bach and Cruncher.",
+    "Sheltered bays; the downwind shore with a {cardinal} wind.",
+    "Buzzers are the main food in May.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-90"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Cruncher"
+     ],
+     "team": true,
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "config/tactical_plans.json :: stillwater_large__late_spring (existing plan, reworked)"
+     ],
+     "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
+    }
+   ],
+   [
+    "Hatch window",
+    "Dry and dropper on a floating line",
+    "Hawthorn Fly or Black Gnat when they are on the water; Shipman's Buzzer otherwise.",
+    "Downwind of trees; wind lanes.",
+    "Hawthorns are blown onto the water for a few weeks from late April.",
+    {
+     "window": {
+      "from": "solar_noon-90",
+      "to": "solar_noon+120"
+     },
+     "flies": [
+      "Hawthorn Fly",
+      "Black Gnat",
+      "Shipman's Buzzer"
+     ],
+     "sources": [
+      "data/advice/flies/hawthorn-fly.md",
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Midge-tip or intermediate, 12 ft leader",
+    "Damsel Nymph or Cruncher; Blob as a change.",
+    "Wind-lane drifts; weedy margins.",
+    "Damsel nymphs are on the move by mid-May; cover 3-12 ft.",
+    {
+     "window": {
+      "from": "solar_noon+120",
+      "to": "sunset-60"
+     },
+     "flies": [
+      "Damsel Nymph",
+      "Cruncher",
+      "Blob"
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "config/tactical_plans.json :: stillwater_large__late_spring (existing plan, reworked)"
+     ],
+     "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
+    }
+   ],
+   [
+    "Evening rise",
+    "Floating line, long leader",
+    "Shipman's Buzzer, Bob's Bits or Hopper.",
+    "Sheltered bays with rising fish.",
+    "Fish rise to hatching buzzers; daddies come later in the year.",
+    {
+     "window": {
+      "from": "sunset-60",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Shipman's Buzzer",
+      "Bob's Bits",
+      "Hopper"
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "config/tactical_plans.json :: stillwater_large__late_spring (existing plan, reworked)"
+     ],
+     "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
+    }
+   ]
+  ],
+  "stillwater_large__early_summer": [
+   [
+    "Morning",
+    "Floating line, team of three",
+    "Buzzer, Diawl Bach and Damsel Nymph.",
+    "Open water over 8-15 ft.",
+    "June fishes well through the day in normal weather.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Damsel Nymph"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0047 month 6"
+     ]
+    }
+   ],
+   [
+    "Day",
+    "Floating line in wind lanes; Di3 in bright heat",
+    "Hopper or Coch-y-Bonddu near the top; Damsel Nymph or Blob deeper.",
+    "Wind lanes; deeper water in bright sun.",
+    "Beetle falls in June bring fish to the top where rough grass, bracken or moorland runs down to the water.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Hopper",
+      "Coch-y-Bonddu",
+      "Damsel Nymph",
+      "Blob"
+     ],
+     "sources": [
+      "data/advice/flies/coch-y-bonddu.md"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Floating line, dries",
+    "Hopper, Shipman's Buzzer or Bob's Bits.",
+    "Sheltered bays.",
+    "Fish come up as the sun drops.",
+    {
+     "window": {
+      "from": "sunset-180",
+      "to": "sunset-30"
+     },
+     "flies": [
+      "Hopper",
+      "Shipman's Buzzer",
+      "Bob's Bits"
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "config/tactical_plans.json :: stillwater_large__summer (existing plan, reworked)"
+     ],
+     "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
+    }
+   ],
+   [
+    "Last light",
+    "Floating line, single dry",
+    "Deer Hair Sedge or Hopper.",
+    "Any rising fish.",
+    "Evening sedges begin in June.",
+    {
+     "window": {
+      "from": "sunset-30",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Deer Hair Sedge",
+      "Hopper"
+     ],
+     "sources": [
+      "data/advice/flies/sedge.md"
+     ]
+    }
+   ]
+  ],
+  "stillwater_large__summer": [
+   [
+    "Early",
+    "Floating line, 15 ft leader",
+    "Diawl Bach, Buzzer or Hopper.",
+    "Open water before the sun is high.",
+    "The coolest fishable hours.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-180"
+     },
+     "flies": [
+      "Diawl Bach",
+      "Buzzer",
+      "Hopper"
+     ],
+     "team": true,
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "config/tactical_plans.json :: stillwater_large__summer (existing plan, reworked)"
+     ],
+     "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
+    }
+   ],
+   [
+    "Heat of the day",
+    "Di3 or Di5 over deep water",
+    "Damsel Nymph or Blob; Booby where buoyant flies are allowed on sinking lines.",
+    "Deep open water, 15-30 ft.",
+    "Fish drop to cooler water in heat.",
+    {
+     "window": {
+      "from": "solar_noon-180",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Damsel Nymph",
+      "Blob",
+      "Booby"
+     ],
+     "optional": [
+      {
+       "method": "buoyant_on_sinker",
+       "flies": [
+        "Booby"
+       ]
+      }
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "config/tactical_plans.json :: stillwater_large__summer (existing plan, reworked)"
+     ],
+     "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
+    }
+   ],
+   [
+    "Evening",
+    "Floating line, dries",
+    "Hopper or Bob's Bits; Daddy Long Legs from August.",
+    "Wind lanes and sheltered bays.",
+    "Fish return to the top as it cools.",
+    {
+     "window": {
+      "from": "sunset-180",
+      "to": "sunset-30"
+     },
+     "flies": [
+      "Hopper",
+      "Bob's Bits",
+      "Daddy Long Legs"
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ],
+   [
+    "Dusk",
+    "Floating line, single dry",
+    "Deer Hair Sedge, or Daddy Long Legs from August.",
+    "Weed beds and any rising fish.",
+    "Sedges hatch into dark.",
+    {
+     "window": {
+      "from": "sunset-30",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Deer Hair Sedge",
+      "Daddy Long Legs"
+     ],
+     "sources": [
+      "data/advice/flies/sedge.md"
+     ]
+    }
+   ]
+  ],
+  "stillwater_large__early_autumn": [
+   [
+    "Morning",
+    "Floating line",
+    "Buzzer, Diawl Bach; Daddy Long Legs or Hopper in a ripple.",
+    "The downwind shore.",
+    "September is crane-fly time on reservoirs.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Daddy Long Legs",
+      "Hopper"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ],
+   [
+    "Fry window",
+    "Intermediate or floating line",
+    "Minkie or Zonker; Popper Fry on a floating line where buoyant flies are allowed.",
+    "Weed-bed edges, harbour walls and anywhere fry shoal; watch for fish chasing fry.",
+    "Fry feeding builds from late summer.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Minkie",
+      "Zonker",
+      "Popper Fry"
+     ],
+     "optional": [
+      {
+       "method": "buoyant_lure",
+       "flies": [
+        "Popper Fry"
+       ]
+      }
+     ],
+     "sources": [
+      "data/advice/flies/minkie.md"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Floating line, dries in the wave",
+    "Daddy Long Legs or Hopper.",
+    "Downwind of grass banks.",
+    "Breezy September afternoons bring daddies onto the water.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "sunset-30"
+     },
+     "flies": [
+      "Daddy Long Legs",
+      "Hopper"
+     ],
+     "sources": [
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ],
+   [
+    "Last light",
+    "Floating line, single dry",
+    "Deer Hair Sedge or Daddy Long Legs.",
+    "Sheltered bays.",
+    "Short, but often the best rise of the day.",
+    {
+     "window": {
+      "from": "sunset-30",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Deer Hair Sedge",
+      "Daddy Long Legs"
+     ],
+     "sources": [
+      "data/advice/flies/sedge.md"
+     ]
+    }
+   ]
+  ],
+  "stillwater_large__autumn": [
+   [
+    "Morning",
+    "Intermediate line",
+    "Minkie, Zonker or Cruncher Fry.",
+    "Weed-bed edges and fry shoals.",
+    "Fry feeding peaks in October.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Minkie",
+      "Zonker",
+      "Cruncher Fry"
+     ],
+     "sources": [
+      "data/advice/flies/minkie.md"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Floating or intermediate line",
+    "Daddy Long Legs in a ripple; Buzzer with a Blob on the point.",
+    "Downwind shore.",
+    "Mild October days still bring fish up.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Daddy Long Legs",
+      "Buzzer",
+      "Blob"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Di3, 9-12 ft leader; pull",
+    "Snake, Cat's Whisker or Humungus.",
+    "Dam wall and deeper drop-offs.",
+    "Fish chase pulled lures as the water cools.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "sunset"
+     },
+     "flies": [
+      "Snake",
+      "Cat's Whisker",
+      "Humungus"
+     ],
+     "optional": [
+      {
+       "method": "tandem_lure",
+       "flies": [
+        "Snake"
+       ]
+      }
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "config/tactical_plans.json :: stillwater_large__autumn (existing plan, reworked)"
+     ],
+     "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
+    }
+   ]
+  ],
+  "stillwater_wild__winter": [
+   [
+    "Midday window (only where open)",
+    "Floating or intermediate line, small dark wets fished slowly",
+    "Claret & Gold or Fiery Brown Bumble; Corixa on the point.",
+    "Sheltered bank with some depth.",
+    "Brown trout are out of season on wild lochs in winter almost everywhere (in Scotland by law from 7 October to 14 March); this applies only to an enclosed water that stays open. Fish the warmest hours.",
+    {
+     "window": {
+      "from": "solar_noon-90",
+      "to": "solar_noon+120"
+     },
+     "flies": [
+      "Claret & Gold",
+      "Fiery Brown Bumble",
+      "Corixa"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-S-V17 month 11",
+      "data/advice/audit_20261210/results.json :: PP-S-V05 month 11",
+      "data/advice/fixes_20261210/byelaws/close_seasons.json (brown_trout entries: Scotland 03-15 to 10-06; Wales stillwaters 03-20 to 10-17)",
+      "https://www.legislation.gov.uk/asp/2003/15/section/17"
+     ]
+    }
+   ]
+  ],
+  "stillwater_wild__early_spring": [
+   [
+    "Late morning",
+    "Floating line, 12 ft leader, three-fly wet team fished slowly",
+    "Black Pennell, Blae and Black and Bibio.",
+    "Sheltered bays and warming shallows.",
+    "Wild lochs warm slowly; early fish are in the margins.",
+    {
+     "window": {
+      "from": "solar_noon-120",
+      "to": "solar_noon"
+     },
+     "flies": [
+      "Black Pennell",
+      "Blae and Black",
+      "Bibio"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0068 month 4",
+      "data/advice/audit_20261210/results.json :: PP-S-V07 month 3"
+     ]
+    }
+   ],
+   [
+    "Warmest hours",
+    "Floating line, buzzers fished slowly",
+    "Buzzer and Diawl Bach, with a Black Pennell on the top dropper.",
+    "The warmest shore.",
+    "Midges hatch in the afternoon on mild days.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "solar_noon+180"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Black Pennell"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0068 month 4"
+     ]
+    }
+   ],
+   [
+    "Late afternoon",
+    "Floating line; a small dark dry only if fish rise",
+    "Buzzer fished slowly; Shuttlecocks to fish rising to midge.",
+    "Calm corners.",
+    "The day ends at dusk; nothing hatches late in March.",
+    {
+     "window": {
+      "from": "solar_noon+180",
+      "to": "sunset"
+     },
+     "flies": [
+      "Buzzer",
+      "Shuttlecocks"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0068 month 4",
+      "data/advice/audit_20261210/results.json :: PP-S-V07 month 3"
+     ]
+    }
+   ]
+  ],
+  "stillwater_wild__spring": [
+   [
+    "Morning",
+    "Floating line, three-fly wet team across the wave",
+    "Black Pennell, Bibio and Zulu.",
+    "Windward shore and rocky points; from the bank, step and cast along it.",
+    "Loch-style wet fly in a good ripple.",
+    {
+     "window": {
+      "from": "solar_noon-150",
+      "to": "solar_noon"
+     },
+     "flies": [
+      "Black Pennell",
+      "Bibio",
+      "Zulu"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-S-V05 month 6"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Floating line, wet team with a bushy top dropper",
+    "Soldier Palmer on the top dropper, Kate McLaren and Claret Pennell below.",
+    "Drifts across the wind.",
+    "Wave and ripple matter more than pattern.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "solar_noon+180"
+     },
+     "flies": [
+      "Soldier Palmer",
+      "Kate McLaren",
+      "Claret Pennell"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "config/tactical_plans.json :: stillwater_wild__early_spring (existing plan, reworked)"
+     ],
+     "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
+    }
+   ],
+   [
+    "Late afternoon",
+    "Floating line",
+    "Buzzer and Diawl Bach; Shuttlecocks to any midge rise.",
+    "Sheltered bays.",
+    "Evenings are still cold in April; the surface season starts in May.",
+    {
+     "window": {
+      "from": "solar_noon+180",
+      "to": "sunset"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Shuttlecocks"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0068 month 4"
+     ]
+    }
+   ]
+  ],
+  "stillwater_wild__late_spring": [
+   [
+    "Morning",
+    "Floating line, wet team",
+    "Bibio, Black Pennell and Soldier Palmer.",
+    "Across the wave off rocky points.",
+    "Classic May wet-fly fishing.",
+    {
+     "window": {
+      "from": "sunrise+120",
+      "to": "solar_noon"
+     },
+     "flies": [
+      "Bibio",
+      "Black Pennell",
+      "Soldier Palmer"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "config/tactical_plans.json :: stillwater_wild__late_spring (existing plan, reworked)"
+     ],
+     "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
+    }
+   ],
+   [
+    "Afternoon",
+    "Floating line, wet team or dry",
+    "Invicta or Dabbler in the team; Black Gnat or Hopper on top when fish rise.",
+    "Drifts and bays.",
+    "Olives and terrestrials bring fish up in the afternoon.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Invicta",
+      "Dabbler",
+      "Black Gnat",
+      "Hopper"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0050 month 5"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Floating line, long leader",
+    "Shipman's Buzzer or Shuttlecocks; Black Gnat.",
+    "Calm water with rising fish.",
+    "In May the evening fish are on buzzers; the sedge rise is a June-to-August event.",
+    {
+     "window": {
+      "from": "sunset-180",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Shipman's Buzzer",
+      "Shuttlecocks",
+      "Black Gnat"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0050 month 5"
+     ]
+    }
+   ]
+  ],
+  "stillwater_wild__early_summer": [
+   [
+    "Early",
+    "Floating line, wet team",
+    "Bibio, Black Pennell and Invicta.",
+    "Sheltered coves; the wave on the windward side.",
+    "The first hours are the most reliable surface window.",
+    {
+     "window": {
+      "from": "sunrise",
+      "to": "sunrise+180"
+     },
+     "flies": [
+      "Bibio",
+      "Black Pennell",
+      "Invicta"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-S-V05 month 6"
+     ]
+    }
+   ],
+   [
+    "Day",
+    "Floating line; from the bank, step and cast along the windward shore",
+    "Hopper with a Diawl Bach or Buzzer under it.",
+    "Points, the windward shore and the dam where there is one.",
+    "A dry with a nymph under it covers both levels on a bright day.",
+    {
+     "window": {
+      "from": "sunrise+180",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Hopper",
+      "Diawl Bach",
+      "Buzzer"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-S-V05 month 6"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Floating line, 15 ft leader",
+    "Deer Hair Sedge, Hopper or Coch-y-Bonddu; Pond Olive Dun if lake or pond olives are hatching.",
+    "Bays and boulder margins.",
+    "Daddies are a late-summer fly; in June the evening dries are sedge, hopper and beetle.",
+    {
+     "window": {
+      "from": "sunset-180",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Deer Hair Sedge",
+      "Hopper",
+      "Coch-y-Bonddu",
+      "Pond Olive Dun"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-S-V17 month 6",
+      "data/advice/audit_20261210/results.json :: CRW-0067 month 6"
+     ]
+    }
+   ]
+  ],
+  "stillwater_wild__summer": [
+   [
+    "Early",
+    "Floating line, wet team",
+    "Bibio, Black Pennell and Kate McLaren.",
+    "Sheltered coves.",
+    "In hot weather fish go down once the sun is up.",
+    {
+     "window": {
+      "from": "sunrise",
+      "to": "sunrise+180"
+     },
+     "flies": [
+      "Bibio",
+      "Black Pennell",
+      "Kate McLaren"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "config/tactical_plans.json :: stillwater_wild__summer (existing plan, reworked)"
+     ],
+     "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
+    }
+   ],
+   [
+    "Day",
+    "Floating line, wet team with a weighted point fly; or a nymph under a dry",
+    "Gold Ribbed Hare's Ear (bead head) on the point of the team; or a Diawl Bach under a Bibio Hopper.",
+    "Drop-offs and deeper margins.",
+    "A bead-head point fly gets under the warm surface layer.",
+    {
+     "window": {
+      "from": "sunrise+180",
+      "to": "sunset-150"
+     },
+     "flies": [
+      "Gold Ribbed Hare's Ear",
+      "Diawl Bach",
+      "Bibio Hopper"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-S-V07 month 7"
+     ]
+    }
+   ],
+   [
+    "Day, from a boat in a big wave",
+    "Dapping rod and floss blow-line",
+    "Daddy Long Legs Dapping Artificial or Dry Sedge/Green Peter Dapping Pattern.",
+    "Long drifts on a large loch.",
+    "Dapping is a boat method for big water, never for small waters.",
+    {
+     "window": {
+      "from": "sunrise+180",
+      "to": "sunset-150"
+     },
+     "flies": [
+      "Daddy Long Legs Dapping Artificial",
+      "Dry Sedge/Green Peter Dapping Pattern"
+     ],
+     "requires": {
+      "access": "boat",
+      "method_allowed": [
+       "dapping"
+      ],
+      "open_for": "brown_trout"
+     },
+     "sources": [
+      "data/advice/flies/natural-mayfly-ephemera-danica.md",
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "data/advice/flies/daddy-long-legs-dapping-artificial.md",
+      "data/advice/flies/dry-sedge-green-peter-dapping-pattern.md"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Floating line, dries",
+    "Deer Hair Sedge, Kate McLaren on the top dropper, or Daddy Long Legs from August.",
+    "Boulder margins and bays.",
+    "Sedges hatch into dark; big fish take late.",
+    {
+     "window": {
+      "from": "sunset-150",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Deer Hair Sedge",
+      "Kate McLaren",
+      "Daddy Long Legs"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/flies/sedge.md",
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ]
+  ],
+  "stillwater_wild__early_autumn": [
+   [
+    "Morning",
+    "Floating line, three-fly wet team",
+    "Bibio, Kate McLaren and Claret Bumble.",
+    "Windward drifts; shallow bays.",
+    "Wet fly is the default while the drift holds.",
+    {
+     "window": {
+      "from": "solar_noon-150",
+      "to": "solar_noon"
+     },
+     "flies": [
+      "Bibio",
+      "Kate McLaren",
+      "Claret Bumble"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-S-V17 month 11"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Floating line, Soldier Palmer on top with a dry dropper",
+    "Soldier Palmer; Daddy Long Legs or Hopper on the dropper.",
+    "Drifts and rocky points.",
+    "Late-season fish take a higher-riding team.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "sunset-90"
+     },
+     "flies": [
+      "Soldier Palmer",
+      "Daddy Long Legs",
+      "Hopper"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-S-V17 month 11",
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ],
+   [
+    "Afternoon, from a boat in a big wave",
+    "Dapping rod and floss blow-line",
+    "Daddy Long Legs Dapping Artificial.",
+    "Long drifts on a large loch.",
+    "Boat method only.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "sunset-90"
+     },
+     "flies": [
+      "Daddy Long Legs Dapping Artificial"
+     ],
+     "requires": {
+      "access": "boat",
+      "method_allowed": [
+       "dapping"
+      ],
+      "open_for": "brown_trout"
+     },
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "data/advice/flies/daddy-long-legs-dapping-artificial.md",
+      "data/advice/flies/natural-mayfly-ephemera-danica.md"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Floating line",
+    "Deer Hair Sedge or Hopper.",
+    "Sheltered corners.",
+    "A short evening rise on calm days.",
+    {
+     "window": {
+      "from": "sunset-90",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Deer Hair Sedge",
+      "Hopper"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-S-V17 month 11"
+     ]
+    }
+   ]
+  ],
+  "stillwater_wild__autumn": [
+   [
+    "Midday",
+    "Floating line, wet team fished slowly",
+    "Kate McLaren, Claret & Gold and Fiery Brown Bumble; Daddy Long Legs on the top dropper on a mild day.",
+    "Windward drifts.",
+    "The brown trout season ends on 6 October in Scotland and on 17 October on Welsh stillwaters; check yours.",
+    {
+     "window": {
+      "from": "solar_noon-120",
+      "to": "solar_noon+60"
+     },
+     "flies": [
+      "Kate McLaren",
+      "Claret & Gold",
+      "Fiery Brown Bumble",
+      "Daddy Long Legs"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-S-V17 month 11",
+      "data/advice/audit_20261210/results.json :: PP-S-V05 month 11",
+      "data/advice/fixes_20261210/byelaws/close_seasons.json (brown_trout entries: Scotland 03-15 to 10-06; Wales stillwaters 03-20 to 10-17)"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Floating line",
+    "Daddy Long Legs or Hopper in a ripple.",
+    "Downwind of grass and heather banks.",
+    "No evening session in October.",
+    {
+     "window": {
+      "from": "solar_noon+60",
+      "to": "sunset-30"
+     },
+     "flies": [
+      "Daddy Long Legs",
+      "Hopper"
+     ],
+     "requires": {
+      "open_for": "brown_trout"
+     },
+     "sources": [
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ]
+  ],
+  "stillwater_stocked_loch__winter": [
+   [
+    "Morning",
+    "Di3 or Di5, slow retrieve",
+    "Blob or Cat's Whisker; Booby where buoyant flies are allowed on sinking lines.",
+    "Deeper water off points.",
+    "Stocked rainbows in cold water sit deep and take slowly. Some stocked lochs close for the winter and others are at their best then: check the season.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-30"
+     },
+     "flies": [
+      "Blob",
+      "Cat's Whisker",
+      "Booby"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "optional": [
+      {
+       "method": "buoyant_on_sinker",
+       "flies": [
+        "Booby"
+       ]
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0067 month 2",
+      "data/advice/audit_20261210/results.json :: PP-S-V36 month 1"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Intermediate line",
+    "Humungus, Cormorant or Bell's Bloodworm.",
+    "Sheltered bays.",
+    "The warmest hours.",
+    {
+     "window": {
+      "from": "solar_noon-30",
+      "to": "solar_noon+120"
+     },
+     "flies": [
+      "Humungus",
+      "Cormorant",
+      "Bell's Bloodworm"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0067 month 2",
+      "data/advice/audit_20261210/results.json :: PP-S-V36 month 1"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Intermediate line, slow",
+    "Humungus or Cat's Whisker.",
+    "Back to the deeper water.",
+    "Keep the fly moving slowly: some waters ban static fishing on a sinking line.",
+    {
+     "window": {
+      "from": "solar_noon+120",
+      "to": "close"
+     },
+     "flies": [
+      "Humungus",
+      "Cat's Whisker"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0067 month 2",
+      "data/advice/audit_20261210/results.json :: PP-S-V36 month 1",
+      "data/advice/audit_20261210/results.json :: PP-S-V36 month 9"
+     ]
+    }
+   ]
+  ],
+  "stillwater_stocked_loch__early_spring": [
+   [
+    "Morning",
+    "Intermediate or slow sinker, fished deep and slow",
+    "Humungus, Cat's Whisker or Minkie.",
+    "Deeper water out of the wind.",
+    "Early-season stocked rainbows sit deep in cold water.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Humungus",
+      "Cat's Whisker",
+      "Minkie"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-S-V07 month 3"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Floating line, long leader, weighted point fly",
+    "Buzzer or Bloodworm on the point, Diawl Bach in the middle; Black Pennell or Blae and Black on the top dropper where there are wild browns.",
+    "Sheltered bays.",
+    "The useful window in March is the middle of the day.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Buzzer",
+      "Bloodworm",
+      "Diawl Bach",
+      "Black Pennell",
+      "Blae and Black"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-S-V07 month 3"
+     ]
+    }
+   ],
+   [
+    "Late afternoon to dusk",
+    "Intermediate line, slow",
+    "Montana Nymph or Buzzer.",
+    "Drop-offs near the bank.",
+    "Nothing hatches late on a March day; finish with a slow fly.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Montana Nymph",
+      "Buzzer"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-S-V07 month 3"
+     ]
+    }
+   ]
+  ],
+  "stillwater_stocked_loch__spring": [
+   [
+    "Morning",
+    "Slow sinker to Di3 (Di5 in a cold snap)",
+    "Blob, Cormorant or Cat's Whisker.",
+    "Deeper water; from a boat, fish on the drift.",
+    "April often needs a sinking line, most of all early in the month.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-120"
+     },
+     "flies": [
+      "Blob",
+      "Cormorant",
+      "Cat's Whisker"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0063 month 4"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Floating line, buzzers on the hang; where buoyant flies are allowed, a washing line with a buoyant fly on the point",
+    "Buzzer and Diawl Bach on the droppers; Booby on the point for the washing line.",
+    "Wind lanes.",
+    "Move to buzzers on the hang as the water passes about 10 °C.",
+    {
+     "window": {
+      "from": "solar_noon-120",
+      "to": "solar_noon+120"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Booby"
+     ],
+     "optional": [
+      {
+       "method": "buoyant_lure",
+       "flies": [
+        "Booby"
+       ]
+      }
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0063 month 4",
+      "data/advice/audit_20261210/results.json :: CRW-0068 month 4"
+     ]
+    }
+   ],
+   [
+    "Late afternoon",
+    "Floating line, slow",
+    "Buzzer, Diawl Bach or Black Lure; Shuttlecocks only if fish rise to midge.",
+    "Sheltered water.",
+    "No evening slot before May.",
+    {
+     "window": {
+      "from": "solar_noon+120",
+      "to": "sunset-60"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Black Lure",
+      "Shuttlecocks"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0068 month 4",
+      "data/advice/audit_20261210/results.json :: CRW-0063 month 4"
+     ]
+    }
+   ]
+  ],
+  "stillwater_stocked_loch__late_spring": [
+   [
+    "Morning",
+    "Floating line; intermediate with a Blob on a cold morning",
+    "Buzzer, Diawl Bach and Cormorant; Blob.",
+    "Drifts across the wind.",
+    "Buzzers are the main food.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Cormorant",
+      "Blob"
+     ],
+     "team": true,
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6"
+     ],
+     "source_note": "General stocked-stillwater practice adapted from the stillwater_large and stillwater_small rows; no venue or briefing source of its own (null)."
+    }
+   ],
+   [
+    "Midday",
+    "Floating line, dries",
+    "Hawthorn Fly in early to mid May; Hopper or Shipman's Buzzer.",
+    "Downwind of trees.",
+    "Hawthorns are blown on for a few weeks.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Hawthorn Fly",
+      "Hopper",
+      "Shipman's Buzzer"
+     ],
+     "sources": [
+      "data/advice/flies/hawthorn-fly.md"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Floating line or intermediate",
+    "Damsel Nymph or Diawl Bach; Blob as a change.",
+    "Weedy bays.",
+    "Cover depth until fish show.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "sunset-60"
+     },
+     "flies": [
+      "Damsel Nymph",
+      "Diawl Bach",
+      "Blob"
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6"
+     ],
+     "source_note": "General stocked-stillwater practice adapted from the stillwater_large and stillwater_small rows; no venue or briefing source of its own (null)."
+    }
+   ],
+   [
+    "Evening session (where offered)",
+    "Floating line, emergers",
+    "Shipman's Buzzer, Bob's Bits or Hopper.",
+    "Calm water.",
+    "Only if the fishery runs evening sessions.",
+    {
+     "window": {
+      "from": "sunset-60",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Shipman's Buzzer",
+      "Bob's Bits",
+      "Hopper"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0063 month 8"
+     ]
+    }
+   ]
+  ],
+  "stillwater_stocked_loch__early_summer": [
+   [
+    "Morning",
+    "Floating line, team",
+    "Buzzer, Diawl Bach and Damsel Nymph.",
+    "Drifts across the wind.",
+    "Good all-day fishing in normal June weather.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Damsel Nymph"
+     ],
+     "team": true,
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6"
+     ],
+     "source_note": "General stocked-stillwater practice adapted from the stillwater_large and stillwater_small rows; no venue or briefing source of its own (null)."
+    }
+   ],
+   [
+    "Day",
+    "Floating line; Di3 in bright heat",
+    "Hopper or Coch-y-Bonddu near the top; Damsel Nymph or Blob on the Di3.",
+    "Wind lanes; deeper water in sun.",
+    "Match the depth to the brightness.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Hopper",
+      "Coch-y-Bonddu",
+      "Damsel Nymph",
+      "Blob"
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6"
+     ],
+     "source_note": "General stocked-stillwater practice adapted from the stillwater_large and stillwater_small rows; no venue or briefing source of its own (null)."
+    }
+   ],
+   [
+    "Evening session (where offered)",
+    "Floating line, dries",
+    "Deer Hair Sedge or Hopper; Pond Olive Dun when lake or pond olives hatch.",
+    "Bays with rising fish.",
+    "Keep daddies for late July onwards.",
+    {
+     "window": {
+      "from": "sunset-180",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Deer Hair Sedge",
+      "Hopper",
+      "Pond Olive Dun"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0067 month 6"
+     ]
+    }
+   ]
+  ],
+  "stillwater_stocked_loch__summer": [
+   [
+    "Morning",
+    "Floating line, bead-head point fly",
+    "Gold Ribbed Hare's Ear, Pheasant Tail or Diawl Bach.",
+    "Drifts over 10-15 ft.",
+    "A weighted point gets under the warm top layer.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Gold Ribbed Hare's Ear",
+      "Pheasant Tail",
+      "Diawl Bach"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-S-V07 month 7"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Di3 or Di5 (or fast intermediate) over deeper water",
+    "Damsel Nymph or Blob; Booby where buoyant flies are allowed on sinking lines; Montana Nymph on an intermediate.",
+    "The deepest water.",
+    "On hot summer days stocked fish go deep at midday; use a floating line only when fish show in a wind lane.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Damsel Nymph",
+      "Blob",
+      "Booby",
+      "Montana Nymph"
+     ],
+     "optional": [
+      {
+       "method": "buoyant_on_sinker",
+       "flies": [
+        "Booby"
+       ]
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0068 month 8"
+     ]
+    }
+   ],
+   [
+    "Evening session (where offered)",
+    "Floating line, dries",
+    "Hopper, Deer Hair Sedge, or Daddy Long Legs from late July.",
+    "Wind lanes and bays.",
+    "Only within the fishery's evening session.",
+    {
+     "window": {
+      "from": "sunset-180",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Hopper",
+      "Deer Hair Sedge",
+      "Daddy Long Legs"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0067 month 6",
+      "data/advice/audit_20261210/results.json :: CRW-0063 month 8"
+     ]
+    }
+   ]
+  ],
+  "stillwater_stocked_loch__early_autumn": [
+   [
+    "Morning",
+    "Floating line or midge-tip, slow figure-of-eight",
+    "Damsel Nymph, Diawl Bach or Cruncher.",
+    "Drifts and bank margins.",
+    "Steady nymph fishing before the dries start.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Damsel Nymph",
+      "Diawl Bach",
+      "Cruncher"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0030 month 9"
+     ]
+    }
+   ],
+   [
+    "Day",
+    "Floating line, dries under cloud and a steady breeze; intermediate on bright days",
+    "Daddy Long Legs, Hopper, Foam Beetle or Yellow Owl; Apache Lure on the intermediate.",
+    "Wind lanes; tight to the bank on bright days.",
+    "September is top-of-the-water time on stocked lochs.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "sunset-90"
+     },
+     "flies": [
+      "Daddy Long Legs",
+      "Hopper",
+      "Foam Beetle",
+      "Yellow Owl",
+      "Apache Lure"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0030 month 9"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Floating line, dries",
+    "Deer Hair Sedge or Daddy Long Legs.",
+    "Calm bays.",
+    "Only where the fishery stays open.",
+    {
+     "window": {
+      "from": "sunset-90",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Deer Hair Sedge",
+      "Daddy Long Legs"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0030 month 9"
+     ]
+    }
+   ]
+  ],
+  "stillwater_stocked_loch__autumn": [
+   [
+    "Morning",
+    "Intermediate line",
+    "Minkie, Zonker or Cat's Whisker.",
+    "Weed edges where fry gather.",
+    "Fry feeding in autumn.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Minkie",
+      "Zonker",
+      "Cat's Whisker"
+     ],
+     "sources": [
+      "data/advice/flies/minkie.md"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Floating line",
+    "Daddy Long Legs in a ripple; Cormorant or Blob below.",
+    "Downwind shore.",
+    "Mild October days still bring fish up.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Daddy Long Legs",
+      "Cormorant",
+      "Blob"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Di3",
+    "Humungus or Minkie.",
+    "Deeper drop-offs.",
+    "Fish chase lures as the water cools.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "sunset"
+     },
+     "flies": [
+      "Humungus",
+      "Minkie"
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6"
+     ],
+     "source_note": "General stocked-stillwater practice adapted from the stillwater_large and stillwater_small rows; no venue or briefing source of its own (null)."
+    }
+   ]
+  ],
+  "stillwater_upland__winter": [
+   [
+    "Midday (only where open)",
+    "Intermediate or Di3, very slow",
+    "Blob, Cat's Whisker or Humungus.",
+    "Deeper bank water out of the wind.",
+    "Many upland reservoirs are closed in winter; check before travelling.",
+    {
+     "window": {
+      "from": "solar_noon-90",
+      "to": "solar_noon+90"
+     },
+     "flies": [
+      "Blob",
+      "Cat's Whisker",
+      "Humungus"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0017 month 3"
+     ]
+    }
+   ]
+  ],
+  "stillwater_upland__early_spring": [
+   [
+    "Morning",
+    "Di3, Di5 or fast intermediate, fished slowly",
+    "Tadpole (black), Cat's Whisker or Zonker (black).",
+    "The margins before you wade: fresh fish lie close in.",
+    "Opening weeks at altitude are cold, often with snow.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon"
+     },
+     "flies": [
+      "Tadpole",
+      "Cat's Whisker",
+      "Zonker"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0017 month 3"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Di3, Di5 or fast intermediate, fished slowly",
+    "Blob (orange); Booby where buoyant flies are allowed on sinking lines.",
+    "Sheltered bays.",
+    "Slow and deep until the water warms.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Blob",
+      "Booby"
+     ],
+     "optional": [
+      {
+       "method": "buoyant_on_sinker",
+       "flies": [
+        "Booby"
+       ]
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0017 month 3"
+     ]
+    }
+   ],
+   [
+    "Mild afternoons only",
+    "Floating line, long leader",
+    "Buzzer and Diawl Bach.",
+    "Sheltered, sunny shore.",
+    "Nothing hatches in the evening at this height in March.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "close"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0017 month 3"
+     ]
+    }
+   ]
+  ],
+  "stillwater_upland__spring": [
+   [
+    "Morning",
+    "Intermediate, slow",
+    "Tadpole, Cat's Whisker or Blob.",
+    "Margins first, then deeper water.",
+    "Cold water still favours slow lures.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Tadpole",
+      "Cat's Whisker",
+      "Blob"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0017 month 3"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Floating line, team",
+    "Buzzer, Diawl Bach and Cruncher.",
+    "Sheltered bays.",
+    "Buzzers start as the water warms.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Cruncher"
+     ],
+     "team": true,
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6"
+     ],
+     "source_note": "General stocked-stillwater practice adapted from the stillwater_large and stillwater_small rows; no venue or briefing source of its own (null)."
+    }
+   ],
+   [
+    "Afternoon",
+    "Floating line",
+    "Buzzer; Shuttlecocks to any midge rise.",
+    "Calm water.",
+    "The surface season at altitude starts later than in the lowlands.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "close"
+     },
+     "flies": [
+      "Buzzer",
+      "Shuttlecocks"
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6"
+     ],
+     "source_note": "General stocked-stillwater practice adapted from the stillwater_large and stillwater_small rows; no venue or briefing source of its own (null)."
+    }
+   ]
+  ],
+  "stillwater_upland__late_spring": [
+   [
+    "Morning",
+    "Floating line, team",
+    "Buzzer, Diawl Bach and Cruncher.",
+    "Margins and bays.",
+    "Buzzers are the main food.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach",
+      "Cruncher"
+     ],
+     "team": true,
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6"
+     ],
+     "source_note": "General stocked-stillwater practice adapted from the stillwater_large and stillwater_small rows; no venue or briefing source of its own (null)."
+    }
+   ],
+   [
+    "Midday",
+    "Floating line, dry and dropper",
+    "Black Gnat or Hawthorn Fly when blown on; Shipman's Buzzer.",
+    "Downwind of any trees.",
+    "Terrestrials arrive later at altitude.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Black Gnat",
+      "Hawthorn Fly",
+      "Shipman's Buzzer"
+     ],
+     "sources": [
+      "data/advice/flies/hawthorn-fly.md"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Floating line or intermediate",
+    "Damsel Nymph or Diawl Bach.",
+    "Weedy margins.",
+    "Cover depth until fish show.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "sunset-60"
+     },
+     "flies": [
+      "Damsel Nymph",
+      "Diawl Bach"
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6"
+     ],
+     "source_note": "General stocked-stillwater practice adapted from the stillwater_large and stillwater_small rows; no venue or briefing source of its own (null)."
+    }
+   ],
+   [
+    "Evening (where open)",
+    "Floating line, emergers",
+    "Shipman's Buzzer or Bob's Bits.",
+    "Calm water.",
+    "Only if the fishery is open into the evening.",
+    {
+     "window": {
+      "from": "sunset-60",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Shipman's Buzzer",
+      "Bob's Bits"
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0017 month 3"
+     ]
+    }
+   ]
+  ],
+  "stillwater_upland__early_summer": [
+   [
+    "Morning",
+    "Floating line, team",
+    "Buzzer and Diawl Bach.",
+    "Margins.",
+    "Good all-day fishing in normal weather.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Buzzer",
+      "Diawl Bach"
+     ],
+     "team": true,
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6"
+     ],
+     "source_note": "General stocked-stillwater practice adapted from the stillwater_large and stillwater_small rows; no venue or briefing source of its own (null)."
+    }
+   ],
+   [
+    "Day",
+    "Floating line, dries",
+    "Hopper, Coch-y-Bonddu or Foam Beetle.",
+    "Wind lanes, downwind of heather and grass.",
+    "Early-summer beetle falls on upland water.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Hopper",
+      "Coch-y-Bonddu",
+      "Foam Beetle"
+     ],
+     "sources": [
+      "data/advice/flies/coch-y-bonddu.md"
+     ]
+    }
+   ],
+   [
+    "Evening (where open)",
+    "Floating line, dries",
+    "Deer Hair Sedge or Hopper.",
+    "Calm bays.",
+    "Evening sedges start in June.",
+    {
+     "window": {
+      "from": "sunset-180",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Deer Hair Sedge",
+      "Hopper"
+     ],
+     "sources": [
+      "data/advice/flies/sedge.md"
+     ]
+    }
+   ]
+  ],
+  "stillwater_upland__summer": [
+   [
+    "Morning",
+    "Floating line, bead-head point fly",
+    "Diawl Bach, Gold Ribbed Hare's Ear or Buzzer.",
+    "Margins before the sun reaches them.",
+    "Cooler hours first.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Diawl Bach",
+      "Gold Ribbed Hare's Ear",
+      "Buzzer"
+     ],
+     "team": true,
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6"
+     ],
+     "source_note": "General stocked-stillwater practice adapted from the stillwater_large and stillwater_small rows; no venue or briefing source of its own (null)."
+    }
+   ],
+   [
+    "Day",
+    "Floating line, dries or a dry with wets in a ripple; Di3 only in flat calm and bright sun",
+    "Hopper or Bibio in a ripple, Daddy Long Legs from August; Blob or Damsel Nymph on the Di3.",
+    "The deepest drifts and wind lanes; keep clear of any buoyed-off water by the dam.",
+    "High reservoirs stay cool and fish to dries through the day when lowland waters switch off.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Hopper",
+      "Bibio",
+      "Daddy Long Legs",
+      "Blob",
+      "Damsel Nymph"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: SWF-0017 month 7",
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ],
+   [
+    "Evening (where open)",
+    "Floating line, dries",
+    "Hopper, Deer Hair Sedge, or Daddy Long Legs from August.",
+    "Calm bays.",
+    "Fish come up as it cools.",
+    {
+     "window": {
+      "from": "sunset-180",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Hopper",
+      "Deer Hair Sedge",
+      "Daddy Long Legs"
+     ],
+     "sources": [
+      "data/advice/flies/daddy-long-legs.md",
+      "data/advice/audit_20261210/results.json :: SWF-0017 month 7"
+     ]
+    }
+   ]
+  ],
+  "stillwater_upland__early_autumn": [
+   [
+    "Morning",
+    "Floating line, slow",
+    "Diawl Bach, Cruncher or Damsel Nymph.",
+    "Margins.",
+    "Steady nymph fishing.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Diawl Bach",
+      "Cruncher",
+      "Damsel Nymph"
+     ],
+     "team": true,
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6"
+     ],
+     "source_note": "General stocked-stillwater practice adapted from the stillwater_large and stillwater_small rows; no venue or briefing source of its own (null)."
+    }
+   ],
+   [
+    "Day",
+    "Floating line, dries in the wave",
+    "Daddy Long Legs, Hopper or Foam Beetle.",
+    "Downwind of heather and grass banks.",
+    "Upland daddies come early.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "sunset-90"
+     },
+     "flies": [
+      "Daddy Long Legs",
+      "Hopper",
+      "Foam Beetle"
+     ],
+     "sources": [
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ],
+   [
+    "Last light (where open)",
+    "Floating line",
+    "Deer Hair Sedge or Daddy Long Legs.",
+    "Calm bays.",
+    "Short evening.",
+    {
+     "window": {
+      "from": "sunset-90",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Deer Hair Sedge",
+      "Daddy Long Legs"
+     ],
+     "sources": [
+      "data/advice/flies/sedge.md"
+     ]
+    }
+   ]
+  ],
+  "stillwater_upland__autumn": [
+   [
+    "Morning",
+    "Intermediate",
+    "Minkie, Zonker or Cat's Whisker.",
+    "Weed edges and margins.",
+    "Fry and cooling water.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Minkie",
+      "Zonker",
+      "Cat's Whisker"
+     ],
+     "sources": [
+      "data/advice/flies/minkie.md"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Floating line",
+    "Daddy Long Legs in a ripple, Blob below.",
+    "Downwind shore.",
+    "Mild days still bring fish up.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Daddy Long Legs",
+      "Blob"
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Di3",
+    "Humungus or Cat's Whisker (single-hook lures: tandem hooks are banned on some upland reservoirs).",
+    "Deeper water.",
+    "Cooling water; pulled lures.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "close"
+     },
+     "flies": [
+      "Humungus",
+      "Cat's Whisker"
+     ],
+     "sources": [
+      "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+      "data/advice/audit_20261210/results.json :: SWF-0017 month 7"
+     ]
+    }
+   ]
+  ],
+  "river_spate__winter": [
+   [
+    "Late morning, grayling",
+    "French leader (a long, fine mono leader with a coloured sighter) with two beaded nymphs; where only one fly is allowed, the point fly on its own",
+    "Grayling Jig (tungsten bead) on the point, Pink Czech Nymph or Perdigon on the dropper.",
+    "Deeper glides and pool tails.",
+    "Grayling hold deep in winter. Trout are out of season.",
+    {
+     "window": {
+      "from": "solar_noon-120",
+      "to": "solar_noon"
+     },
+     "flies": [
+      "Grayling Jig",
+      "Pink Czech Nymph",
+      "Perdigon"
+     ],
+     "requires": {
+      "species": "grayling",
+      "open_for": "grayling",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "optional": [
+      {
+       "method": "french_leader",
+       "flies": []
+      }
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0106 month 1",
+      "data/advice/audit_20261210/results.json :: PP-R-EDEN month 1"
+     ]
+    }
+   ],
+   [
+    "Midday, grayling",
+    "A small dry to rising grayling; carry on with the nymphs when nothing shows",
+    "Red Tag, Sturdy's Fancy or Treacle Parkin to rising grayling.",
+    "Pool tails and slow glides.",
+    "Midday is the only time grayling may rise in winter.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Red Tag",
+      "Sturdy's Fancy",
+      "Treacle Parkin"
+     ],
+     "requires": {
+      "species": "grayling",
+      "open_for": "grayling"
+     },
+     "optional": [
+      {
+       "method": "nymph",
+       "flies": []
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0106 month 1",
+      "data/advice/audit_20261210/results.json :: CRW-0108 month 10"
+     ]
+    }
+   ],
+   [
+    "Last of the light, grayling",
+    "Heavier nymph through the deepest water",
+    "Grayling Jig or Gold Ribbed Hare's Ear, with a heavier tungsten bead.",
+    "The deepest pools.",
+    "A heavier fly in the last useful light.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "sunset"
+     },
+     "flies": [
+      "Grayling Jig",
+      "Gold Ribbed Hare's Ear"
+     ],
+     "requires": {
+      "species": "grayling",
+      "open_for": "grayling",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0106 month 1",
+      "data/advice/audit_20261210/results.json :: CRW-0084 month 11"
+     ]
+    }
+   ]
+  ],
+  "river_spate__early_spring": [
+   [
+    "Midday, grayling",
+    "French leader (a long, fine mono leader with a coloured sighter) with two beaded nymphs, or a single nymph upstream; a small dry if grayling rise",
+    "Grayling Jig (tungsten bead) on the point, Pink Czech Nymph on the dropper; Red Tag to rising grayling.",
+    "Deeper glides and pool tails.",
+    "Grayling stay in season on rivers in England and Wales until 14 March, before most trout seasons open; the coarse close season then runs to 15 June. Scotland has no close season for grayling.",
+    {
+     "window": {
+      "from": "solar_noon-120",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Grayling Jig",
+      "Pink Czech Nymph",
+      "Red Tag"
+     ],
+     "requires": {
+      "species": "grayling",
+      "open_for": "grayling",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "optional": [
+      {
+       "method": "french_leader",
+       "flies": []
+      }
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/fixes_20261210/byelaws/close_seasons.json (grayling entries: England and Wales rivers 06-16 to 03-14; Scotland no close season)",
+      "data/advice/audit_20261210/results.json :: CRW-0106 month 1",
+      "data/advice/audit_20261210/results.json :: YT-RIVER-CALDER month 2"
+     ]
+    }
+   ],
+   [
+    "Before the hatch",
+    "Spiders fished upstream, or a single upstream nymph",
+    "Waterhen Bloa Spider, Snipe & Purple Spider and Partridge & Orange Spider; or Pheasant Tail.",
+    "Runs above and into the pools.",
+    "Spiders belong before and during the hatch, not at dusk.",
+    {
+     "window": {
+      "from": "solar_noon-90",
+      "to": "solar_noon"
+     },
+     "flies": [
+      "Waterhen Bloa Spider",
+      "Snipe & Purple Spider",
+      "Partridge & Orange Spider",
+      "Pheasant Tail"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-LUNE month 3",
+      "data/advice/audit_20261210/results.json :: PP-R-WYE month 4",
+      "data/advice/fixes_20261210/byelaws/close_seasons.json (brown_trout river entries: opening dates from 3 March to 1 April by area)"
+     ]
+    }
+   ],
+   [
+    "Large Dark Olive hatch",
+    "Single dry, or the duo: Klinkhamer with a beaded nymph 2-3 ft below it",
+    "Large Dark Olive, March Brown or Jingler; Klinkhamer with Pheasant Tail as the duo.",
+    "Slicks below riffles where the duns collect.",
+    "March hatches come in the warmest hours.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "solar_noon+180"
+     },
+     "flies": [
+      "Large Dark Olive",
+      "March Brown",
+      "Jingler",
+      "Klinkhamer",
+      "Pheasant Tail"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-LUNE month 3",
+      "data/advice/audit_20261210/results.json :: PP-R-WYE month 4",
+      "data/advice/flies/large-dark-olive.md",
+      "data/advice/fixes_20261210/byelaws/close_seasons.json (brown_trout river entries: opening dates from 3 March to 1 April by area)"
+     ]
+    }
+   ],
+   [
+    "After the hatch",
+    "Spiders or a single nymph; then stop",
+    "Pheasant Tail or Waterhen Bloa Spider.",
+    "Pool tails.",
+    "Cold-water trout stop feeding by late afternoon; there is no evening rise in March.",
+    {
+     "window": {
+      "from": "solar_noon+180",
+      "to": "sunset-60"
+     },
+     "flies": [
+      "Pheasant Tail",
+      "Waterhen Bloa Spider"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-LUNE month 3",
+      "data/advice/audit_20261210/results.json :: PP-R-FOREST-OF-DEAN-CANNOP-BROOK month 3",
+      "data/advice/fixes_20261210/byelaws/close_seasons.json (brown_trout river entries: opening dates from 3 March to 1 April by area)"
+     ]
+    }
+   ]
+  ],
+  "river_spate__spring": [
+   [
+    "Morning",
+    "Spiders upstream, or the duo: Klinkhamer with a beaded nymph 2-3 ft below it",
+    "Waterhen Bloa Spider or March Brown Spider; Klinkhamer with Pheasant Tail.",
+    "Runs and pool necks ahead of the hatch.",
+    "Fish take spiders as the nymphs start to move.",
+    {
+     "window": {
+      "from": "solar_noon-150",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Waterhen Bloa Spider",
+      "March Brown Spider",
+      "Klinkhamer",
+      "Pheasant Tail"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-WYE month 4",
+      "data/advice/audit_20261210/results.json :: PP-R-TEES-BARNARD-CASTLE month 4"
+     ]
+    }
+   ],
+   [
+    "Main hatch",
+    "Single dry to rising fish",
+    "Large Dark Olive and March Brown early in the month; Grannom from mid-April; Iron Blue Dun on cold days.",
+    "Slicks and glides with rising fish.",
+    "Grannom is the most reported April fly on some rivers and can start from late morning.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Large Dark Olive",
+      "March Brown",
+      "Grannom",
+      "Iron Blue Dun"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-WYE month 4",
+      "data/advice/flies/grannom.md",
+      "data/advice/flies/iron-blue-dun-river.md",
+      "data/advice/audit_20261210/results.json :: PP-R-TEES-BARNARD-CASTLE month 4"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "French leader (a long, fine mono leader with a coloured sighter), two beaded nymphs, or the duo",
+    "Pheasant Tail or Gold Ribbed Hare's Ear; Grannom Emerger if grannom are egg-laying on a warm afternoon.",
+    "Runs and pocket water.",
+    "Expect little after the hatch unless grannom return.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "sunset"
+     },
+     "flies": [
+      "Pheasant Tail",
+      "Gold Ribbed Hare's Ear",
+      "Grannom Emerger"
+     ],
+     "requires": {
+      "method_allowed": [
+       "nymph"
+      ],
+      "open_for": "trout"
+     },
+     "optional": [
+      {
+       "method": "french_leader",
+       "flies": []
+      }
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-WYE month 4"
+     ]
+    }
+   ]
+  ],
+  "river_spate__late_spring": [
+   [
+    "Morning",
+    "Spiders upstream, or a French leader (a long, fine mono leader with a coloured sighter), two beaded nymphs",
+    "Partridge & Orange Spider and Snipe & Purple Spider; or Pheasant Tail and Gold Ribbed Hare's Ear.",
+    "Runs and pocket water.",
+    "Nymphs move ahead of the midday hatch.",
+    {
+     "window": {
+      "from": "sunrise+180",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Partridge & Orange Spider",
+      "Snipe & Purple Spider",
+      "Pheasant Tail",
+      "Gold Ribbed Hare's Ear"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "optional": [
+      {
+       "method": "french_leader",
+       "flies": []
+      }
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0108 month 5"
+     ]
+    }
+   ],
+   [
+    "Main hatch",
+    "Single dry, 0.12-0.14 mm (3-4 lb) point",
+    "Medium Olive or Olive Upright; Iron Blue Dun on cold days; Yellow May Dun from mid-May; Black Gnat or Hawthorn Fly when they blow on.",
+    "Slicks below riffles; pool tails with rising fish.",
+    "Grannom and March Brown are finishing by early May in the north; the Blue Winged Olive is a June-to-autumn fly.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+240"
+     },
+     "flies": [
+      "Medium Olive",
+      "Olive Upright",
+      "Iron Blue Dun",
+      "Yellow May Dun",
+      "Black Gnat",
+      "Hawthorn Fly"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0108 month 5",
+      "data/advice/audit_20261210/results.json :: PP-R-GRETA month 5",
+      "data/advice/flies/medium-olive.md",
+      "data/advice/flies/yellow-may-spider.md",
+      "data/advice/flies/yellow-may-dun.md",
+      "data/advice/flies/olive-upright.md"
+     ]
+    }
+   ],
+   [
+    "Late afternoon",
+    "The duo: Klinkhamer with a beaded nymph 2-3 ft below it",
+    "Klinkhamer with Pheasant Tail.",
+    "Pocket water and glides.",
+    "Covers fish on top and below as the hatch tails off.",
+    {
+     "window": {
+      "from": "solar_noon+240",
+      "to": "sunset-60"
+     },
+     "flies": [
+      "Klinkhamer",
+      "Pheasant Tail"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-TEES-BARNARD-CASTLE month 4"
+     ]
+    }
+   ],
+   [
+    "Evening (mild nights)",
+    "Single dry",
+    "Red Spinner (olive spinners); Elk Hair Caddis late in the month.",
+    "Flat glides.",
+    "Olive spinners and the first sedges on mild late-May evenings.",
+    {
+     "window": {
+      "from": "sunset-60",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Red Spinner",
+      "Elk Hair Caddis"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0108 month 5",
+      "data/advice/audit_20261210/results.json :: PP-R-GRETA month 5"
+     ]
+    }
+   ]
+  ],
+  "river_spate__early_summer": [
+   [
+    "Morning",
+    "Spiders upstream, or a French leader (a long, fine mono leader with a coloured sighter), two beaded nymphs",
+    "Partridge & Yellow Spider, Snipe & Purple Spider; or Pheasant Tail and Gold Ribbed Hare's Ear.",
+    "Runs and pocket water.",
+    "June at normal height is good hatch fishing, not a heatwave plan.",
+    {
+     "window": {
+      "from": "sunrise+150",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Partridge & Yellow Spider",
+      "Snipe & Purple Spider",
+      "Pheasant Tail",
+      "Gold Ribbed Hare's Ear"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "optional": [
+      {
+       "method": "french_leader",
+       "flies": []
+      }
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0084 month 6",
+      "data/advice/audit_20261210/results.json :: PP-R-TAFF month 6"
+     ]
+    }
+   ],
+   [
+    "Day",
+    "Dry, or the duo when fish are not showing",
+    "Medium Olive, Yellow May Dun or Black Gnat; Klinkhamer with Pheasant Tail; Foam Beetle or Coch-y-Bonddu under trees.",
+    "Pocket water, glides and tree-lined runs.",
+    "Olives and terrestrials; keep ants for July and August.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Medium Olive",
+      "Yellow May Dun",
+      "Black Gnat",
+      "Klinkhamer",
+      "Pheasant Tail",
+      "Foam Beetle",
+      "Coch-y-Bonddu"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-TAFF month 6",
+      "data/advice/audit_20261210/results.json :: YT-RIVER-CALDER month 6",
+      "data/advice/audit_20261210/results.json :: PP-R-PRYSOR month 6"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Single dry",
+    "Elk Hair Caddis; Blue Winged Olive late in the evening.",
+    "Flat pools and glides.",
+    "The Blue Winged Olive is an evening fly.",
+    {
+     "window": {
+      "from": "sunset-180",
+      "to": "sunset-30"
+     },
+     "flies": [
+      "Elk Hair Caddis",
+      "Blue Winged Olive"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0084 month 6",
+      "data/advice/flies/blue-winged-olive.md"
+     ]
+    }
+   ],
+   [
+    "Dusk",
+    "Single dry, fine point",
+    "Sherry Spinner.",
+    "Flat water with rising fish.",
+    "The spinner fall is often the best fishing of the day.",
+    {
+     "window": {
+      "from": "sunset-30",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Sherry Spinner"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0084 month 6",
+      "data/advice/flies/sherry-spinner.md"
+     ]
+    }
+   ]
+  ],
+  "river_spate__summer": [
+   [
+    "Early",
+    "Single dry, or a small nymph in the runs",
+    "Small Dark Olive or Pheasant Tail Spinner; Pheasant Tail in the runs.",
+    "Pool tails and shaded glides.",
+    "Most useful when the river is low and warm.",
+    {
+     "window": {
+      "from": "sunrise",
+      "to": "sunrise+180"
+     },
+     "flies": [
+      "Small Dark Olive",
+      "Pheasant Tail Spinner",
+      "Pheasant Tail"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-WYE month 8",
+      "data/advice/audit_20261210/results.json :: PP-R-TEES-BARNARD-CASTLE month 8"
+     ]
+    }
+   ],
+   [
+    "Day",
+    "French leader (a long, fine mono leader with a coloured sighter), two beaded nymphs or the duo in fast broken water; spiders in riffles; terrestrials under trees",
+    "Pheasant Tail, Perdigon or Klinkhamer; Partridge & Orange Spider; Coch-y-Bonddu, Black Gnat or Ant.",
+    "Fast broken water, riffles and tree-lined runs.",
+    "Do not rely on dries alone by day: nymph, the duo and spiders take as many summer fish.",
+    {
+     "window": {
+      "from": "sunrise+180",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Pheasant Tail",
+      "Perdigon",
+      "Klinkhamer",
+      "Partridge & Orange Spider",
+      "Coch-y-Bonddu",
+      "Black Gnat",
+      "Ant"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "optional": [
+      {
+       "method": "french_leader",
+       "flies": []
+      }
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-WYE month 8",
+      "data/advice/audit_20261210/results.json :: PP-R-TEES-BARNARD-CASTLE month 8",
+      "data/advice/audit_20261210/results.json :: PP-R-LUNE month 7"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Single dry",
+    "Elk Hair Caddis or Blue Winged Olive.",
+    "Glides and pool tails.",
+    "Sedges and Blue Winged Olives come off towards dark.",
+    {
+     "window": {
+      "from": "sunset-180",
+      "to": "sunset-30"
+     },
+     "flies": [
+      "Elk Hair Caddis",
+      "Blue Winged Olive"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-WYE month 8",
+      "data/advice/flies/blue-winged-olive.md"
+     ]
+    }
+   ],
+   [
+    "Dusk",
+    "Single dry",
+    "Sherry Spinner or CDC Caddis.",
+    "Flat water.",
+    "The spinner fall is the main event.",
+    {
+     "window": {
+      "from": "sunset-30",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Sherry Spinner",
+      "CDC Caddis"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-WYE month 8",
+      "data/advice/flies/sherry-spinner.md"
+     ]
+    }
+   ]
+  ],
+  "river_spate__early_autumn": [
+   [
+    "Morning",
+    "The duo: Klinkhamer with a beaded nymph 2-3 ft below it",
+    "Klinkhamer with Gold Ribbed Hare's Ear or Pheasant Tail.",
+    "Runs and pool necks.",
+    "Cooler mornings; the duo covers both levels.",
+    {
+     "window": {
+      "from": "solar_noon-150",
+      "to": "solar_noon"
+     },
+     "flies": [
+      "Klinkhamer",
+      "Gold Ribbed Hare's Ear",
+      "Pheasant Tail"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0106 month 9"
+     ]
+    }
+   ],
+   [
+    "Olive window",
+    "Single dry when olives show",
+    "Medium Olive, Blue Winged Olive or Klinkhamer; Large Dark Olive late in the month; Daddy Long Legs on a breezy day.",
+    "Slicks and pool tails.",
+    "Autumn olives hatch in the middle of the day. Most river trout seasons end on 30 September.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "sunset-60"
+     },
+     "flies": [
+      "Medium Olive",
+      "Blue Winged Olive",
+      "Klinkhamer",
+      "Large Dark Olive",
+      "Daddy Long Legs"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0106 month 9",
+      "data/advice/flies/medium-olive.md",
+      "data/advice/flies/blue-winged-olive.md",
+      "data/advice/flies/large-dark-olive.md",
+      "data/advice/fixes_20261210/byelaws/close_seasons.json (brown_trout river entries)"
+     ]
+    }
+   ],
+   [
+    "Afternoon, grayling",
+    "French leader (a long, fine mono leader with a coloured sighter) with two beaded nymphs",
+    "Perdigon, Grayling Jig or Caddis Larva.",
+    "Pool tails and deeper glides.",
+    "Grayling come into their best from now on, where the river holds them.",
+    {
+     "window": {
+      "from": "sunset-150",
+      "to": "sunset-60"
+     },
+     "flies": [
+      "Perdigon",
+      "Grayling Jig",
+      "Caddis Larva"
+     ],
+     "requires": {
+      "species": "grayling",
+      "open_for": "grayling",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "optional": [
+      {
+       "method": "french_leader",
+       "flies": []
+      }
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0106 month 9"
+     ]
+    }
+   ],
+   [
+    "Short evening",
+    "Single dry",
+    "Sherry Spinner or Red Spinner.",
+    "Flat water.",
+    "The autumn spinners are the Sherry and the red spinners; the March Brown is a spring fly.",
+    {
+     "window": {
+      "from": "sunset-60",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Sherry Spinner",
+      "Red Spinner"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0106 month 9",
+      "data/advice/audit_20261210/results.json :: PP-R-EDEN month 9"
+     ]
+    }
+   ]
+  ],
+  "river_spate__autumn": [
+   [
+    "Late morning, grayling",
+    "French leader (a long, fine mono leader with a coloured sighter) with two beaded nymphs",
+    "Grayling Jig, Pink Czech Nymph or Perdigon.",
+    "Pool tails and deeper glides.",
+    "Most river trout seasons end on 30 September (6 October in Scotland, 7 October in the Midlands); after that grayling are the quarry, where the river holds them.",
+    {
+     "window": {
+      "from": "solar_noon-120",
+      "to": "solar_noon"
+     },
+     "flies": [
+      "Grayling Jig",
+      "Pink Czech Nymph",
+      "Perdigon"
+     ],
+     "requires": {
+      "species": "grayling",
+      "open_for": "grayling",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "optional": [
+      {
+       "method": "french_leader",
+       "flies": []
+      }
+     ],
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0108 month 10",
+      "data/advice/audit_20261210/results.json :: PP-R-GRETA month 10",
+      "data/advice/fixes_20261210/byelaws/close_seasons.json (brown_trout river entries)"
+     ]
+    }
+   ],
+   [
+    "Midday hatch",
+    "Single dry",
+    "Large Dark Olive, Pale Watery Dun or Willow Fly; Red Tag, Sturdy's Fancy, Treacle Parkin or Griffith's Gnat where grayling rise.",
+    "Glides with rising fish.",
+    "October fishing is a midday affair; there is no evening slot.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Large Dark Olive",
+      "Pale Watery Dun",
+      "Willow Fly",
+      "Red Tag",
+      "Sturdy's Fancy",
+      "Treacle Parkin",
+      "Griffith's Gnat"
+     ],
+     "requires": {
+      "open_for": "any"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0108 month 10",
+      "data/advice/audit_20261210/results.json :: PP-R-GRETA month 10",
+      "data/advice/flies/pale-watery-dun.md"
+     ]
+    }
+   ],
+   [
+    "Last of the light, grayling",
+    "Heavier nymph",
+    "Grayling Jig or Gold Ribbed Hare's Ear, with a heavier tungsten bead.",
+    "Deeper pools.",
+    "Finish by dusk.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "sunset-30"
+     },
+     "flies": [
+      "Grayling Jig",
+      "Gold Ribbed Hare's Ear"
+     ],
+     "requires": {
+      "species": "grayling",
+      "open_for": "grayling",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0108 month 10"
+     ]
+    }
+   ]
+  ],
+  "river_chalk__winter": [
+   [
+    "Midday, grayling (nymph where allowed)",
+    "Single weighted nymph upstream, or a French leader where the beat allows it",
+    "Shrimp, Jardine Pink Shrimp, Grayling Jig or Gold Ribbed Hare's Ear.",
+    "Pool tails and deeper glides where grayling shoal.",
+    "Trout are out of season; grayling only, where the beat holds them and sells winter tickets.",
+    {
+     "window": {
+      "from": "solar_noon-120",
+      "to": "solar_noon+120"
+     },
+     "flies": [
+      "Shrimp",
+      "Jardine Pink Shrimp",
+      "Grayling Jig",
+      "Gold Ribbed Hare's Ear"
+     ],
+     "requires": {
+      "species": "grayling",
+      "open_for": "grayling",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "optional": [
+      {
+       "method": "french_leader",
+       "flies": []
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-DRIFFIELD month 11"
+     ]
+    }
+   ],
+   [
+    "Afternoon, grayling",
+    "Dry to rising grayling; otherwise, where nymphs are allowed, a heavier nymph",
+    "Red Tag or Treacle Parkin; Shrimp or Grayling Jig in the deepest glides.",
+    "Slow glides.",
+    "Short winter days; finish before dusk.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "sunset-30"
+     },
+     "flies": [
+      "Red Tag",
+      "Treacle Parkin",
+      "Shrimp",
+      "Grayling Jig"
+     ],
+     "requires": {
+      "species": "grayling",
+      "open_for": "grayling"
+     },
+     "optional": [
+      {
+       "method": "nymph",
+       "flies": [
+        "Shrimp",
+        "Grayling Jig"
+       ]
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-DRIFFIELD month 11"
+     ]
+    }
+   ]
+  ],
+  "river_chalk__early_spring": [
+   [
+    "Midday, grayling (nymph where allowed)",
+    "Single weighted nymph upstream; a small dry to rising grayling",
+    "Shrimp or Gold Ribbed Hare's Ear; Red Tag to rising grayling.",
+    "Pool tails and deeper glides where grayling shoal.",
+    "Grayling may be fished on rivers in England and Wales until 14 March, where the beat holds them and sells winter tickets; trout are still out of season on most chalk streams.",
+    {
+     "window": {
+      "from": "solar_noon-120",
+      "to": "solar_noon+120"
+     },
+     "flies": [
+      "Shrimp",
+      "Gold Ribbed Hare's Ear",
+      "Red Tag"
+     ],
+     "requires": {
+      "species": "grayling",
+      "open_for": "grayling",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "sources": [
+      "data/advice/fixes_20261210/byelaws/close_seasons.json (grayling entries: England and Wales rivers 06-16 to 03-14; brown_trout river entries)",
+      "data/advice/audit_20261210/results.json :: CS-DRIFFIELD month 11",
+      "data/advice/audit_20261210/results.json :: CS-AVON-H month 10"
+     ]
+    }
+   ],
+   [
+    "Before the hatch (nymph where allowed)",
+    "Single nymph upstream to a fish you can see",
+    "Sawyer's Pheasant Tail or Shrimp.",
+    "Runs below weed beds.",
+    "Many chalk beats are upstream dry fly only in spring, and most do not open for trout until April: read the beat rules first.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon"
+     },
+     "flies": [
+      "Sawyer's Pheasant Tail",
+      "Shrimp"
+     ],
+     "requires": {
+      "open_for": "trout",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: YT-RIVER-NAR month 3",
+      "data/advice/audit_20261210/results.json :: CS-TEST month 4",
+      "data/advice/fixes_20261210/byelaws/close_seasons.json (brown_trout river entries: Anglian, Thames and Wessex 04-01, Southern 04-03, Yorkshire 03-25, Midlands 03-18)"
+     ]
+    }
+   ],
+   [
+    "Large Dark Olive hatch",
+    "Single dry upstream, fine point",
+    "Large Dark Olive, Olive Dun Thorax or Parachute Adams.",
+    "Rising fish below weed beds.",
+    "In March the hatch is a short midday affair, roughly late morning to mid-afternoon.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "solar_noon+180"
+     },
+     "flies": [
+      "Large Dark Olive",
+      "Olive Dun Thorax",
+      "Parachute Adams"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: YT-RIVER-NAR month 3",
+      "data/advice/flies/large-dark-olive.md"
+     ]
+    }
+   ],
+   [
+    "After the hatch (nymph where allowed)",
+    "Single nymph to a sighted fish, or rest the water",
+    "Sawyer's Pheasant Tail.",
+    "Slower water.",
+    "Finish by mid-afternoon; there is no March evening rise.",
+    {
+     "window": {
+      "from": "solar_noon+180",
+      "to": "sunset-90"
+     },
+     "flies": [
+      "Sawyer's Pheasant Tail"
+     ],
+     "requires": {
+      "open_for": "trout",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: YT-RIVER-NAR month 3"
+     ]
+    }
+   ]
+  ],
+  "river_chalk__spring": [
+   [
+    "Late morning",
+    "Walk and watch; single dry to the odd riser",
+    "Large Dark Olive or Black Gnat.",
+    "Upstream to fish you can see.",
+    "Many chalk beats (most of the Test) are upstream dry fly only in April; do not hurry, and between hatches rest the water and look.",
+    {
+     "window": {
+      "from": "solar_noon-150",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Large Dark Olive",
+      "Black Gnat"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-TEST month 4"
+     ]
+    }
+   ],
+   [
+    "Main hatch",
+    "Single dry, fine point, drag-free",
+    "Large Dark Olive; Grannom from mid-April; Iron Blue Dun on cold days; Hawthorn Fly in the last week of April.",
+    "Rising fish near weed beds.",
+    "The first serious dry-fly weeks of the chalk year.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Large Dark Olive",
+      "Grannom",
+      "Iron Blue Dun",
+      "Hawthorn Fly"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-TEST month 4",
+      "data/advice/flies/grannom.md",
+      "data/advice/flies/hawthorn-fly.md"
+     ]
+    }
+   ],
+   [
+    "Late afternoon",
+    "Single dry",
+    "Parachute Adams or Large Dark Olive to a late riser; Medium Olive late in the month; Large Dark Olive Spinner on a mild afternoon.",
+    "Slow glides.",
+    "The day is usually over by about 16:30; there is no evening rise worth waiting for until May.",
+    {
+     "window": {
+      "from": "solar_noon+150",
+      "to": "solar_noon+240"
+     },
+     "flies": [
+      "Parachute Adams",
+      "Large Dark Olive",
+      "Medium Olive",
+      "Large Dark Olive Spinner"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-TEST month 4",
+      "data/advice/audit_20261210/results.json :: YT-RIVER-NAR month 3"
+     ]
+    }
+   ],
+   [
+    "Where nymphs are allowed",
+    "Single unweighted or lightly weighted nymph upstream to a sighted fish; no indicator",
+    "Sawyer's Pheasant Tail.",
+    "Fish you can see.",
+    "Only on beats that allow nymphs before the summer.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Sawyer's Pheasant Tail"
+     ],
+     "requires": {
+      "open_for": "trout",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-TEST month 4",
+      "data/advice/audit_20261210/results.json :: CS-TEST month 8"
+     ]
+    }
+   ]
+  ],
+  "river_chalk__late_spring": [
+   [
+    "Morning",
+    "Walk and spot; single dry",
+    "Hawthorn Fly or Black Gnat to risers.",
+    "Under trees and along hedged banks.",
+    "Early May belongs to hawthorns, black gnats and olives.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-150"
+     },
+     "flies": [
+      "Hawthorn Fly",
+      "Black Gnat"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-AVON-H month 5",
+      "data/advice/flies/hawthorn-fly.md"
+     ]
+    }
+   ],
+   [
+    "Olive hatch",
+    "Single dry",
+    "Medium Olive or Iron Blue Dun.",
+    "Rising fish near weed beds.",
+    "Olives from about mid-morning; the Blue Winged Olive is a June-to-autumn fly, mostly in the evening.",
+    {
+     "window": {
+      "from": "solar_noon-150",
+      "to": "solar_noon+180"
+     },
+     "flies": [
+      "Medium Olive",
+      "Iron Blue Dun"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-AVON-H month 5",
+      "data/advice/flies/medium-olive.md",
+      "data/advice/flies/iron-blue-dun-river.md"
+     ]
+    }
+   ],
+   [
+    "Mayfly (from mid-May)",
+    "Single dry, stronger point",
+    "Detached Mayfly; Medium Olive or Iron Blue Dun for fish that refuse it.",
+    "Wherever the duns come off.",
+    "On many chalk streams the first half of May has no mayfly.",
+    {
+     "window": {
+      "from": "solar_noon+60",
+      "to": "sunset-60"
+     },
+     "flies": [
+      "Detached Mayfly",
+      "Medium Olive",
+      "Iron Blue Dun"
+     ],
+     "requires": {
+      "open_for": "trout",
+      "day_from": 15
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-AVON-H month 5"
+     ]
+    }
+   ],
+   [
+    "Spinner fall",
+    "Single dry",
+    "Pheasant Tail Spinner for olive spinners; Spent Gnat once the mayfly is up.",
+    "Flat glides and pool tails.",
+    "Olive spinners in the evening; spent mayfly from the second half of the month.",
+    {
+     "window": {
+      "from": "sunset-60",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Pheasant Tail Spinner",
+      "Spent Gnat"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-AVON-H month 5"
+     ]
+    }
+   ]
+  ],
+  "river_chalk__early_summer": [
+   [
+    "Morning",
+    "Single small dry",
+    "Caenis or Black Gnat; Spent Gnat (spinners left from the night before) while the mayfly lasts in early June.",
+    "Slow water and eddies.",
+    "Early fish feed on spent spinners and small flies, not on fresh duns.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Spent Gnat",
+      "Caenis",
+      "Black Gnat"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-DRIFFIELD month 6",
+      "data/advice/flies/caenis.md"
+     ]
+    }
+   ],
+   [
+    "Day",
+    "Single dry; delicate presentation",
+    "Pale Watery Dun or Medium Olive; Detached Mayfly in early June.",
+    "Sighted fish; avoid shadow on the water.",
+    "Single fly, fine point, drag-free drift.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Pale Watery Dun",
+      "Medium Olive",
+      "Detached Mayfly"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-DRIFFIELD month 6",
+      "data/advice/flies/pale-watery-dun.md"
+     ]
+    }
+   ],
+   [
+    "Where nymphs are allowed",
+    "One small nymph upstream to a fish you can see; no indicator",
+    "Sawyer's Pheasant Tail or Grey Goose.",
+    "Sighted fish only.",
+    "Many chalk beats are dry fly only until 1 July or 1 August, as on most of the Test, and a few all season: read the beat rules.",
+    {
+     "window": {
+      "from": "open",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Sawyer's Pheasant Tail",
+      "Grey Goose"
+     ],
+     "requires": {
+      "open_for": "trout",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-TEST month 4",
+      "data/advice/audit_20261210/results.json :: CS-TEST month 8"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Single dry",
+    "Blue Winged Olive or Pale Watery Dun.",
+    "Glides with rising fish.",
+    "Blue Winged Olive duns come off in late afternoon and evening, not at dawn.",
+    {
+     "window": {
+      "from": "sunset-180",
+      "to": "sunset-30"
+     },
+     "flies": [
+      "Blue Winged Olive",
+      "Pale Watery Dun"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-DRIFFIELD month 6",
+      "data/advice/flies/blue-winged-olive.md"
+     ]
+    }
+   ],
+   [
+    "Spinner fall",
+    "Single dry",
+    "Sherry Spinner; Spent Gnat while the mayfly lasts in early June.",
+    "Flat glides and pool tails.",
+    "The main event of the chalk-stream day; check you may stay until dark.",
+    {
+     "window": {
+      "from": "sunset-30",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Sherry Spinner",
+      "Spent Gnat"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-TEST month 8",
+      "data/advice/flies/sherry-spinner.md"
+     ]
+    }
+   ]
+  ],
+  "river_chalk__summer": [
+   [
+    "Morning",
+    "Walk and spot; single small dry",
+    "Reed Smut, Black Gnat or Caenis.",
+    "Slow water; fish sipping in the film.",
+    "Many chalk beats open about 09:30 (the usual day on the Test); early fish take smuts, caenis and spent spinners.",
+    {
+     "window": {
+      "from": "open",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Reed Smut",
+      "Black Gnat",
+      "Caenis"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-TEST month 8",
+      "data/advice/audit_20261210/results.json :: YT-RIVER-NAR month 7",
+      "data/advice/flies/reed-smut.md",
+      "data/advice/flies/caenis.md"
+     ]
+    }
+   ],
+   [
+    "Day",
+    "Single dry; long, fine leader",
+    "Pale Watery Dun, Small Dark Olive or Ant.",
+    "Sighted fish; shaded runs.",
+    "Pale wateries by day; Small Dark Olive on July and August afternoons; ants on hot, still days.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Pale Watery Dun",
+      "Small Dark Olive",
+      "Ant"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-TEST month 8",
+      "data/advice/audit_20261210/results.json :: YT-RIVER-NAR month 7",
+      "data/advice/flies/pale-watery-dun.md",
+      "data/advice/flies/small-dark-olive.md"
+     ]
+    }
+   ],
+   [
+    "Where nymphs are allowed",
+    "One small nymph upstream to a fish you can see; watch the fish or the leader tip; no indicator",
+    "Sawyer's Pheasant Tail or Grey Goose.",
+    "Sighted fish only.",
+    "The nymph start date varies by beat (1 July on some, 1 August on others, never on a few).",
+    {
+     "window": {
+      "from": "open",
+      "to": "sunset-180"
+     },
+     "flies": [
+      "Sawyer's Pheasant Tail",
+      "Grey Goose"
+     ],
+     "requires": {
+      "open_for": "trout",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-TEST month 8"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Single dry",
+    "Blue Winged Olive or Tup's Indispensable.",
+    "Glides with rising fish.",
+    "The evening hatch.",
+    {
+     "window": {
+      "from": "sunset-180",
+      "to": "sunset-30"
+     },
+     "flies": [
+      "Blue Winged Olive",
+      "Tup's Indispensable"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-TEST month 8",
+      "data/advice/flies/blue-winged-olive.md"
+     ]
+    }
+   ],
+   [
+    "Dusk",
+    "Single dry",
+    "Sherry Spinner.",
+    "Flat pools.",
+    "The spinner fall; check you may fish until dark.",
+    {
+     "window": {
+      "from": "sunset-30",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Sherry Spinner"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-TEST month 8",
+      "data/advice/flies/sherry-spinner.md"
+     ]
+    }
+   ]
+  ],
+  "river_chalk__early_autumn": [
+   [
+    "Late morning",
+    "Single small dry",
+    "Medium Olive or Pale Watery Dun.",
+    "Rising fish.",
+    "September is prime dry-fly trout fishing where the season runs on.",
+    {
+     "window": {
+      "from": "solar_noon-120",
+      "to": "solar_noon+60"
+     },
+     "flies": [
+      "Medium Olive",
+      "Pale Watery Dun"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: LS-DWYE-01 month 9"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Single dry",
+    "Daddy Long Legs or Ant.",
+    "Grass banks and overhanging trees.",
+    "Terrestrials through the afternoon.",
+    {
+     "window": {
+      "from": "solar_noon+60",
+      "to": "sunset-120"
+     },
+     "flies": [
+      "Daddy Long Legs",
+      "Ant"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: LS-DWYE-01 month 9",
+      "data/advice/flies/daddy-long-legs.md"
+     ]
+    }
+   ],
+   [
+    "Grayling (where present and nymphs allowed)",
+    "Single nymph upstream; a French leader only where the beat allows it",
+    "Shrimp or Gold Ribbed Hare's Ear.",
+    "Pool tails and deeper glides.",
+    "Grayling are a bonus on some beats, not the main quarry in September.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "sunset-120"
+     },
+     "flies": [
+      "Shrimp",
+      "Gold Ribbed Hare's Ear"
+     ],
+     "requires": {
+      "species": "grayling",
+      "open_for": "grayling",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "optional": [
+      {
+       "method": "french_leader",
+       "flies": []
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: LS-DWYE-01 month 9"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Single dry",
+    "Sherry Spinner or Elk Hair Caddis.",
+    "Flat glides.",
+    "Blue Winged Olive spinners and sedges until dark.",
+    {
+     "window": {
+      "from": "sunset-120",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Sherry Spinner",
+      "Elk Hair Caddis"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: LS-DWYE-01 month 9"
+     ]
+    }
+   ]
+  ],
+  "river_chalk__autumn": [
+   [
+    "Midday olives",
+    "Single dry",
+    "Large Dark Olive or Medium Olive; Red Tag or Treacle Parkin where grayling rise.",
+    "Glides with rising fish.",
+    "Chalk-stream trout seasons end between 30 September and 31 October, by area and by beat; after that, grayling only.",
+    {
+     "window": {
+      "from": "solar_noon-90",
+      "to": "solar_noon+120"
+     },
+     "flies": [
+      "Large Dark Olive",
+      "Medium Olive",
+      "Red Tag",
+      "Treacle Parkin"
+     ],
+     "requires": {
+      "open_for": "any"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: LS-DWYE-01 month 9",
+      "data/advice/audit_20261210/results.json :: CRW-0106 month 9",
+      "data/advice/audit_20261210/results.json :: CS-DRIFFIELD month 11",
+      "data/advice/fixes_20261210/byelaws/close_seasons.json (brown_trout river entries: Yorkshire and Thames 09-30, Midlands 10-07, Wessex 10-15, Anglian 10-29, Southern 10-31)"
+     ]
+    }
+   ],
+   [
+    "Grayling (nymph where allowed)",
+    "Single nymph upstream; a French leader only where the beat allows it",
+    "Shrimp, Grayling Jig or Gold Ribbed Hare's Ear.",
+    "Pool tails and deeper glides.",
+    "No evening slot in October.",
+    {
+     "window": {
+      "from": "solar_noon-120",
+      "to": "sunset-30"
+     },
+     "flies": [
+      "Shrimp",
+      "Grayling Jig",
+      "Gold Ribbed Hare's Ear"
+     ],
+     "requires": {
+      "species": "grayling",
+      "open_for": "grayling",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "optional": [
+      {
+       "method": "french_leader",
+       "flies": []
+      }
+     ],
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CS-DRIFFIELD month 11"
+     ]
+    }
+   ]
+  ],
+  "river_small_stream__winter": [
+   [
+    "Midday, grayling",
+    "7-8 ft rod (6-7 ft under a canopy), 2-4 weight, leader about the rod's length to a 0.12-0.14 mm (3-4 lb) point; single beaded nymph upstream",
+    "Gold Ribbed Hare's Ear (gold bead); Red Tag if grayling rise.",
+    "The deeper pools.",
+    "Most small streams hold no grayling and are closed in winter.",
+    {
+     "window": {
+      "from": "solar_noon-90",
+      "to": "solar_noon+90"
+     },
+     "flies": [
+      "Gold Ribbed Hare's Ear",
+      "Red Tag"
+     ],
+     "requires": {
+      "species": "grayling",
+      "open_for": "grayling"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-EDEN month 1",
+      "data/advice/audit_20261210/results.json :: PP-R-GRETA month 10"
+     ]
+    }
+   ]
+  ],
+  "river_small_stream__early_spring": [
+   [
+    "Late morning",
+    "7-8 ft rod (6-7 ft under a canopy), 2-4 weight, leader about the rod's length to a 0.12-0.14 mm (3-4 lb) point; one beaded nymph fished upstream on its own",
+    "Gold Ribbed Hare's Ear or Pheasant Tail (gold bead, size 14-16).",
+    "Fast runs and pool bottoms.",
+    "After a frost expect nothing until late morning.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon"
+     },
+     "flies": [
+      "Gold Ribbed Hare's Ear",
+      "Pheasant Tail"
+     ],
+     "requires": {
+      "open_for": "trout",
+      "method_allowed": [
+       "nymph"
+      ]
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-FOREST-OF-DEAN-CANNOP-BROOK month 3"
+     ]
+    }
+   ],
+   [
+    "Warmest hours",
+    "Duo: size 14 Klinkhamer with the nymph 12-18 in below; short roll, side and bow-and-arrow casts",
+    "Klinkhamer with Pheasant Tail; Large Dark Olive to rising fish.",
+    "Work upstream pool by pool.",
+    "Fish roughly 11:00 to 16:00 in March; there is no evening session.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "solar_noon+180"
+     },
+     "flies": [
+      "Klinkhamer",
+      "Pheasant Tail",
+      "Large Dark Olive"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-FOREST-OF-DEAN-CANNOP-BROOK month 3"
+     ]
+    }
+   ]
+  ],
+  "river_small_stream__spring": [
+   [
+    "Morning",
+    "7-8 ft rod (6-7 ft under a canopy), 2-4 weight, leader about the rod's length to a 0.12-0.14 mm (3-4 lb) point; spiders upstream, or one beaded nymph",
+    "Waterhen Bloa Spider and Partridge & Orange Spider; or Gold Ribbed Hare's Ear (gold bead).",
+    "Runs and pool necks.",
+    "Ahead of the midday hatch.",
+    {
+     "window": {
+      "from": "solar_noon-150",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Waterhen Bloa Spider",
+      "Partridge & Orange Spider",
+      "Gold Ribbed Hare's Ear"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-LUNE month 3"
+     ]
+    }
+   ],
+   [
+    "Midday",
+    "Single bushy dry, or the duo",
+    "Klinkhamer or Large Dark Olive; Klinkhamer with Pheasant Tail as the duo.",
+    "Pocket water and pool necks.",
+    "Small wild trout are rarely fussy; stealth matters more than pattern.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "solar_noon+180"
+     },
+     "flies": [
+      "Klinkhamer",
+      "Large Dark Olive",
+      "Pheasant Tail"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-PRYSOR month 6"
+     ]
+    }
+   ],
+   [
+    "Afternoon",
+    "Spiders or a single nymph",
+    "Partridge & Orange Spider or Gold Ribbed Hare's Ear (gold bead).",
+    "Riffles.",
+    "Little after mid-afternoon in April.",
+    {
+     "window": {
+      "from": "solar_noon+180",
+      "to": "sunset-60"
+     },
+     "flies": [
+      "Partridge & Orange Spider",
+      "Gold Ribbed Hare's Ear"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-LUNE month 3"
+     ]
+    }
+   ]
+  ],
+  "river_small_stream__late_spring": [
+   [
+    "Morning",
+    "7-8 ft rod (6-7 ft under a canopy), 2-4 weight, leader about the rod's length to a 0.12-0.14 mm (3-4 lb) point; spiders upstream or one small beaded nymph; start light",
+    "Partridge & Orange Spider and Snipe & Purple Spider; or Gold Ribbed Hare's Ear (small gold bead).",
+    "Runs and pockets.",
+    "Add weight only if the fly is not getting down.",
+    {
+     "window": {
+      "from": "sunrise+180",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Partridge & Orange Spider",
+      "Snipe & Purple Spider",
+      "Gold Ribbed Hare's Ear"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-GRETA month 5"
+     ]
+    }
+   ],
+   [
+    "Day",
+    "Single dry, size 16-20",
+    "Parachute Adams or Medium Olive; Iron Blue Dun on cold days; Black Gnat or Hawthorn Fly when they blow on.",
+    "Pool necks and slicks.",
+    "Olive dries in the middle of the day; no Blue Winged Olive or its spinner in May.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "sunset-90"
+     },
+     "flies": [
+      "Parachute Adams",
+      "Medium Olive",
+      "Iron Blue Dun",
+      "Black Gnat",
+      "Hawthorn Fly"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-GRETA month 5"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Single dry",
+    "Pheasant Tail Spinner, or Elk Hair Caddis late in the month.",
+    "Flat water.",
+    "Small olive spinners and the first sedges.",
+    {
+     "window": {
+      "from": "sunset-90",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Pheasant Tail Spinner",
+      "Elk Hair Caddis"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-GRETA month 5"
+     ]
+    }
+   ]
+  ],
+  "river_small_stream__early_summer": [
+   [
+    "Morning",
+    "7-8 ft rod (6-7 ft under a canopy), 2-4 weight, leader about the rod's length to a 0.12-0.14 mm (3-4 lb) point; spiders downstream in the wider riffles",
+    "Partridge & Yellow Spider or Snipe & Purple Spider.",
+    "Wider riffles.",
+    "Wet flies downstream where the stream opens out.",
+    {
+     "window": {
+      "from": "sunrise+150",
+      "to": "solar_noon-60"
+     },
+     "flies": [
+      "Partridge & Yellow Spider",
+      "Snipe & Purple Spider"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-PRYSOR month 6"
+     ]
+    }
+   ],
+   [
+    "Day",
+    "One bushy dry upstream in short casts; a small beaded nymph under it in the deeper pockets",
+    "Parachute Adams or Klinkhamer (size 14-16); Pheasant Tail (small bead) as the dropper; Foam Beetle or Black Gnat under trees.",
+    "Pockets and tree-hung runs.",
+    "Keep low; beetle and black gnat are the June terrestrials, ants come later.",
+    {
+     "window": {
+      "from": "solar_noon-60",
+      "to": "sunset-120"
+     },
+     "flies": [
+      "Parachute Adams",
+      "Klinkhamer",
+      "Pheasant Tail",
+      "Foam Beetle",
+      "Black Gnat"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-PRYSOR month 6"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Single dry",
+    "Elk Hair Caddis or Sherry Spinner.",
+    "Pool tails.",
+    "Sedges and spinners towards dark.",
+    {
+     "window": {
+      "from": "sunset-120",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Elk Hair Caddis",
+      "Sherry Spinner"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: CRW-0084 month 6"
+     ]
+    }
+   ]
+  ],
+  "river_small_stream__summer": [
+   [
+    "Day",
+    "6-7 ft rod, leader 6-8 ft to a 3 lb point; bow-and-arrow and side casts",
+    "Klinkhamer (size 14) or Black Gnat; Foam Beetle as the change; Ant on hot afternoons; a small Daddy Long Legs from August.",
+    "Under the branches and in the gaps between the trees.",
+    "Under a canopy a long leader cannot be cast.",
+    {
+     "window": {
+      "from": "sunrise+120",
+      "to": "sunset-120"
+     },
+     "flies": [
+      "Klinkhamer",
+      "Black Gnat",
+      "Foam Beetle",
+      "Ant",
+      "Daddy Long Legs"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-FOREST-OF-DEAN-CANNOP-BROOK month 7",
+      "data/advice/audit_20261210/results.json :: PP-R-LUNE month 7"
+     ]
+    }
+   ],
+   [
+    "Shaded runs",
+    "Single small dry",
+    "Small Dark Olive.",
+    "Shaded runs.",
+    "Small olives hatch in shade on bright days.",
+    {
+     "window": {
+      "from": "sunrise+120",
+      "to": "sunset-120"
+     },
+     "flies": [
+      "Small Dark Olive"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-LUNE month 7",
+      "data/advice/flies/small-dark-olive.md"
+     ]
+    }
+   ],
+   [
+    "Evening",
+    "Single dry",
+    "Elk Hair Caddis or Sherry Spinner.",
+    "Pool tails.",
+    "Sedge and spinner towards dark.",
+    {
+     "window": {
+      "from": "sunset-120",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Elk Hair Caddis",
+      "Sherry Spinner"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/flies/sherry-spinner.md"
+     ]
+    }
+   ]
+  ],
+  "river_small_stream__early_autumn": [
+   [
+    "Morning",
+    "7-8 ft rod (6-7 ft under a canopy), 2-4 weight, leader about the rod's length to a 0.12-0.14 mm (3-4 lb) point; a dry with a small beaded nymph about 18 in below; spiders upstream when the water is fining down",
+    "Klinkhamer with Pheasant Tail or Gold Ribbed Hare's Ear; Partridge & Orange Spider.",
+    "Pockets and pool necks.",
+    "Fished upstream from the bank.",
+    {
+     "window": {
+      "from": "solar_noon-120",
+      "to": "solar_noon"
+     },
+     "flies": [
+      "Klinkhamer",
+      "Pheasant Tail",
+      "Gold Ribbed Hare's Ear",
+      "Partridge & Orange Spider"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "team": true,
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-EDEN month 9"
+     ]
+    }
+   ],
+   [
+    "Main dry-fly window",
+    "Single bushy dry",
+    "Klinkhamer, Elk Hair Caddis or Daddy Long Legs.",
+    "Pockets and pool necks.",
+    "The middle of the day is the best of it in September.",
+    {
+     "window": {
+      "from": "solar_noon",
+      "to": "sunset-60"
+     },
+     "flies": [
+      "Klinkhamer",
+      "Elk Hair Caddis",
+      "Daddy Long Legs"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-EDEN month 9"
+     ]
+    }
+   ],
+   [
+    "Short evening",
+    "Single dry",
+    "Red Spinner or Sherry Spinner.",
+    "Flat water.",
+    "Autumn spinners; the March Brown is a spring fly.",
+    {
+     "window": {
+      "from": "sunset-60",
+      "to": "civil_dusk"
+     },
+     "flies": [
+      "Red Spinner",
+      "Sherry Spinner"
+     ],
+     "requires": {
+      "open_for": "trout"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-EDEN month 9"
+     ]
+    }
+   ]
+  ],
+  "river_small_stream__autumn": [
+   [
+    "Midday (only where open)",
+    "7-8 ft rod (6-7 ft under a canopy), 2-4 weight, leader about the rod's length to a 0.12-0.14 mm (3-4 lb) point; single dry or one beaded nymph",
+    "Klinkhamer or Large Dark Olive; Gold Ribbed Hare's Ear (gold bead).",
+    "Pool necks and runs.",
+    "Most river trout seasons end on 30 September (6 October in Scotland, 7 October in the Midlands): check yours. Finish well before dusk.",
+    {
+     "window": {
+      "from": "solar_noon-90",
+      "to": "solar_noon+150"
+     },
+     "flies": [
+      "Klinkhamer",
+      "Large Dark Olive",
+      "Gold Ribbed Hare's Ear"
+     ],
+     "requires": {
+      "open_for": "any"
+     },
+     "sources": [
+      "data/advice/audit_20261210/results.json :: PP-R-GRETA month 10",
+      "data/advice/audit_20261210/results.json :: CRW-0106 month 9",
+      "data/advice/audit_20261210/results.json :: LS-DWYE-01 month 9",
+      "data/advice/fixes_20261210/byelaws/close_seasons.json (brown_trout river entries)"
+     ]
+    }
+   ]
+  ]
+ },
+ "validation": {
+  "run": "2026-12-10, against the master DB read-only; re-run by the checker on the corrected file the same day",
+  "plans": 64,
+  "rows": 208,
+  "distinct_flies": 103,
+  "result": "0 errors (checker re-run). Every name in every row's flies list is an exact flies.name and is graded occasional, secondary or main in fly_water_type_monthly for each of the kind's water types in every month of the bucket. Every listed fly appears verbatim in the row's flies text and no other catalogue name does. Every optional fly is in its row's flies list. No banned terms (PMD, CFS, Fahrenheit, split shot, 6X-style tippet, LDO, thermocline, Cat Bug, Terry's Terror, polyleader, Euro, anchor, Tungsten Nymph, Gold Head Nymph). No river row mentions grayling without requiring grayling or saying 'where grayling rise'; every river trout row requires trout in season; no dapping without a boat; no buoyant lure (Booby, FAB, Popper Fry) without a method condition (optional); no 'hopper' or stillwater lure on a river. Time windows were simulated at 51.0 N and 56.5 N for mid-bucket dates: no row is shorter than 45 minutes and consecutive unconditional rows meet without gaps.",
+  "flies_used": [
+   "Ant",
+   "Apache Lure",
+   "App's Bloodworm",
+   "Appetiser",
+   "Bell's Bloodworm",
+   "Bibio",
+   "Bibio Hopper",
+   "Black Gnat",
+   "Black Lure",
+   "Black Pennell",
+   "Blae and Black",
+   "Blob",
+   "Bloodworm",
+   "Blue Winged Olive",
+   "Bob's Bits",
+   "Booby",
+   "Buzzer",
+   "CDC Caddis",
+   "Caddis Larva",
+   "Caenis",
+   "Cat's Whisker",
+   "Claret & Gold",
+   "Claret Bumble",
+   "Claret Pennell",
+   "Coch-y-Bonddu",
+   "Corixa",
+   "Cormorant",
+   "Cruncher",
+   "Cruncher Fry",
+   "Dabbler",
+   "Daddy Long Legs",
+   "Daddy Long Legs Dapping Artificial",
+   "Damsel Nymph",
+   "Deer Hair Sedge",
+   "Detached Mayfly",
+   "Diawl Bach",
+   "Dry Sedge/Green Peter Dapping Pattern",
+   "Egg Fly",
+   "Elk Hair Caddis",
+   "FAB",
+   "Fiery Brown Bumble",
+   "Foam Beetle",
+   "Gold Ribbed Hare's Ear",
+   "Grannom",
+   "Grannom Emerger",
+   "Grayling Jig",
+   "Grey Goose",
+   "Griffith's Gnat",
+   "Hawthorn Fly",
+   "Hopper",
+   "Humungus",
+   "Invicta",
+   "Iron Blue Dun",
+   "Jardine Pink Shrimp",
+   "Jingler",
+   "Kate McLaren",
+   "Klinkhamer",
+   "Large Dark Olive",
+   "Large Dark Olive Spinner",
+   "March Brown",
+   "March Brown Spider",
+   "Medium Olive",
+   "Minkie",
+   "Montana Nymph",
+   "Olive Dun Thorax",
+   "Olive Upright",
+   "Orange Fritz Lure",
+   "Pale Watery Dun",
+   "Parachute Adams",
+   "Partridge & Orange Spider",
+   "Partridge & Yellow Spider",
+   "Perdigon",
+   "Pheasant Tail",
+   "Pheasant Tail Spinner",
+   "Pink Czech Nymph",
+   "Pond Olive Dun",
+   "Popper Fry",
+   "Red Diawl Bach",
+   "Red Spinner",
+   "Red Tag",
+   "Reed Smut",
+   "Sawyer's Pheasant Tail",
+   "Sherry Spinner",
+   "Shipman's Buzzer",
+   "Shrimp",
+   "Shuttlecocks",
+   "Small Dark Olive",
+   "Snake",
+   "Snipe & Purple Spider",
+   "Soldier Palmer",
+   "Spent Gnat",
+   "Sturdy's Fancy",
+   "Suspender Shipman's",
+   "Tadpole",
+   "Treacle Parkin",
+   "Tup's Indispensable",
+   "Waterhen Bloa Spider",
+   "Willow Fly",
+   "Yellow Dancer",
+   "Yellow May Dun",
+   "Yellow Owl",
+   "Zonker",
+   "Zulu"
+  ],
+  "natural_insects_in_why_text": "Some 'why' texts name natural insects to rule them out (for example 'the Blue Winged Olive is a June-to-autumn fly', 'the March Brown is a spring fly'). They are not offered flies; only meta.flies should be linked to the catalogue.",
+  "occasional_only": {
+   "_note": "Flies that are only 'occasional' in at least one checked month or water type for the kinds listed (checker). They pass the loader rule but are the first to review.",
+   "Bell's Bloodworm": [
+    "stillwater_stocked_loch"
+   ],
+   "Black Lure": [
+    "stillwater_stocked_loch"
+   ],
+   "Blae and Black": [
+    "stillwater_stocked_loch"
+   ],
+   "Booby": [
+    "stillwater_stocked_loch"
+   ],
+   "Caenis": [
+    "river_chalk"
+   ],
+   "Cat's Whisker": [
+    "stillwater_stocked_loch",
+    "stillwater_upland"
+   ],
+   "Daddy Long Legs": [
+    "river_small_stream"
+   ],
+   "Griffith's Gnat": [
+    "river_spate"
+   ],
+   "Hawthorn Fly": [
+    "stillwater_stocked_loch",
+    "stillwater_upland"
+   ],
+   "Humungus": [
+    "stillwater_stocked_loch",
+    "stillwater_upland"
+   ],
+   "Iron Blue Dun": [
+    "river_chalk"
+   ],
+   "Jardine Pink Shrimp": [
+    "river_chalk"
+   ],
+   "Large Dark Olive Spinner": [
+    "river_chalk"
+   ],
+   "Medium Olive": [
+    "river_chalk"
+   ],
+   "Minkie": [
+    "stillwater_stocked_loch"
+   ],
+   "Montana Nymph": [
+    "stillwater_stocked_loch"
+   ],
+   "Olive Dun Thorax": [
+    "river_chalk"
+   ],
+   "Perdigon": [
+    "river_spate"
+   ],
+   "Pheasant Tail Spinner": [
+    "river_chalk",
+    "river_small_stream",
+    "river_spate"
+   ],
+   "Red Spinner": [
+    "river_small_stream",
+    "river_spate"
+   ],
+   "Red Tag": [
+    "river_chalk",
+    "river_small_stream",
+    "river_spate"
+   ],
+   "Sturdy's Fancy": [
+    "river_spate"
+   ],
+   "Tadpole": [
+    "stillwater_upland"
+   ],
+   "Treacle Parkin": [
+    "river_chalk",
+    "river_spate"
+   ],
+   "Willow Fly": [
+    "river_spate"
+   ],
+   "Zonker": [
+    "stillwater_stocked_loch",
+    "stillwater_upland"
+   ]
+  }
+ },
+ "changes": [
+  {
+   "change": "Season buckets: eight instead of five. winter = November to February (November was autumn); early_spring = March only (was March and April); spring = April (new); late_spring = May; early_summer = June (new; June was in summer); summer = July and August; early_autumn = September (new); autumn = October only.",
+   "why": "November got October-to-September plans (sedge and hopper droppers on closed wild waters); April got March plans and March got April ones (Grannom, Iron Blue and evening rises in March); June got the July-August heatwave plan; September got the October plan.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: PP-S-V05 month 11",
+    "data/advice/audit_20261210/results.json :: PP-S-V17 month 11",
+    "data/advice/audit_20261210/results.json :: YT-RIVER-NAR month 3",
+    "data/advice/audit_20261210/results.json :: SWF-0047 month 6",
+    "data/advice/audit_20261210/results.json :: CRW-0084 month 6",
+    "data/advice/audit_20261210/results.json :: PP-R-TAFF month 6",
+    "data/advice/audit_20261210/results.json :: SWF-0041 month 9",
+    "docs/ADVICE_AUDIT_2026-12.md section 3 item 7"
+   ]
+  },
+  {
+   "change": "No fixed clock slots. Each row has a window of anchors (open, sunrise, solar_noon, sunset, civil_dusk, close, with minute offsets); labels are slot names only. Checker: April hatch windows moved about an hour earlier (the audit puts the April hatch at roughly 11:00 to 15:00 BST, and solar noon is about 13:05 BST), dusk rows start at sunset-30, and gaps between consecutive rows were closed.",
+   "why": "05:30 dawn slots at fisheries that open at 08:00-09:30, '18:00 to dusk' in November, evening slots at boat fisheries that close at 17:00, and 06:00 'dawn' that is two hours after a June sunrise.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: CRW-0032 month 4",
+    "data/advice/audit_20261210/results.json :: CRW-0032 month 8",
+    "data/advice/audit_20261210/results.json :: SWF-0009 month 3",
+    "data/advice/audit_20261210/results.json :: SWF-0047 month 6",
+    "data/advice/audit_20261210/results.json :: CRW-0094 month 2",
+    "data/advice/audit_20261210/results.json :: CRW-0094 month 6",
+    "data/advice/audit_20261210/results.json :: CRW-0063 month 8",
+    "data/advice/audit_20261210/results.json :: CRW-0084 month 6",
+    "docs/ADVICE_AUDIT_2026-12.md section 4"
+   ]
+  },
+  {
+   "change": "Cold-month days shortened: no evening slot in March, October or winter on any kind; March river and chalk plans centre on roughly late morning to mid-afternoon; wild-loch winter is one midday row.",
+   "why": "Evening wet-fly at 17:00-19:00 in March and 18:00-dusk in October contradicted the advice's own cold rule (fish 11:00-15:00).",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: PP-R-LUNE month 3",
+    "data/advice/audit_20261210/results.json :: PP-R-WYE month 4",
+    "data/advice/audit_20261210/results.json :: PP-R-FOREST-OF-DEAN-CANNOP-BROOK month 3",
+    "data/advice/audit_20261210/results.json :: PP-R-PRYSOR month 11",
+    "data/advice/audit_20261210/results.json :: PP-R-GRETA month 10",
+    "data/advice/audit_20261210/results.json :: CRW-0108 month 10"
+   ]
+  },
+  {
+   "change": "Every fly named is an exact catalogue name, listed in the row's sixth element and checked against fly_water_type_monthly for the kind's water types and the bucket's months. Removed: Cat Bug, Terry's Terror, Pink/Red Bead, 'LDO dry', 'Parachute BWO', 'Popper Fry' as free text, 'moth', 'CDC emerger', 'small natural dropper' and other unnamed flies. Checker: Tungsten Nymph and Gold Head Nymph also removed (catalogue placeholders with no size or pattern, which the audit said to drop from advice text: PP-R-GRETA month 10); replaced by Grayling Jig, Perdigon, Gold Ribbed Hare's Ear and Pheasant Tail with the bead stated.",
+   "why": "Plan flies not in the catalogue have no grade, weight or size and cannot be linked; some named flies were graded 'never' for the month.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: CRW-0032 month 4",
+    "data/advice/audit_20261210/results.json :: SWF-0041 month 1",
+    "data/advice/audit_20261210/results.json :: CRW-0094 month 2",
+    "data/advice/audit_20261210/results.json :: CS-DRIFFIELD month 11",
+    "data/advice/audit_20261210/results.json :: CRW-0073 month 2",
+    "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
+    "data/advice/audit_20261210/results.json :: PP-R-GRETA month 10"
+   ]
+  },
+  {
+   "change": "UK terms: 'PMD' replaced by Pale Watery Dun; 'LDO' on lochs replaced by lake or pond olive (Pond Olive Dun); 'hopper' removed from every river row (beetle, Black Gnat, Coch-y-Bonddu, Ant in July-August, Daddy Long Legs from August); '6X' replaced by 0.12-0.14 mm (3-4 lb); 'thermocline' replaced by 'cooler water'; no Euro or polyleader rigs; the river rigs are named as 'French leader' and 'duo' (Klinkhamer with a beaded nymph below).",
+   "why": "US terms and a garbled 'polyleader, Euro-nymph or indicator with a Klinkhamer on the dropper' rig.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: CS-TEST month 8",
+    "data/advice/audit_20261210/results.json :: YT-RIVER-NAR month 7",
+    "data/advice/audit_20261210/results.json :: LS-WHRF-03 month 6",
+    "data/advice/audit_20261210/results.json :: PP-S-V05 month 6",
+    "data/advice/audit_20261210/results.json :: PP-S-V07 month 7",
+    "data/advice/audit_20261210/results.json :: PP-R-LUNE month 7",
+    "data/advice/audit_20261210/results.json :: PP-R-TEES-BARNARD-CASTLE month 4",
+    "data/advice/audit_20261210/results.json :: PP-R-WYE month 4",
+    "data/advice/audit_20261210/results.json :: PP-R-TEES-BARNARD-CASTLE month 8"
+   ]
+  },
+  {
+   "change": "Hatch timing corrected: Blue Winged Olive and Sherry Spinner only from June and only in evening or dusk slots (never at dawn, never in May); March Brown only in March and April (no 'March Brown spinner' in autumn); Grannom only in April; Hawthorn Fly late April to May; Mayfly rows only from mid-May (day_from 15); dawn slots on chalk streams carry Caenis, smuts and spent spinners; Daddy Long Legs not before July on stillwaters and marked 'from August' in July-August rows; sedge dries not before June on stillwaters; no sedge, moth or dapping in March or April.",
+   "why": "Out-of-season flies across the audit.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: CS-AVON-H month 5",
+    "data/advice/audit_20261210/results.json :: CRW-0108 month 5",
+    "data/advice/audit_20261210/results.json :: PP-R-GRETA month 5",
+    "data/advice/audit_20261210/results.json :: CRW-0106 month 9",
+    "data/advice/audit_20261210/results.json :: PP-R-EDEN month 9",
+    "data/advice/audit_20261210/results.json :: YT-RIVER-NAR month 7",
+    "data/advice/audit_20261210/results.json :: CS-DRIFFIELD month 6",
+    "data/advice/audit_20261210/results.json :: CS-TEST month 8",
+    "data/advice/audit_20261210/results.json :: SWF-0050 month 5",
+    "data/advice/audit_20261210/results.json :: CRW-0018 month 5",
+    "data/advice/audit_20261210/results.json :: CRW-0073 month 6",
+    "data/advice/audit_20261210/results.json :: CRW-0067 month 6",
+    "data/advice/audit_20261210/results.json :: PP-S-V17 month 6",
+    "data/advice/audit_20261210/results.json :: CRW-0068 month 4",
+    "data/advice/audit_20261210/results.json :: PP-S-V07 month 3",
+    "data/advice/audit_20261210/results.json :: SWF-0029 month 5",
+    "data/advice/flies/blue-winged-olive.md",
+    "data/advice/flies/grannom.md",
+    "data/advice/flies/hawthorn-fly.md",
+    "data/advice/flies/daddy-long-legs.md",
+    "data/advice/flies/sedge.md"
+   ]
+  },
+  {
+   "change": "Grayling no longer assumed: every grayling row on a river kind requires species grayling (and grayling in season); winter river plans consist only of such rows, so a river without grayling gets no winter plan. Checker: every trout row on river_spate now requires trout in season as well (the first version left all 20 ungated, unlike the chalk and small-stream rows), and the March plans for river_spate and river_chalk gained one grayling row for 1 to 14 March.",
+   "why": "Grayling advice on five rivers with no grayling, and grayling tactics in the coarse close season.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: PP-R-EDEN month 1",
+    "data/advice/audit_20261210/results.json :: PP-R-GRETA month 10",
+    "data/advice/audit_20261210/results.json :: LS-DWYE-01 month 9",
+    "docs/ADVICE_AUDIT_2026-12.md section 4",
+    "data/advice/fixes_20261210/byelaws/close_seasons.json"
+   ]
+  },
+  {
+   "change": "Dapping only in wild-loch summer and September rows that require a boat; removed everywhere else (stocked waters, small waters, March to June).",
+   "why": "Dapping offered on small bank-fished waters, on stocked rainbow waters, and in March and April.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: PP-S-V05 month 6",
+    "data/advice/audit_20261210/results.json :: CRW-0068 month 4",
+    "data/advice/audit_20261210/results.json :: CRW-0068 month 8",
+    "data/advice/audit_20261210/results.json :: CRW-0073 month 6",
+    "data/advice/audit_20261210/results.json :: PP-S-V07 month 3",
+    "data/advice/flies/natural-mayfly-ephemera-danica.md"
+   ]
+  },
+  {
+   "change": "Rules-sensitive rows carry conditions: buoyant lures (Booby, FAB, Popper Fry) require method buoyant_lure; indicator rows require indicator; chalk nymph rows require nymph, in rows of their own, so a dry-fly-only beat keeps a full dry-fly plan; team rigs are flagged so a single-fly water can be told to fish the first fly only. No anchoring is advised. Checker: where the method is only one option in the row (a Booby as an alternative lure, 'or under an indicator', 'or a French leader') the row now carries it under 'optional' and is kept; buoyant flies on sinking lines and tandem-hook Snakes have conditions of their own.",
+   "why": "Boobies at fisheries that ban them, fly teams at single-fly Barn Elms, nymphs and dry-dropper on the Test in April, anchoring at Menteith.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: CRW-0032 month 4",
+    "data/advice/audit_20261210/results.json :: SWF-0041 month 1",
+    "data/advice/audit_20261210/results.json :: CS-TEST month 4",
+    "data/advice/audit_20261210/results.json :: CS-TEST month 8",
+    "data/advice/audit_20261210/results.json :: CS-DRIFFIELD month 6",
+    "docs/ADVICE_AUDIT_2026-12.md section 4"
+   ]
+  },
+  {
+   "change": "New plan kind stillwater_stocked_loch (archetype stocked_loch): stocked rainbow lochs and llyns, sinking lines in cold months, buzzers on the hang from about 10 °C, dries from May, evening rows only 'where offered'.",
+   "why": "Stocked rainbow waters were served wild brown-trout loch plans (Bibio, Black Pennell, Zulu, dapping, sedge).",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: CRW-0063 month 4",
+    "data/advice/audit_20261210/results.json :: CRW-0063 month 8",
+    "data/advice/audit_20261210/results.json :: CRW-0068 month 4",
+    "data/advice/audit_20261210/results.json :: CRW-0068 month 8",
+    "data/advice/audit_20261210/results.json :: CRW-0067 month 6",
+    "data/advice/audit_20261210/results.json :: PP-S-V07 month 3",
+    "data/advice/audit_20261210/results.json :: PP-S-V07 month 7",
+    "data/advice/audit_20261210/results.json :: CRW-0030 month 9",
+    "docs/ADVICE_AUDIT_2026-12.md section 3 item 2"
+   ]
+  },
+  {
+   "change": "New plan kind stillwater_upland (archetype upland_reservoir): stocked upland reservoirs such as Brenig; slow lures in the margins in the opening weeks, buzzers only on mild afternoons, later terrestrials.",
+   "why": "Brenig in March got a wild-loch day with sedges and moths.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: SWF-0017 month 3",
+    "docs/ADVICE_AUDIT_2026-12.md section 3 item 2"
+   ]
+  },
+  {
+   "change": "New plan kind river_small_stream (archetype small_stream): short rod, leader about rod length, single dry, duo or spiders upstream, no French leader or long leaders.",
+   "why": "Small tree-lined streams were given 12-15 ft leaders, polyleaders and Euro rigs.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: PP-R-FOREST-OF-DEAN-CANNOP-BROOK month 3",
+    "data/advice/audit_20261210/results.json :: PP-R-FOREST-OF-DEAN-CANNOP-BROOK month 7",
+    "data/advice/audit_20261210/results.json :: PP-R-EDEN month 9",
+    "data/advice/audit_20261210/results.json :: PP-R-GRETA month 5",
+    "data/advice/audit_20261210/results.json :: PP-R-PRYSOR month 6",
+    "data/advice/audit_20261210/results.json :: PP-R-LUNE month 7"
+   ]
+  },
+  {
+   "change": "Spate-river June and July-August rebuilt: June is hatch fishing (spiders, French leader, olives, Yellow May, terrestrials, sedge and Sherry Spinner at dusk); summer daytime adds nymph, duo and spider options to the dries.",
+   "why": "June was treated as a heatwave and August had no nymph or spider slot although as many fish came to them as to dries.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: CRW-0084 month 6",
+    "data/advice/audit_20261210/results.json :: YT-RIVER-CALDER month 6",
+    "data/advice/audit_20261210/results.json :: PP-R-TAFF month 6",
+    "data/advice/audit_20261210/results.json :: PP-R-WYE month 8",
+    "data/advice/audit_20261210/results.json :: PP-R-TEES-BARNARD-CASTLE month 8"
+   ]
+  },
+  {
+   "change": "Small-stillwater plans follow the audit's per-month advice: lures first in cold April, damsels and fry patterns in the margins in October, a FAB washing line at midday in October, September split into margins, countdown, daddies and a last-90-minutes dry slot.",
+   "why": "Generic plans contradicted the fisheries' own reports.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: CRW-0032 month 4",
+    "data/advice/audit_20261210/results.json :: SWF-0029 month 10",
+    "data/advice/audit_20261210/results.json :: CRW-0018 month 10",
+    "data/advice/audit_20261210/results.json :: SWF-0041 month 9"
+   ]
+  },
+  {
+   "change": "'n/a' padding rows removed; a closed water or a river without an in-season quarry gets no rows and the engine says so (season gate).",
+   "why": "Plans were printed for closed waters.",
+   "sources": [
+    "docs/ADVICE_AUDIT_2026-12.md section 2 cause 1",
+    "docs/ADVICE_AUDIT_2026-12.md section 4"
+   ]
+  },
+  {
+   "change": "water_kind_map: three archetype keys added (stocked_loch, upland_reservoir, small_stream); existing keys unchanged. limestone still maps to river_chalk.",
+   "why": "The new kinds need archetypes. Keeping limestone on the chalk plan is a judgement: the chalk rows are trout-led and dry-fly-first, which the audit wanted for Cressbrook in September; Kilnsey's problem is its own archetype (it is a Dales spate river), a venue-row fix, not a map change.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: LS-DWYE-01 month 9",
+    "docs/ADVICE_AUDIT_2026-12.md section 1 (Limestone river)"
+   ]
+  },
+  {
+   "change": "Not done (null): salmon and sea-trout rows.",
+   "why": "The audit wants a migratory slot on 8 rivers, but the catalogue holds no salmon patterns and only one sea-trout-style wet (Silver Stoat Wet); a plan row cannot name flies that are not in the catalogue. Left for audit root cause 12.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: CRW-0106 month 9",
+    "data/advice/audit_20261210/results.json :: PP-R-GRETA month 10",
+    "docs/ADVICE_AUDIT_2026-12.md section 2 cause 12"
+   ]
+  },
+  {
+   "change": "Checker: stillwater_upland summer day row reversed, from 'go deep off the dam' to dries in a ripple through the day with a Di3 only in flat calm and bright sun.",
+   "why": "The one audited upland reservoir (Brenig) stays cool and fishes dries in July when lowland waters switch off, and the water by its dam is buoyed off; the first version repeated the lowland heat plan the audit criticised.",
+   "sources": [
+    "data/advice/audit_20261210/results.json :: SWF-0017 month 7"
+   ]
+  }
+ ],
+ "engine_notes": {
+  "_where": "Two copies read the plans: C:/code/ink-weaver-hub/supabase/functions/_shared/advice_templates.ts (via get-venue-advice; changes reach the live app only through a Lovable prompt) and FishingDiary/src/lib/adviceTemplates.ts (RN, reading the bundled copy that build_venue_advice_bundle.py writes). Change both, and ship them with this file: an old engine reading it would map April to the March plan, June to July-August, September and November to October, and would print slot names without times.",
+  "season_buckets": {
+   "seasonBucket": "function seasonBucket(month) { if ([11,12,1,2].includes(month)) return 'winter'; if (month===3) return 'early_spring'; if (month===4) return 'spring'; if (month===5) return 'late_spring'; if (month===6) return 'early_summer'; if ([7,8].includes(month)) return 'summer'; if (month===9) return 'early_autumn'; return 'autumn' }",
+   "call_with": "the shifted month (latitude_shift below), not the calendar month",
+   "loader": "scripts/advise/load_tactical_plans.py: SEASONS must become the eight keys of season_buckets (read them from the file rather than hard-coding).",
+   "read_text": "buildReadText has its own month branches ([12,1,2] cold, [3,4] early spring, [5,6] 'peak dry-fly', [7,8] high summer, else autumn) and says 'Grayling focus on rivers' every winter. Align it with the same buckets and drop the grayling sentence unless the venue holds grayling."
+  },
+  "latitude_shift": {
+   "rule": "shift_days = round(4 * (latitude - 52.5) + 4 * (altitude_ft / 400)), clamped to -14..+28. For dates from February to July use effective_date = date - shift_days (seasons come later north and uphill); for August to November use effective_date = date + shift_days (autumn comes earlier). Use effective_date for seasonBucket, for day_from/day_to row conditions and for the hatch-month fly filter. Never use effective_date for open_for or for the season gate: legal seasons are calendar dates (a Scottish water is open for brown trout on 15 March whatever its shift).",
+   "source": "Hopkins' bioclimatic law: spring events come about four days later for each degree of latitude northward and for each 400 ft of altitude. https://en.wikipedia.org/wiki/Andrew_Delmar_Hopkins gives it as one day for every 15 minutes of latitude northward and one day for every 100 ft of elevation, and lists Hopkins, 'Bioclimatics: a science of life and climate relations' (US Department of Agriculture, 1938). The reversal in autumn (events earlier northward and upward) is stated at https://en.wikipedia.org/wiki/List_of_Northern_American_nectar_sources_for_honey_bees, which limits the law to North America east of the Rockies. It is a North American terrestrial phenology rule, not a measured UK insect-hatch rule, so treat the coefficients as a starting point to calibrate against dated catch and hatch evidence (catch_returns, diary sessions). Checker: the page first cited here (en.wikipedia.org/wiki/Hopkins%27_bioclimatic_law) returns 404 and was replaced; the 1918 paper named with it was not seen and is no longer cited.",
+   "check": "Fife (Craigluscar, about 56.1 N) gives +14 days; the audit judged that venue's April timings two to four weeks early. data/advice/audit_20261210/results.json :: CRW-0032 month 4",
+   "reference_latitude": "52.5 N: the current plans were written around Midlands reservoirs (Grafham about 52.3 N, Rutland about 52.65 N); venues_new latitudes average 52.69 N (master, read 2026-12-10).",
+   "longitude": "Left out (null). The law has a longitude term, but it was derived for North America and the two pages above disagree on its direction (one says later westward, the other later eastward); no UK source found.",
+   "altitude": null,
+   "altitude_why": "venues_new has no elevation column (checked 2026-12-10); the altitude term stays 0 until one is added and filled. Brenig (about 1,200 ft per the audit) would get +12 days. data/advice/audit_20261210/results.json :: SWF-0017 month 3"
+  },
+  "time_windows": {
+   "anchors": "open, close, sunrise, sunset, solar_noon, civil_dawn, civil_dusk, each optionally with +N or -N minutes (e.g. 'solar_noon-90', 'open+150').",
+   "sun": "Compute sunrise, sunset and solar noon from the venue's latitude and longitude with the NOAA formula already in Database/weather_metno.py (_sun_times, zenith 90.833); civil dawn and dusk use zenith 96 (sun 6 degrees below the horizon). Print times in Europe/London.",
+   "open_close": "open = the venue's opening time (venue_rules, root cause 3) or the kind_defaults assume_open, else civil_dawn; close = the venue's closing time, else civil_dusk. Where no opening time is known the fallback is civil dawn, so no row is anchored to 'open+N' any more: first-session rows end at an offset from solar noon.",
+   "clipping": "Clip every window to [max(open, civil_dawn), min(close, civil_dusk)]. Drop a row whose clipped window is under 45 minutes. If the last row is dropped because the water shuts early, move its advice into the last remaining row as 'last 20 minutes before closing' (the stillwater_small winter row says so in its text). When a row is dropped for a rule (a banned method, a missing boat) and that leaves a gap between two remaining rows, extend the earlier row's window to the dropped row's end. Checker: civil twilight in southern England lasts under 40 minutes for most of the year, so a 'sunset to civil_dusk' row would always be dropped by the 45-minute rule; every dusk row now starts at sunset-30 or earlier.",
+   "label": "Print 'HH:MM - HH:MM' then a newline then the row label, so the label column holds no times. When opening hours were assumed or unknown, add 'check opening hours' to the first row.",
+   "overlap": "Rows of different kinds may share a window (chalk 'Where nymphs are allowed' rows run alongside the dry-fly rows); sort by window start, then slot."
+  },
+  "row_conditions": {
+   "open_for": "'trout', 'brown_trout', 'grayling' or 'any': the calendar date (not the latitude-shifted effective date) must be inside that quarry's open season at the venue (the season gate, root cause 1; statutory dates by area are in data/advice/fixes_20261210/byelaws/close_seasons.json, and a venue's own season may only shorten them). 'any' means trout or grayling in season; salmon and sea trout do not count. Unknown season: keep the row and add 'check the season'.",
+   "species": "'grayling': the venue's species list must include grayling. Unknown species: drop the row. Do not assume grayling.",
+   "method_allowed": "list of methods the whole row depends on: buoyant_lure (Booby, FAB, Popper Fry on any line), buoyant_on_sinker (a buoyant fly on a sinking line; banned at Chatton and Burnhouse, which allow them on floating lines), indicator, nymph, french_leader, dapping, tandem_lure (tandem or double-hook lures such as the usual Snake; banned at Brenig and Coldingham, and ruled out by a size 8 single-hook limit at Tan-y-Mynydd). Drop the row if the venue's rules ban any of them; a ban on buoyant_lure also bans buoyant_on_sinker. Unknown rules: keep the row and print 'check the fishery's rules on <method>'. Not modelled (null): a ban on static fishing with a sinking line (Eglwys Nunydd) and no-static-booby-on-catch-and-release rules (Craigluscar, Tan-y-Mynydd); no row advises either, but venue_rules should carry them. Sources: data/advice/audit_20261210/results.json :: SWF-0047 month 11; data/advice/audit_20261210/results.json :: CRW-0018 month 10; data/advice/audit_20261210/results.json :: SWF-0017 month 7; data/advice/audit_20261210/results.json :: CRW-0030 month 9; data/advice/audit_20261210/results.json :: SWF-0029 month 10; data/advice/audit_20261210/results.json :: PP-S-V36 month 9.",
+   "access": "'boat': drop the row unless boats are available at the venue.",
+   "day_from / day_to": "day of month of the effective date (used for the mid-May Mayfly row).",
+   "team": "true when the rig carries more than one fly (a team, a washing line, the duo, a dry with a dropper, two nymphs): when the venue allows a single fly only, print 'single fly here: fish the first fly named'.",
+   "no_rows": "If every row is dropped, print 'No plan for this date: closed, or nothing in season here' rather than falling back to another kind.",
+   "optional": "Added by the checker. A list of {method, flies}: methods the row names as one option among others (same vocabulary as method_allowed). If the venue bans the method: keep the row, take the listed flies out of the row's linked flies and print 'Not allowed here: <method>. Use the other option in this slot.' Unknown rules: keep the row and print 'check the fishery's rules on <method>'. The first version put these under requires.method_allowed, which dropped the whole slot (for example the winter morning on a large reservoir, or the midday washing line) at any fishery that bans boobies, leaving a hole in the day."
+  },
+  "fallback": "get-venue-advice currently falls back to stillwater_small when a kind has no rows (index.ts after the advice_tactical_plans read). With conditions, an empty result is usually correct (closed water, no grayling); fall back only when the kind itself is unknown, and then to a kind of the same family (river to river_spate, stillwater to stillwater_small).",
+  "archetypes": "resolveArchetype must accept the new archetypes and treat small_stream as a river archetype (add it to RIVER_ARCHETYPES). Something has to assign them: venues_new.archetype or the slice (build_venue_slice.py lines 638-639, audit section 3 item 2: Menteith, Eglwys Nunydd, Loch Fad, Lintrathen, Dywarchen to stocked loch; Brenig to upland reservoir; Cannop Brook, Afon Eden, Greta, Prysor to small stream).",
+  "storage": "advice_tactical_plans needs a meta column (JSON text) for the sixth element, written by load_tactical_plans.py and published with publish_table.py; on Supabase that is an additive column (Lovable prompt). get-venue-advice selects it with the five text columns. Plans have at most five rows, inside the current .limit(10).",
+  "loader_validator": "load_tactical_plans.py should refuse the file when a meta.flies name is not an exact flies.name, or is graded 'never' (or missing) in fly_water_type_monthly for any of kind_check_water_types[kind] in any month of season_buckets[season], or a listed fly is missing from the row's flies text. This file passed that check on 2026-12-10 (validation above). Also refuse a row whose optional flies are not in its meta.flies. The audit (CS-DRIFFIELD month 11) asked for 'secondary' or better; this file is held to 'occasional' or better because the classic grayling dries (Red Tag, Treacle Parkin, Sturdy's Fancy) are graded only 'occasional' on rivers. Raise the bar once those grades are reviewed.",
+  "fly_linking": "Link only meta.flies to the catalogue; why and where texts name natural insects, sometimes to rule them out."
+ },
+ "checked_by_fable": true,
+ "check_notes": [
+  "Scope: all 64 plans and all 206 rows of the first version were read against docs/ADVICE_AUDIT_2026-12.md, the per-venue findings in data/advice/audit_20261210/results.json, the cited fly briefings, data/advice/fixes_20261210/byelaws/close_seasons.json and the master DB (read only). Counts: 208 rows now (2 added); of the original 206, 59 had their wording changed, 83 more had only their window, conditions, team flag or sources changed, and 64 are untouched.",
+  "Verified as written: the first version's validation reproduces (every listed fly is an exact flies.name graded at least 'occasional' for the kind's water types in every month of the bucket; every cited audit venue and month and every cited briefing file exists); the loader and RN reader take only the first five elements; _sun_times exists in Database/weather_metno.py; venues_new has no elevation column and its mean latitude is 52.69; the {cardinal} placeholder is still filled by advice_templates.ts. One overstatement in the hand-over: the file does not pass today's loader, because load_tactical_plans.py hard-codes five seasons and rejects 'spring', 'early_summer' and 'early_autumn' (engine_notes.season_buckets.loader already says the loader must change).",
+  "Season gate, error: all 20 river_spate trout rows (March to September) had no open_for, so a Yorkshire river on 10 March (trout closed to 24 March, grayling open) would have shown a trout plan. They now require trout in season, as the chalk and small-stream rows already did. The two dapping rows on wild lochs also lacked open_for brown_trout. The winter rows of stillwater_stocked_loch and stillwater_upland now carry open_for trout so an unknown season prints 'check the season'.",
+  "Season gate, error in engine_notes: open_for was tested on the latitude-shifted effective date. Legal seasons are calendar dates; corrected, and 'any' defined as trout or grayling (not migratory fish).",
+  "Added rows (2): 'Midday, grayling' in river_spate__early_spring and river_chalk__early_spring. Without them a grayling river south of about 53 N had no plan at all on 1 to 14 March, when grayling are in season and trout are not. Dates from close_seasons.json.",
+  "Placeholder flies, error: Tungsten Nymph (6 rows) and Gold Head Nymph (7 rows) are catalogue placeholders with no pattern or size; the audit (PP-R-GRETA month 10) said to drop them from advice text. Replaced by Grayling Jig, Perdigon, Shrimp, Gold Ribbed Hare's Ear and Pheasant Tail with the bead named in words. Grayling Jig is itself a generic catalogue entry (sizes 12-18); kept because it has sizes and a briefing.",
+  "Upland reservoir summer, error: the day row sent the angler deep 'off the dam and points' because 'warm water sends fish down'. The audit of Brenig, the only upland reservoir audited, says the opposite (a daytime top-of-the-water fishery in July; the water by the dam is buoyed off). Row rewritten from SWF-0017 month 7. Snake removed from the upland autumn row (tandem hooks are banned at Brenig).",
+  "Rules that would get an angler removed: buoyant flies on sinking lines (banned at Chatton and Burnhouse) and tandem-hook Snakes (Brenig, Coldingham, Tan-y-Mynydd's size 8 single-hook rule) had no condition. Added methods buoyant_on_sinker and tandem_lure. 14 rows that named a Booby, FAB, Popper Fry, indicator or French leader as one option among several were under requires.method_allowed, which dropped the whole slot at any fishery banning it; they now use the new 'optional' key and keep the slot. 33 rows carry 'optional' in all (French leader 11, tandem lure 7, buoyant fly on a sinking line 6, buoyant lure 4, indicator 4, nymph 2).",
+  "Time windows, errors: (1) nine rows ran from sunset to civil dusk, about 35 to 40 minutes in southern England, so the engine's own 45-minute rule would have dropped them, including the Sherry Spinner dusk row on the Test in August and every 'last of the light' row on large reservoirs in winter; they now start at sunset-30 or sunset-45. (2) Six plans had gaps of 60 to 90 minutes between consecutive rows; closed. (3) Rows anchored to 'open+N' gave a 06:30 'heat of the day' wherever no opening time is known (open falls back to civil dawn); re-anchored to solar noon. (4) April hatch windows on rivers and the April buzzer windows on small stillwaters and stocked lochs started at solar noon, about 13:05 BST; the audit puts them at roughly 11:00 or 12:00 to 15:00, so they start 60 to 120 minutes earlier. (5) Chalk April 'Afternoon' ran to sunset and mentioned 'mild evenings', against the audit's 'the day is usually over by about 16:30'; shortened and reworded. (6) 'Last hour of light' covered four hours; relabelled.",
+  "Facts corrected: 'Most river trout seasons end between 30 September and early October' is wrong for chalk streams (Wessex 15 October, Anglian 29 October, Southern 31 October by byelaw); reworded for chalk, and the spate and small-stream wording now gives the dates. Wild-loch winter and October rows now state the Scottish and Welsh dates. 'About two thirds of a tree-lined beat may be fishable' was one brook's figure (Cannop) stated as general; removed. 'As many August fish come to nymph, duo and spiders as to dries' was one river's returns stated as general; softened. 'The narrows' (Loch Fad) removed from the generic stocked-loch rows. Test-only statements in chalk rows now say 'many chalk beats (most of the Test)'. Spent Gnat limited to early June in words. Large Dark Olive in September marked 'late in the month' and Blue Winged Olive added (both graded main).",
+  "Wording: the French leader was described as a 'long level line'; now 'a long, fine mono leader with a coloured sighter'. 'Same nymphs' and 'Same lines' referred to rows that may have been dropped; spelt out. 'Drift rather than moor' reworded to 'fish on the drift'. A four-fly team on stillwater_large in March cut to three. The 15 ft leader on small stillwaters in May cut to 12 ft (SWF-0029 month 5). March and April small-stillwater mornings contradicted each other on lures (each written from one venue); the April 'why' now reconciles them.",
+  "Team flag: 21 rows that carry more than one fly (the duo, a dry with a dropper, a washing line, two nymphs) were not flagged, so a single-fly water (Barn Elms, Cressbrook) would not have been warned. Flagged.",
+  "Sources: 29 rows cited only 'docs/ADVICE_AUDIT_2026-12.md section 3 item 6', which lists text corrections and does not support their content. Three now have a venue source; of the other 26, those on stillwater_large and stillwater_wild are reworked rows of config/tactical_plans.json and now say so; the rest (new kinds) are marked source_note: no venue or briefing source of their own. Treat those rows as general practice, not sourced fact. The dead Wikipedia link for Hopkins' law was replaced with two pages that do state it; the 1918 citation was not seen and was removed.",
+  "Not verified by the checker: the Hopkins coefficients have no UK hatch evidence behind them (the notes already say to calibrate); I could not open the two Lovable-side TypeScript files beyond the lines grepped, so engine_notes about get-venue-advice and the RN reader are taken on trust apart from seasonBucket, RIVER_ARCHETYPES and the cardinal substitution; fly briefings were spot-checked for the timings each row cites (hawthorn, daddy, sedge, Blue Winged Olive, grannom, Yellow May Dun, Small Dark Olive, Coch-y-Bonddu, caenis, reed smut, dapping), not read in full; hook sizes and leader lengths in the rig text are general practice and carry no source.",
+  "Still open, for whoever applies this: no salmon or sea-trout rows (null, as the first version says); limestone still maps to the chalk plan; stocked-loch and upland plans rest on four and one audited venues; the 'occasional' grade bar is weaker than the audit asked for (see validation.occasional_only); kind_defaults assume opening times from six, one and one venues and should give way to venue_rules as soon as it exists."
+ ]
+}

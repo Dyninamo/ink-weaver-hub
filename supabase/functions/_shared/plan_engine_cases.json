@@ -1,0 +1,6446 @@
+{
+ "about": "Expected day plans from scripts/advise/plan_engine.py (the reference engine) for the eight-season plans. Both ports must reproduce every case exactly. Regenerate with --write-cases after any change to the plan file or the engine.",
+ "plan_file": "data/advice/fixes_20261210/plans/tactical_plans_proposed.json",
+ "cases": [
+  {
+   "name": "chalk_south 2027-01-16",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": [
+     "09:30"
+    ],
+    "closes": [
+     "civil_dusk"
+    ],
+    "species": [
+     "brown_trout",
+     "grayling"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "04-15",
+      "10-15"
+     ],
+     "grayling": [
+      "06-16",
+      "03-14"
+     ]
+    },
+    "method_bans": [
+     "nymph"
+    ],
+    "single_fly": true,
+    "boats": false
+   },
+   "date": "2027-01-16",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-01-16",
+    "season": "winter",
+    "fishable": [
+     "09:30",
+     "17:05"
+    ],
+    "rows": [
+     {
+      "slot": 1,
+      "from": "12:15",
+      "to": "15:57",
+      "label": "12:15 - 15:57\nAfternoon, grayling",
+      "rig": "Dry to rising grayling; otherwise, where nymphs are allowed, a heavier nymph",
+      "flies_text": "Red Tag or Treacle Parkin; Shrimp or Grayling Jig in the deepest glides.",
+      "where": "Slow glides.",
+      "why": "Short winter days; finish before dusk.",
+      "flies": [
+       "Red Tag",
+       "Treacle Parkin"
+      ],
+      "notes": [
+       "Not allowed here: nymph. Use the other option in this slot."
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_south 2027-03-20",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": [
+     "09:30"
+    ],
+    "closes": [
+     "civil_dusk"
+    ],
+    "species": [
+     "brown_trout",
+     "grayling"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "04-15",
+      "10-15"
+     ],
+     "grayling": [
+      "06-16",
+      "03-14"
+     ]
+    },
+    "method_bans": [
+     "nymph"
+    ],
+    "single_fly": true,
+    "boats": false
+   },
+   "date": "2027-03-20",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-03-26",
+    "season": "early_spring",
+    "fishable": [
+     "09:30",
+     "18:50"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "chalk_south 2027-04-20",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": [
+     "09:30"
+    ],
+    "closes": [
+     "civil_dusk"
+    ],
+    "species": [
+     "brown_trout",
+     "grayling"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "04-15",
+      "10-15"
+     ],
+     "grayling": [
+      "06-16",
+      "03-14"
+     ]
+    },
+    "method_bans": [
+     "nymph"
+    ],
+    "single_fly": true,
+    "boats": false
+   },
+   "date": "2027-04-20",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-04-26",
+    "season": "spring",
+    "fishable": [
+     "09:30",
+     "20:43"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "10:35",
+      "to": "12:05",
+      "label": "10:35 - 12:05\nLate morning",
+      "rig": "Walk and watch; single dry to the odd riser",
+      "flies_text": "Large Dark Olive or Black Gnat.",
+      "where": "Upstream to fish you can see.",
+      "why": "Many chalk beats (most of the Test) are upstream dry fly only in April; do not hurry, and between hatches rest the water and look.",
+      "flies": [
+       "Large Dark Olive",
+       "Black Gnat"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:05",
+      "to": "15:35",
+      "label": "12:05 - 15:35\nMain hatch",
+      "rig": "Single dry, fine point, drag-free",
+      "flies_text": "Large Dark Olive; Grannom from mid-April; Iron Blue Dun on cold days; Hawthorn Fly in the last week of April.",
+      "where": "Rising fish near weed beds.",
+      "why": "The first serious dry-fly weeks of the chalk year.",
+      "flies": [
+       "Large Dark Olive",
+       "Grannom",
+       "Iron Blue Dun",
+       "Hawthorn Fly"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "15:35",
+      "to": "17:05",
+      "label": "15:35 - 17:05\nLate afternoon",
+      "rig": "Single dry",
+      "flies_text": "Parachute Adams or Large Dark Olive to a late riser; Medium Olive late in the month; Large Dark Olive Spinner on a mild afternoon.",
+      "where": "Slow glides.",
+      "why": "The day is usually over by about 16:30; there is no evening rise worth waiting for until May.",
+      "flies": [
+       "Parachute Adams",
+       "Large Dark Olive",
+       "Medium Olive",
+       "Large Dark Olive Spinner"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_south 2027-05-20",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": [
+     "09:30"
+    ],
+    "closes": [
+     "civil_dusk"
+    ],
+    "species": [
+     "brown_trout",
+     "grayling"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "04-15",
+      "10-15"
+     ],
+     "grayling": [
+      "06-16",
+      "03-14"
+     ]
+    },
+    "method_bans": [
+     "nymph"
+    ],
+    "single_fly": true,
+    "boats": false
+   },
+   "date": "2027-05-20",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-05-26",
+    "season": "late_spring",
+    "fishable": [
+     "09:30",
+     "21:37"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "09:30",
+      "to": "10:32",
+      "label": "09:30 - 10:32\nMorning",
+      "rig": "Walk and spot; single dry",
+      "flies_text": "Hawthorn Fly or Black Gnat to risers.",
+      "where": "Under trees and along hedged banks.",
+      "why": "Early May belongs to hawthorns, black gnats and olives.",
+      "flies": [
+       "Hawthorn Fly",
+       "Black Gnat"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "10:32",
+      "to": "16:02",
+      "label": "10:32 - 16:02\nOlive hatch",
+      "rig": "Single dry",
+      "flies_text": "Medium Olive or Iron Blue Dun.",
+      "where": "Rising fish near weed beds.",
+      "why": "Olives from about mid-morning; the Blue Winged Olive is a June-to-autumn fly, mostly in the evening.",
+      "flies": [
+       "Medium Olive",
+       "Iron Blue Dun"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "14:02",
+      "to": "19:55",
+      "label": "14:02 - 19:55\nMayfly (from mid-May)",
+      "rig": "Single dry, stronger point",
+      "flies_text": "Detached Mayfly; Medium Olive or Iron Blue Dun for fish that refuse it.",
+      "where": "Wherever the duns come off.",
+      "why": "On many chalk streams the first half of May has no mayfly.",
+      "flies": [
+       "Detached Mayfly",
+       "Medium Olive",
+       "Iron Blue Dun"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "19:55",
+      "to": "21:37",
+      "label": "19:55 - 21:37\nSpinner fall",
+      "rig": "Single dry",
+      "flies_text": "Pheasant Tail Spinner for olive spinners; Spent Gnat once the mayfly is up.",
+      "where": "Flat glides and pool tails.",
+      "why": "Olive spinners in the evening; spent mayfly from the second half of the month.",
+      "flies": [
+       "Pheasant Tail Spinner",
+       "Spent Gnat"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_south 2027-06-15",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": [
+     "09:30"
+    ],
+    "closes": [
+     "civil_dusk"
+    ],
+    "species": [
+     "brown_trout",
+     "grayling"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "04-15",
+      "10-15"
+     ],
+     "grayling": [
+      "06-16",
+      "03-14"
+     ]
+    },
+    "method_bans": [
+     "nymph"
+    ],
+    "single_fly": true,
+    "boats": false
+   },
+   "date": "2027-06-15",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-06-21",
+    "season": "early_summer",
+    "fishable": [
+     "09:30",
+     "22:09"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "09:30",
+      "to": "12:06",
+      "label": "09:30 - 12:06\nMorning",
+      "rig": "Single small dry",
+      "flies_text": "Caenis or Black Gnat; Spent Gnat (spinners left from the night before) while the mayfly lasts in early June.",
+      "where": "Slow water and eddies.",
+      "why": "Early fish feed on spent spinners and small flies, not on fresh duns.",
+      "flies": [
+       "Spent Gnat",
+       "Caenis",
+       "Black Gnat"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:06",
+      "to": "18:22",
+      "label": "12:06 - 18:22\nDay",
+      "rig": "Single dry; delicate presentation",
+      "flies_text": "Pale Watery Dun or Medium Olive; Detached Mayfly in early June.",
+      "where": "Sighted fish; avoid shadow on the water.",
+      "why": "Single fly, fine point, drag-free drift.",
+      "flies": [
+       "Pale Watery Dun",
+       "Medium Olive",
+       "Detached Mayfly"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "18:22",
+      "to": "20:52",
+      "label": "18:22 - 20:52\nEvening",
+      "rig": "Single dry",
+      "flies_text": "Blue Winged Olive or Pale Watery Dun.",
+      "where": "Glides with rising fish.",
+      "why": "Blue Winged Olive duns come off in late afternoon and evening, not at dawn.",
+      "flies": [
+       "Blue Winged Olive",
+       "Pale Watery Dun"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 4,
+      "from": "20:52",
+      "to": "22:09",
+      "label": "20:52 - 22:09\nSpinner fall",
+      "rig": "Single dry",
+      "flies_text": "Sherry Spinner; Spent Gnat while the mayfly lasts in early June.",
+      "where": "Flat glides and pool tails.",
+      "why": "The main event of the chalk-stream day; check you may stay until dark.",
+      "flies": [
+       "Sherry Spinner",
+       "Spent Gnat"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_south 2027-07-28",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": [
+     "09:30"
+    ],
+    "closes": [
+     "civil_dusk"
+    ],
+    "species": [
+     "brown_trout",
+     "grayling"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "04-15",
+      "10-15"
+     ],
+     "grayling": [
+      "06-16",
+      "03-14"
+     ]
+    },
+    "method_bans": [
+     "nymph"
+    ],
+    "single_fly": true,
+    "boats": false
+   },
+   "date": "2027-07-28",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-08-03",
+    "season": "summer",
+    "fishable": [
+     "09:30",
+     "21:42"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "09:30",
+      "to": "12:13",
+      "label": "09:30 - 12:13\nMorning",
+      "rig": "Walk and spot; single small dry",
+      "flies_text": "Reed Smut, Black Gnat or Caenis.",
+      "where": "Slow water; fish sipping in the film.",
+      "why": "Many chalk beats open about 09:30 (the usual day on the Test); early fish take smuts, caenis and spent spinners.",
+      "flies": [
+       "Reed Smut",
+       "Black Gnat",
+       "Caenis"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:13",
+      "to": "18:01",
+      "label": "12:13 - 18:01\nDay",
+      "rig": "Single dry; long, fine leader",
+      "flies_text": "Pale Watery Dun, Small Dark Olive or Ant.",
+      "where": "Sighted fish; shaded runs.",
+      "why": "Pale wateries by day; Small Dark Olive on July and August afternoons; ants on hot, still days.",
+      "flies": [
+       "Pale Watery Dun",
+       "Small Dark Olive",
+       "Ant"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "18:01",
+      "to": "20:31",
+      "label": "18:01 - 20:31\nEvening",
+      "rig": "Single dry",
+      "flies_text": "Blue Winged Olive or Tup's Indispensable.",
+      "where": "Glides with rising fish.",
+      "why": "The evening hatch.",
+      "flies": [
+       "Blue Winged Olive",
+       "Tup's Indispensable"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 4,
+      "from": "20:31",
+      "to": "21:42",
+      "label": "20:31 - 21:42\nDusk",
+      "rig": "Single dry",
+      "flies_text": "Sherry Spinner.",
+      "where": "Flat pools.",
+      "why": "The spinner fall; check you may fish until dark.",
+      "flies": [
+       "Sherry Spinner"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_south 2027-09-12",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": [
+     "09:30"
+    ],
+    "closes": [
+     "civil_dusk"
+    ],
+    "species": [
+     "brown_trout",
+     "grayling"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "04-15",
+      "10-15"
+     ],
+     "grayling": [
+      "06-16",
+      "03-14"
+     ]
+    },
+    "method_bans": [
+     "nymph"
+    ],
+    "single_fly": true,
+    "boats": false
+   },
+   "date": "2027-09-12",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-09-06",
+    "season": "early_autumn",
+    "fishable": [
+     "09:30",
+     "20:04"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "11:02",
+      "to": "14:02",
+      "label": "11:02 - 14:02\nLate morning",
+      "rig": "Single small dry",
+      "flies_text": "Medium Olive or Pale Watery Dun.",
+      "where": "Rising fish.",
+      "why": "September is prime dry-fly trout fishing where the season runs on.",
+      "flies": [
+       "Medium Olive",
+       "Pale Watery Dun"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "14:02",
+      "to": "17:30",
+      "label": "14:02 - 17:30\nAfternoon",
+      "rig": "Single dry",
+      "flies_text": "Daddy Long Legs or Ant.",
+      "where": "Grass banks and overhanging trees.",
+      "why": "Terrestrials through the afternoon.",
+      "flies": [
+       "Daddy Long Legs",
+       "Ant"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "17:30",
+      "to": "20:04",
+      "label": "17:30 - 20:04\nEvening",
+      "rig": "Single dry",
+      "flies_text": "Sherry Spinner or Elk Hair Caddis.",
+      "where": "Flat glides.",
+      "why": "Blue Winged Olive spinners and sedges until dark.",
+      "flies": [
+       "Sherry Spinner",
+       "Elk Hair Caddis"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_south 2027-10-20",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": [
+     "09:30"
+    ],
+    "closes": [
+     "civil_dusk"
+    ],
+    "species": [
+     "brown_trout",
+     "grayling"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "04-15",
+      "10-15"
+     ],
+     "grayling": [
+      "06-16",
+      "03-14"
+     ]
+    },
+    "method_bans": [
+     "nymph"
+    ],
+    "single_fly": true,
+    "boats": false
+   },
+   "date": "2027-10-20",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-10-14",
+    "season": "autumn",
+    "fishable": [
+     "09:30",
+     "18:39"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "11:21",
+      "to": "14:51",
+      "label": "11:21 - 14:51\nMidday olives",
+      "rig": "Single dry",
+      "flies_text": "Large Dark Olive or Medium Olive; Red Tag or Treacle Parkin where grayling rise.",
+      "where": "Glides with rising fish.",
+      "why": "Chalk-stream trout seasons end between 30 September and 31 October, by area and by beat; after that, grayling only.",
+      "flies": [
+       "Large Dark Olive",
+       "Medium Olive",
+       "Red Tag",
+       "Treacle Parkin"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_south 2027-11-20",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": [
+     "09:30"
+    ],
+    "closes": [
+     "civil_dusk"
+    ],
+    "species": [
+     "brown_trout",
+     "grayling"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "04-15",
+      "10-15"
+     ],
+     "grayling": [
+      "06-16",
+      "03-14"
+     ]
+    },
+    "method_bans": [
+     "nymph"
+    ],
+    "single_fly": true,
+    "boats": false
+   },
+   "date": "2027-11-20",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-11-14",
+    "season": "winter",
+    "fishable": [
+     "09:30",
+     "16:51"
+    ],
+    "rows": [
+     {
+      "slot": 1,
+      "from": "11:52",
+      "to": "15:44",
+      "label": "11:52 - 15:44\nAfternoon, grayling",
+      "rig": "Dry to rising grayling; otherwise, where nymphs are allowed, a heavier nymph",
+      "flies_text": "Red Tag or Treacle Parkin; Shrimp or Grayling Jig in the deepest glides.",
+      "where": "Slow glides.",
+      "why": "Short winter days; finish before dusk.",
+      "flies": [
+       "Red Tag",
+       "Treacle Parkin"
+      ],
+      "notes": [
+       "Not allowed here: nymph. Use the other option in this slot."
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_unknown 2027-01-16",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": null,
+    "closes": null,
+    "species": null,
+    "seasons": null,
+    "method_bans": null,
+    "single_fly": null,
+    "boats": null
+   },
+   "date": "2027-01-16",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-01-16",
+    "season": "winter",
+    "fishable": [
+     "09:30",
+     "17:05"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "chalk_unknown 2027-03-20",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": null,
+    "closes": null,
+    "species": null,
+    "seasons": null,
+    "method_bans": null,
+    "single_fly": null,
+    "boats": null
+   },
+   "date": "2027-03-20",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-03-26",
+    "season": "early_spring",
+    "fishable": [
+     "09:30",
+     "18:50"
+    ],
+    "rows": [
+     {
+      "slot": 1,
+      "from": "11:14",
+      "to": "12:14",
+      "label": "11:14 - 12:14\nBefore the hatch (nymph where allowed)",
+      "rig": "Single nymph upstream to a fish you can see",
+      "flies_text": "Sawyer's Pheasant Tail or Shrimp.",
+      "where": "Runs below weed beds.",
+      "why": "Many chalk beats are upstream dry fly only in spring, and most do not open for trout until April: read the beat rules first.",
+      "flies": [
+       "Sawyer's Pheasant Tail",
+       "Shrimp"
+      ],
+      "notes": [
+       "check opening hours",
+       "check the season",
+       "check the fishery's rules on nymph"
+      ]
+     },
+     {
+      "slot": 2,
+      "from": "12:14",
+      "to": "15:14",
+      "label": "12:14 - 15:14\nLarge Dark Olive hatch",
+      "rig": "Single dry upstream, fine point",
+      "flies_text": "Large Dark Olive, Olive Dun Thorax or Parachute Adams.",
+      "where": "Rising fish below weed beds.",
+      "why": "In March the hatch is a short midday affair, roughly late morning to mid-afternoon.",
+      "flies": [
+       "Large Dark Olive",
+       "Olive Dun Thorax",
+       "Parachute Adams"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     },
+     {
+      "slot": 3,
+      "from": "15:14",
+      "to": "16:47",
+      "label": "15:14 - 16:47\nAfter the hatch (nymph where allowed)",
+      "rig": "Single nymph to a sighted fish, or rest the water",
+      "flies_text": "Sawyer's Pheasant Tail.",
+      "where": "Slower water.",
+      "why": "Finish by mid-afternoon; there is no March evening rise.",
+      "flies": [
+       "Sawyer's Pheasant Tail"
+      ],
+      "notes": [
+       "check the season",
+       "check the fishery's rules on nymph"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_unknown 2027-04-20",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": null,
+    "closes": null,
+    "species": null,
+    "seasons": null,
+    "method_bans": null,
+    "single_fly": null,
+    "boats": null
+   },
+   "date": "2027-04-20",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-04-26",
+    "season": "spring",
+    "fishable": [
+     "09:30",
+     "20:43"
+    ],
+    "rows": [
+     {
+      "slot": 3,
+      "from": "09:30",
+      "to": "15:35",
+      "label": "09:30 - 15:35\nWhere nymphs are allowed",
+      "rig": "Single unweighted or lightly weighted nymph upstream to a sighted fish; no indicator",
+      "flies_text": "Sawyer's Pheasant Tail.",
+      "where": "Fish you can see.",
+      "why": "Only on beats that allow nymphs before the summer.",
+      "flies": [
+       "Sawyer's Pheasant Tail"
+      ],
+      "notes": [
+       "check opening hours",
+       "check the season",
+       "check the fishery's rules on nymph"
+      ]
+     },
+     {
+      "slot": 0,
+      "from": "10:35",
+      "to": "12:05",
+      "label": "10:35 - 12:05\nLate morning",
+      "rig": "Walk and watch; single dry to the odd riser",
+      "flies_text": "Large Dark Olive or Black Gnat.",
+      "where": "Upstream to fish you can see.",
+      "why": "Many chalk beats (most of the Test) are upstream dry fly only in April; do not hurry, and between hatches rest the water and look.",
+      "flies": [
+       "Large Dark Olive",
+       "Black Gnat"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "12:05",
+      "to": "15:35",
+      "label": "12:05 - 15:35\nMain hatch",
+      "rig": "Single dry, fine point, drag-free",
+      "flies_text": "Large Dark Olive; Grannom from mid-April; Iron Blue Dun on cold days; Hawthorn Fly in the last week of April.",
+      "where": "Rising fish near weed beds.",
+      "why": "The first serious dry-fly weeks of the chalk year.",
+      "flies": [
+       "Large Dark Olive",
+       "Grannom",
+       "Iron Blue Dun",
+       "Hawthorn Fly"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     },
+     {
+      "slot": 2,
+      "from": "15:35",
+      "to": "17:05",
+      "label": "15:35 - 17:05\nLate afternoon",
+      "rig": "Single dry",
+      "flies_text": "Parachute Adams or Large Dark Olive to a late riser; Medium Olive late in the month; Large Dark Olive Spinner on a mild afternoon.",
+      "where": "Slow glides.",
+      "why": "The day is usually over by about 16:30; there is no evening rise worth waiting for until May.",
+      "flies": [
+       "Parachute Adams",
+       "Large Dark Olive",
+       "Medium Olive",
+       "Large Dark Olive Spinner"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_unknown 2027-05-20",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": null,
+    "closes": null,
+    "species": null,
+    "seasons": null,
+    "method_bans": null,
+    "single_fly": null,
+    "boats": null
+   },
+   "date": "2027-05-20",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-05-26",
+    "season": "late_spring",
+    "fishable": [
+     "09:30",
+     "21:37"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "09:30",
+      "to": "10:32",
+      "label": "09:30 - 10:32\nMorning",
+      "rig": "Walk and spot; single dry",
+      "flies_text": "Hawthorn Fly or Black Gnat to risers.",
+      "where": "Under trees and along hedged banks.",
+      "why": "Early May belongs to hawthorns, black gnats and olives.",
+      "flies": [
+       "Hawthorn Fly",
+       "Black Gnat"
+      ],
+      "notes": [
+       "check opening hours",
+       "check the season"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "10:32",
+      "to": "16:02",
+      "label": "10:32 - 16:02\nOlive hatch",
+      "rig": "Single dry",
+      "flies_text": "Medium Olive or Iron Blue Dun.",
+      "where": "Rising fish near weed beds.",
+      "why": "Olives from about mid-morning; the Blue Winged Olive is a June-to-autumn fly, mostly in the evening.",
+      "flies": [
+       "Medium Olive",
+       "Iron Blue Dun"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     },
+     {
+      "slot": 2,
+      "from": "14:02",
+      "to": "19:55",
+      "label": "14:02 - 19:55\nMayfly (from mid-May)",
+      "rig": "Single dry, stronger point",
+      "flies_text": "Detached Mayfly; Medium Olive or Iron Blue Dun for fish that refuse it.",
+      "where": "Wherever the duns come off.",
+      "why": "On many chalk streams the first half of May has no mayfly.",
+      "flies": [
+       "Detached Mayfly",
+       "Medium Olive",
+       "Iron Blue Dun"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     },
+     {
+      "slot": 3,
+      "from": "19:55",
+      "to": "21:37",
+      "label": "19:55 - 21:37\nSpinner fall",
+      "rig": "Single dry",
+      "flies_text": "Pheasant Tail Spinner for olive spinners; Spent Gnat once the mayfly is up.",
+      "where": "Flat glides and pool tails.",
+      "why": "Olive spinners in the evening; spent mayfly from the second half of the month.",
+      "flies": [
+       "Pheasant Tail Spinner",
+       "Spent Gnat"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_unknown 2027-06-15",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": null,
+    "closes": null,
+    "species": null,
+    "seasons": null,
+    "method_bans": null,
+    "single_fly": null,
+    "boats": null
+   },
+   "date": "2027-06-15",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-06-21",
+    "season": "early_summer",
+    "fishable": [
+     "09:30",
+     "22:09"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "09:30",
+      "to": "12:06",
+      "label": "09:30 - 12:06\nMorning",
+      "rig": "Single small dry",
+      "flies_text": "Caenis or Black Gnat; Spent Gnat (spinners left from the night before) while the mayfly lasts in early June.",
+      "where": "Slow water and eddies.",
+      "why": "Early fish feed on spent spinners and small flies, not on fresh duns.",
+      "flies": [
+       "Spent Gnat",
+       "Caenis",
+       "Black Gnat"
+      ],
+      "notes": [
+       "check opening hours",
+       "check the season"
+      ]
+     },
+     {
+      "slot": 2,
+      "from": "09:30",
+      "to": "18:22",
+      "label": "09:30 - 18:22\nWhere nymphs are allowed",
+      "rig": "One small nymph upstream to a fish you can see; no indicator",
+      "flies_text": "Sawyer's Pheasant Tail or Grey Goose.",
+      "where": "Sighted fish only.",
+      "why": "Many chalk beats are dry fly only until 1 July or 1 August, as on most of the Test, and a few all season: read the beat rules.",
+      "flies": [
+       "Sawyer's Pheasant Tail",
+       "Grey Goose"
+      ],
+      "notes": [
+       "check the season",
+       "check the fishery's rules on nymph"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "12:06",
+      "to": "18:22",
+      "label": "12:06 - 18:22\nDay",
+      "rig": "Single dry; delicate presentation",
+      "flies_text": "Pale Watery Dun or Medium Olive; Detached Mayfly in early June.",
+      "where": "Sighted fish; avoid shadow on the water.",
+      "why": "Single fly, fine point, drag-free drift.",
+      "flies": [
+       "Pale Watery Dun",
+       "Medium Olive",
+       "Detached Mayfly"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     },
+     {
+      "slot": 3,
+      "from": "18:22",
+      "to": "20:52",
+      "label": "18:22 - 20:52\nEvening",
+      "rig": "Single dry",
+      "flies_text": "Blue Winged Olive or Pale Watery Dun.",
+      "where": "Glides with rising fish.",
+      "why": "Blue Winged Olive duns come off in late afternoon and evening, not at dawn.",
+      "flies": [
+       "Blue Winged Olive",
+       "Pale Watery Dun"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     },
+     {
+      "slot": 4,
+      "from": "20:52",
+      "to": "22:09",
+      "label": "20:52 - 22:09\nSpinner fall",
+      "rig": "Single dry",
+      "flies_text": "Sherry Spinner; Spent Gnat while the mayfly lasts in early June.",
+      "where": "Flat glides and pool tails.",
+      "why": "The main event of the chalk-stream day; check you may stay until dark.",
+      "flies": [
+       "Sherry Spinner",
+       "Spent Gnat"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_unknown 2027-07-28",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": null,
+    "closes": null,
+    "species": null,
+    "seasons": null,
+    "method_bans": null,
+    "single_fly": null,
+    "boats": null
+   },
+   "date": "2027-07-28",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-08-03",
+    "season": "summer",
+    "fishable": [
+     "09:30",
+     "21:42"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "09:30",
+      "to": "12:13",
+      "label": "09:30 - 12:13\nMorning",
+      "rig": "Walk and spot; single small dry",
+      "flies_text": "Reed Smut, Black Gnat or Caenis.",
+      "where": "Slow water; fish sipping in the film.",
+      "why": "Many chalk beats open about 09:30 (the usual day on the Test); early fish take smuts, caenis and spent spinners.",
+      "flies": [
+       "Reed Smut",
+       "Black Gnat",
+       "Caenis"
+      ],
+      "notes": [
+       "check opening hours",
+       "check the season"
+      ]
+     },
+     {
+      "slot": 2,
+      "from": "09:30",
+      "to": "18:01",
+      "label": "09:30 - 18:01\nWhere nymphs are allowed",
+      "rig": "One small nymph upstream to a fish you can see; watch the fish or the leader tip; no indicator",
+      "flies_text": "Sawyer's Pheasant Tail or Grey Goose.",
+      "where": "Sighted fish only.",
+      "why": "The nymph start date varies by beat (1 July on some, 1 August on others, never on a few).",
+      "flies": [
+       "Sawyer's Pheasant Tail",
+       "Grey Goose"
+      ],
+      "notes": [
+       "check the season",
+       "check the fishery's rules on nymph"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "12:13",
+      "to": "18:01",
+      "label": "12:13 - 18:01\nDay",
+      "rig": "Single dry; long, fine leader",
+      "flies_text": "Pale Watery Dun, Small Dark Olive or Ant.",
+      "where": "Sighted fish; shaded runs.",
+      "why": "Pale wateries by day; Small Dark Olive on July and August afternoons; ants on hot, still days.",
+      "flies": [
+       "Pale Watery Dun",
+       "Small Dark Olive",
+       "Ant"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     },
+     {
+      "slot": 3,
+      "from": "18:01",
+      "to": "20:31",
+      "label": "18:01 - 20:31\nEvening",
+      "rig": "Single dry",
+      "flies_text": "Blue Winged Olive or Tup's Indispensable.",
+      "where": "Glides with rising fish.",
+      "why": "The evening hatch.",
+      "flies": [
+       "Blue Winged Olive",
+       "Tup's Indispensable"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     },
+     {
+      "slot": 4,
+      "from": "20:31",
+      "to": "21:42",
+      "label": "20:31 - 21:42\nDusk",
+      "rig": "Single dry",
+      "flies_text": "Sherry Spinner.",
+      "where": "Flat pools.",
+      "why": "The spinner fall; check you may fish until dark.",
+      "flies": [
+       "Sherry Spinner"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_unknown 2027-09-12",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": null,
+    "closes": null,
+    "species": null,
+    "seasons": null,
+    "method_bans": null,
+    "single_fly": null,
+    "boats": null
+   },
+   "date": "2027-09-12",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-09-06",
+    "season": "early_autumn",
+    "fishable": [
+     "09:30",
+     "20:04"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "11:02",
+      "to": "14:02",
+      "label": "11:02 - 14:02\nLate morning",
+      "rig": "Single small dry",
+      "flies_text": "Medium Olive or Pale Watery Dun.",
+      "where": "Rising fish.",
+      "why": "September is prime dry-fly trout fishing where the season runs on.",
+      "flies": [
+       "Medium Olive",
+       "Pale Watery Dun"
+      ],
+      "notes": [
+       "check opening hours",
+       "check the season"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "14:02",
+      "to": "17:30",
+      "label": "14:02 - 17:30\nAfternoon",
+      "rig": "Single dry",
+      "flies_text": "Daddy Long Legs or Ant.",
+      "where": "Grass banks and overhanging trees.",
+      "why": "Terrestrials through the afternoon.",
+      "flies": [
+       "Daddy Long Legs",
+       "Ant"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     },
+     {
+      "slot": 3,
+      "from": "17:30",
+      "to": "20:04",
+      "label": "17:30 - 20:04\nEvening",
+      "rig": "Single dry",
+      "flies_text": "Sherry Spinner or Elk Hair Caddis.",
+      "where": "Flat glides.",
+      "why": "Blue Winged Olive spinners and sedges until dark.",
+      "flies": [
+       "Sherry Spinner",
+       "Elk Hair Caddis"
+      ],
+      "notes": [
+       "check the season"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_unknown 2027-10-20",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": null,
+    "closes": null,
+    "species": null,
+    "seasons": null,
+    "method_bans": null,
+    "single_fly": null,
+    "boats": null
+   },
+   "date": "2027-10-20",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-10-14",
+    "season": "autumn",
+    "fishable": [
+     "09:30",
+     "18:39"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "11:21",
+      "to": "14:51",
+      "label": "11:21 - 14:51\nMidday olives",
+      "rig": "Single dry",
+      "flies_text": "Large Dark Olive or Medium Olive; Red Tag or Treacle Parkin where grayling rise.",
+      "where": "Glides with rising fish.",
+      "why": "Chalk-stream trout seasons end between 30 September and 31 October, by area and by beat; after that, grayling only.",
+      "flies": [
+       "Large Dark Olive",
+       "Medium Olive",
+       "Red Tag",
+       "Treacle Parkin"
+      ],
+      "notes": [
+       "check opening hours",
+       "check the season"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "chalk_unknown 2027-11-20",
+   "facts": {
+    "lat": 51.12,
+    "lon": -1.5,
+    "kind": "river_chalk",
+    "opens": null,
+    "closes": null,
+    "species": null,
+    "seasons": null,
+    "method_bans": null,
+    "single_fly": null,
+    "boats": null
+   },
+   "date": "2027-11-20",
+   "expect": {
+    "kind": "river_chalk",
+    "effective_date": "2027-11-14",
+    "season": "winter",
+    "fishable": [
+     "09:30",
+     "16:51"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "spate_wales 2027-01-16",
+   "facts": {
+    "lat": 52.95,
+    "lon": -3.9,
+    "altitude_ft": 600,
+    "kind": "river_spate",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout",
+     "sea_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-01",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-01-16",
+   "expect": {
+    "kind": "river_spate",
+    "effective_date": "2027-01-16",
+    "season": "winter",
+    "fishable": [
+     "07:40",
+     "17:09"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "spate_wales 2027-03-20",
+   "facts": {
+    "lat": 52.95,
+    "lon": -3.9,
+    "altitude_ft": 600,
+    "kind": "river_spate",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout",
+     "sea_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-01",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-03-20",
+   "expect": {
+    "kind": "river_spate",
+    "effective_date": "2027-03-12",
+    "season": "early_spring",
+    "fishable": [
+     "05:46",
+     "19:01"
+    ],
+    "rows": [
+     {
+      "slot": 1,
+      "from": "10:54",
+      "to": "12:24",
+      "label": "10:54 - 12:24\nBefore the hatch",
+      "rig": "Spiders fished upstream, or a single upstream nymph",
+      "flies_text": "Waterhen Bloa Spider, Snipe & Purple Spider and Partridge & Orange Spider; or Pheasant Tail.",
+      "where": "Runs above and into the pools.",
+      "why": "Spiders belong before and during the hatch, not at dusk.",
+      "flies": [
+       "Waterhen Bloa Spider",
+       "Snipe & Purple Spider",
+       "Partridge & Orange Spider",
+       "Pheasant Tail"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 2,
+      "from": "12:24",
+      "to": "15:24",
+      "label": "12:24 - 15:24\nLarge Dark Olive hatch",
+      "rig": "Single dry, or the duo: Klinkhamer with a beaded nymph 2-3 ft below it",
+      "flies_text": "Large Dark Olive, March Brown or Jingler; Klinkhamer with Pheasant Tail as the duo.",
+      "where": "Slicks below riffles where the duns collect.",
+      "why": "March hatches come in the warmest hours.",
+      "flies": [
+       "Large Dark Olive",
+       "March Brown",
+       "Jingler",
+       "Klinkhamer",
+       "Pheasant Tail"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "15:24",
+      "to": "17:27",
+      "label": "15:24 - 17:27\nAfter the hatch",
+      "rig": "Spiders or a single nymph; then stop",
+      "flies_text": "Pheasant Tail or Waterhen Bloa Spider.",
+      "where": "Pool tails.",
+      "why": "Cold-water trout stop feeding by late afternoon; there is no evening rise in March.",
+      "flies": [
+       "Pheasant Tail",
+       "Waterhen Bloa Spider"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "spate_wales 2027-04-20",
+   "facts": {
+    "lat": 52.95,
+    "lon": -3.9,
+    "altitude_ft": 600,
+    "kind": "river_spate",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout",
+     "sea_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-01",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-04-20",
+   "expect": {
+    "kind": "river_spate",
+    "effective_date": "2027-04-12",
+    "season": "spring",
+    "fishable": [
+     "05:30",
+     "20:59"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "10:45",
+      "to": "12:15",
+      "label": "10:45 - 12:15\nMorning",
+      "rig": "Spiders upstream, or the duo: Klinkhamer with a beaded nymph 2-3 ft below it",
+      "flies_text": "Waterhen Bloa Spider or March Brown Spider; Klinkhamer with Pheasant Tail.",
+      "where": "Runs and pool necks ahead of the hatch.",
+      "why": "Fish take spiders as the nymphs start to move.",
+      "flies": [
+       "Waterhen Bloa Spider",
+       "March Brown Spider",
+       "Klinkhamer",
+       "Pheasant Tail"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "12:15",
+      "to": "15:45",
+      "label": "12:15 - 15:45\nMain hatch",
+      "rig": "Single dry to rising fish",
+      "flies_text": "Large Dark Olive and March Brown early in the month; Grannom from mid-April; Iron Blue Dun on cold days.",
+      "where": "Slicks and glides with rising fish.",
+      "why": "Grannom is the most reported April fly on some rivers and can start from late morning.",
+      "flies": [
+       "Large Dark Olive",
+       "March Brown",
+       "Grannom",
+       "Iron Blue Dun"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "15:45",
+      "to": "20:22",
+      "label": "15:45 - 20:22\nAfternoon",
+      "rig": "French leader (a long, fine mono leader with a coloured sighter), two beaded nymphs, or the duo",
+      "flies_text": "Pheasant Tail or Gold Ribbed Hare's Ear; Grannom Emerger if grannom are egg-laying on a warm afternoon.",
+      "where": "Runs and pocket water.",
+      "why": "Expect little after the hatch unless grannom return.",
+      "flies": [
+       "Pheasant Tail",
+       "Gold Ribbed Hare's Ear",
+       "Grannom Emerger"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "spate_wales 2027-05-20",
+   "facts": {
+    "lat": 52.95,
+    "lon": -3.9,
+    "altitude_ft": 600,
+    "kind": "river_spate",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout",
+     "sea_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-01",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-05-20",
+   "expect": {
+    "kind": "river_spate",
+    "effective_date": "2027-05-12",
+    "season": "late_spring",
+    "fishable": [
+     "04:26",
+     "21:57"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:11",
+      "to": "12:12",
+      "label": "08:11 - 12:12\nMorning",
+      "rig": "Spiders upstream, or a French leader (a long, fine mono leader with a coloured sighter), two beaded nymphs",
+      "flies_text": "Partridge & Orange Spider and Snipe & Purple Spider; or Pheasant Tail and Gold Ribbed Hare's Ear.",
+      "where": "Runs and pocket water.",
+      "why": "Nymphs move ahead of the midday hatch.",
+      "flies": [
+       "Partridge & Orange Spider",
+       "Snipe & Purple Spider",
+       "Pheasant Tail",
+       "Gold Ribbed Hare's Ear"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "12:12",
+      "to": "17:12",
+      "label": "12:12 - 17:12\nMain hatch",
+      "rig": "Single dry, 0.12-0.14 mm (3-4 lb) point",
+      "flies_text": "Medium Olive or Olive Upright; Iron Blue Dun on cold days; Yellow May Dun from mid-May; Black Gnat or Hawthorn Fly when they blow on.",
+      "where": "Slicks below riffles; pool tails with rising fish.",
+      "why": "Grannom and March Brown are finishing by early May in the north; the Blue Winged Olive is a June-to-autumn fly.",
+      "flies": [
+       "Medium Olive",
+       "Olive Upright",
+       "Iron Blue Dun",
+       "Yellow May Dun",
+       "Black Gnat",
+       "Hawthorn Fly"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "17:12",
+      "to": "20:13",
+      "label": "17:12 - 20:13\nLate afternoon",
+      "rig": "The duo: Klinkhamer with a beaded nymph 2-3 ft below it",
+      "flies_text": "Klinkhamer with Pheasant Tail.",
+      "where": "Pocket water and glides.",
+      "why": "Covers fish on top and below as the hatch tails off.",
+      "flies": [
+       "Klinkhamer",
+       "Pheasant Tail"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "20:13",
+      "to": "21:57",
+      "label": "20:13 - 21:57\nEvening (mild nights)",
+      "rig": "Single dry",
+      "flies_text": "Red Spinner (olive spinners); Elk Hair Caddis late in the month.",
+      "where": "Flat glides.",
+      "why": "Olive spinners and the first sedges on mild late-May evenings.",
+      "flies": [
+       "Red Spinner",
+       "Elk Hair Caddis"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "spate_wales 2027-06-15",
+   "facts": {
+    "lat": 52.95,
+    "lon": -3.9,
+    "altitude_ft": 600,
+    "kind": "river_spate",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout",
+     "sea_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-01",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-06-15",
+   "expect": {
+    "kind": "river_spate",
+    "effective_date": "2027-06-07",
+    "season": "early_summer",
+    "fishable": [
+     "03:58",
+     "22:33"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "07:19",
+      "to": "12:16",
+      "label": "07:19 - 12:16\nMorning",
+      "rig": "Spiders upstream, or a French leader (a long, fine mono leader with a coloured sighter), two beaded nymphs",
+      "flies_text": "Partridge & Yellow Spider, Snipe & Purple Spider; or Pheasant Tail and Gold Ribbed Hare's Ear.",
+      "where": "Runs and pocket water.",
+      "why": "June at normal height is good hatch fishing, not a heatwave plan.",
+      "flies": [
+       "Partridge & Yellow Spider",
+       "Snipe & Purple Spider",
+       "Pheasant Tail",
+       "Gold Ribbed Hare's Ear"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "12:16",
+      "to": "18:42",
+      "label": "12:16 - 18:42\nDay",
+      "rig": "Dry, or the duo when fish are not showing",
+      "flies_text": "Medium Olive, Yellow May Dun or Black Gnat; Klinkhamer with Pheasant Tail; Foam Beetle or Coch-y-Bonddu under trees.",
+      "where": "Pocket water, glides and tree-lined runs.",
+      "why": "Olives and terrestrials; keep ants for July and August.",
+      "flies": [
+       "Medium Olive",
+       "Yellow May Dun",
+       "Black Gnat",
+       "Klinkhamer",
+       "Pheasant Tail",
+       "Foam Beetle",
+       "Coch-y-Bonddu"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "18:42",
+      "to": "21:12",
+      "label": "18:42 - 21:12\nEvening",
+      "rig": "Single dry",
+      "flies_text": "Elk Hair Caddis; Blue Winged Olive late in the evening.",
+      "where": "Flat pools and glides.",
+      "why": "The Blue Winged Olive is an evening fly.",
+      "flies": [
+       "Elk Hair Caddis",
+       "Blue Winged Olive"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "21:12",
+      "to": "22:33",
+      "label": "21:12 - 22:33\nDusk",
+      "rig": "Single dry, fine point",
+      "flies_text": "Sherry Spinner.",
+      "where": "Flat water with rising fish.",
+      "why": "The spinner fall is often the best fishing of the day.",
+      "flies": [
+       "Sherry Spinner"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "spate_wales 2027-07-28",
+   "facts": {
+    "lat": 52.95,
+    "lon": -3.9,
+    "altitude_ft": 600,
+    "kind": "river_spate",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout",
+     "sea_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-01",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-07-28",
+   "expect": {
+    "kind": "river_spate",
+    "effective_date": "2027-07-20",
+    "season": "summer",
+    "fishable": [
+     "04:42",
+     "22:03"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "05:26",
+      "to": "08:26",
+      "label": "05:26 - 08:26\nEarly",
+      "rig": "Single dry, or a small nymph in the runs",
+      "flies_text": "Small Dark Olive or Pheasant Tail Spinner; Pheasant Tail in the runs.",
+      "where": "Pool tails and shaded glides.",
+      "why": "Most useful when the river is low and warm.",
+      "flies": [
+       "Small Dark Olive",
+       "Pheasant Tail Spinner",
+       "Pheasant Tail"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "08:26",
+      "to": "18:19",
+      "label": "08:26 - 18:19\nDay",
+      "rig": "French leader (a long, fine mono leader with a coloured sighter), two beaded nymphs or the duo in fast broken water; spiders in riffles; terrestrials under trees",
+      "flies_text": "Pheasant Tail, Perdigon or Klinkhamer; Partridge & Orange Spider; Coch-y-Bonddu, Black Gnat or Ant.",
+      "where": "Fast broken water, riffles and tree-lined runs.",
+      "why": "Do not rely on dries alone by day: nymph, the duo and spiders take as many summer fish.",
+      "flies": [
+       "Pheasant Tail",
+       "Perdigon",
+       "Klinkhamer",
+       "Partridge & Orange Spider",
+       "Coch-y-Bonddu",
+       "Black Gnat",
+       "Ant"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "18:19",
+      "to": "20:49",
+      "label": "18:19 - 20:49\nEvening",
+      "rig": "Single dry",
+      "flies_text": "Elk Hair Caddis or Blue Winged Olive.",
+      "where": "Glides and pool tails.",
+      "why": "Sedges and Blue Winged Olives come off towards dark.",
+      "flies": [
+       "Elk Hair Caddis",
+       "Blue Winged Olive"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "20:49",
+      "to": "22:03",
+      "label": "20:49 - 22:03\nDusk",
+      "rig": "Single dry",
+      "flies_text": "Sherry Spinner or CDC Caddis.",
+      "where": "Flat water.",
+      "why": "The spinner fall is the main event.",
+      "flies": [
+       "Sherry Spinner",
+       "CDC Caddis"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "spate_wales 2027-09-12",
+   "facts": {
+    "lat": 52.95,
+    "lon": -3.9,
+    "altitude_ft": 600,
+    "kind": "river_spate",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout",
+     "sea_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-01",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-09-12",
+   "expect": {
+    "kind": "river_spate",
+    "effective_date": "2027-09-20",
+    "season": "early_autumn",
+    "fishable": [
+     "06:08",
+     "20:17"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "10:42",
+      "to": "18:42",
+      "label": "10:42 - 18:42\nMorning",
+      "rig": "The duo: Klinkhamer with a beaded nymph 2-3 ft below it",
+      "flies_text": "Klinkhamer with Gold Ribbed Hare's Ear or Pheasant Tail.",
+      "where": "Runs and pool necks.",
+      "why": "Cooler mornings; the duo covers both levels.",
+      "flies": [
+       "Klinkhamer",
+       "Gold Ribbed Hare's Ear",
+       "Pheasant Tail"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "13:12",
+      "to": "18:42",
+      "label": "13:12 - 18:42\nOlive window",
+      "rig": "Single dry when olives show",
+      "flies_text": "Medium Olive, Blue Winged Olive or Klinkhamer; Large Dark Olive late in the month; Daddy Long Legs on a breezy day.",
+      "where": "Slicks and pool tails.",
+      "why": "Autumn olives hatch in the middle of the day. Most river trout seasons end on 30 September.",
+      "flies": [
+       "Medium Olive",
+       "Blue Winged Olive",
+       "Klinkhamer",
+       "Large Dark Olive",
+       "Daddy Long Legs"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "18:42",
+      "to": "20:17",
+      "label": "18:42 - 20:17\nShort evening",
+      "rig": "Single dry",
+      "flies_text": "Sherry Spinner or Red Spinner.",
+      "where": "Flat water.",
+      "why": "The autumn spinners are the Sherry and the red spinners; the March Brown is a spring fly.",
+      "flies": [
+       "Sherry Spinner",
+       "Red Spinner"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "spate_wales 2027-10-20",
+   "facts": {
+    "lat": 52.95,
+    "lon": -3.9,
+    "altitude_ft": 600,
+    "kind": "river_spate",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout",
+     "sea_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-01",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-10-20",
+   "expect": {
+    "kind": "river_spate",
+    "effective_date": "2027-10-28",
+    "season": "autumn",
+    "fishable": [
+     "07:14",
+     "18:47"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "spate_wales 2027-11-20",
+   "facts": {
+    "lat": 52.95,
+    "lon": -3.9,
+    "altitude_ft": 600,
+    "kind": "river_spate",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout",
+     "sea_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-01",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-11-20",
+   "expect": {
+    "kind": "river_spate",
+    "effective_date": "2027-11-28",
+    "season": "winter",
+    "fishable": [
+     "07:08",
+     "16:55"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "small_still_booby_ban 2027-01-16",
+   "facts": {
+    "lat": 52.2,
+    "lon": -1.3,
+    "kind": "stillwater_small",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00",
+     "sunset"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "01-01",
+      "12-31"
+     ]
+    },
+    "method_bans": [
+     "buoyant_lure",
+     "tandem_lure"
+    ],
+    "boats": false
+   },
+   "date": "2027-01-16",
+   "expect": {
+    "kind": "stillwater_small",
+    "effective_date": "2027-01-16",
+    "season": "winter",
+    "fishable": [
+     "08:00",
+     "16:22"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "11:14",
+      "label": "08:00 - 11:14\nMorning",
+      "rig": "Floating line or midge-tip, 15 ft leader; retrieve very slowly or let it hang",
+      "flies_text": "Buzzer (size 12-14, black) on the point, Bloodworm on the dropper.",
+      "where": "The deepest water you can reach, and any inflow.",
+      "why": "Cold stocked fish are slow: a slow sink-and-hang beats a fast retrieve.",
+      "flies": [
+       "Buzzer",
+       "Bloodworm"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "11:14",
+      "to": "13:44",
+      "label": "11:14 - 13:44\nMidday",
+      "rig": "Floating line or intermediate; slow figure-of-eight with long pauses",
+      "flies_text": "Blob (orange) or Egg Fly on the point, Diawl Bach on the dropper.",
+      "where": "Drop-offs and the deeper margins.",
+      "why": "The warmest hours of a short day; give them to your most reliable method.",
+      "flies": [
+       "Blob",
+       "Egg Fly",
+       "Diawl Bach"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "13:44",
+      "to": "15:37",
+      "label": "13:44 - 15:37\nAfternoon",
+      "rig": "Floating line, long leader; buzzer or bloodworm fished static, under an indicator where the fishery allows one",
+      "flies_text": "Buzzer or App's Bloodworm, fished static.",
+      "where": "Margins and reed edges with some depth.",
+      "why": "A static fly often outfishes a moving one once fish have found it; let the wind drift it.",
+      "flies": [
+       "Buzzer",
+       "App's Bloodworm"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "15:37",
+      "to": "16:22",
+      "label": "15:37 - 16:22\nLast of the light",
+      "rig": "Intermediate line, single lure; 20 minutes of active retrieve",
+      "flies_text": "Cat's Whisker or Snake (a single-hook Snake where tandem hooks are banned).",
+      "where": "Cover the water that produced earlier.",
+      "why": "Stocked fish often switch on briefly before dark. Where the fishery shuts before dusk, use the last 20 minutes before closing.",
+      "flies": [
+       "Cat's Whisker"
+      ],
+      "notes": [
+       "Not allowed here: tandem_lure. Use the other option in this slot."
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "small_still_booby_ban 2027-03-20",
+   "facts": {
+    "lat": 52.2,
+    "lon": -1.3,
+    "kind": "stillwater_small",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00",
+     "sunset"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "01-01",
+      "12-31"
+     ]
+    },
+    "method_bans": [
+     "buoyant_lure",
+     "tandem_lure"
+    ],
+    "boats": false
+   },
+   "date": "2027-03-20",
+   "expect": {
+    "kind": "stillwater_small",
+    "effective_date": "2027-03-21",
+    "season": "early_spring",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "11:13",
+      "label": "08:00 - 11:13\nMorning",
+      "rig": "Floating line or midge-tip, 15 ft leader; or a buzzer under an indicator",
+      "flies_text": "Buzzer (size 12-14) or Bloodworm; Cat's Whisker only in the days after a stocking.",
+      "where": "Margins catching the morning sun; the downwind corner.",
+      "why": "March is the changeover month: indicator-fished buzzers come first, lures only for freshly stocked fish.",
+      "flies": [
+       "Buzzer",
+       "Bloodworm",
+       "Cat's Whisker"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "11:13",
+      "to": "14:43",
+      "label": "11:13 - 14:43\nMidday buzzer window",
+      "rig": "Floating line, long leader, two- or three-fly team",
+      "flies_text": "Buzzer on the point, Diawl Bach in the middle, Cruncher on the top dropper.",
+      "where": "Where the morning drift has gathered hatching buzzers.",
+      "why": "The warmest part of a cold day is the main window.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Cruncher"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "14:43",
+      "to": "17:00",
+      "label": "14:43 - 17:00\nAfternoon",
+      "rig": "Floating line; a small dry only if fish rise",
+      "flies_text": "Diawl Bach or Damsel Nymph fished slowly; Shipman's Buzzer or Shuttlecocks (size 14-16) to rising fish.",
+      "where": "Wherever fish show; otherwise open water.",
+      "why": "There is no evening rise in March; on a mild afternoon fish may take a buzzer emerger.",
+      "flies": [
+       "Diawl Bach",
+       "Damsel Nymph",
+       "Shipman's Buzzer",
+       "Shuttlecocks"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "small_still_booby_ban 2027-04-20",
+   "facts": {
+    "lat": 52.2,
+    "lon": -1.3,
+    "kind": "stillwater_small",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00",
+     "sunset"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "01-01",
+      "12-31"
+     ]
+    },
+    "method_bans": [
+     "buoyant_lure",
+     "tandem_lure"
+    ],
+    "boats": false
+   },
+   "date": "2027-04-20",
+   "expect": {
+    "kind": "stillwater_small",
+    "effective_date": "2027-04-21",
+    "season": "spring",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "11:34",
+      "label": "08:00 - 11:34\nMorning",
+      "rig": "Intermediate or slow sinker (Di3 in a cold snap), retrieved slowly",
+      "flies_text": "Cat's Whisker, Yellow Dancer or Blob.",
+      "where": "Deeper water off the margins.",
+      "why": "On a cold April morning, most of all in the north, slow lures are the banker for stocked fish; on a mild one go straight to the buzzers.",
+      "flies": [
+       "Cat's Whisker",
+       "Yellow Dancer",
+       "Blob"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "11:34",
+      "to": "15:34",
+      "label": "11:34 - 15:34\nMidday",
+      "rig": "Floating line, buzzers on a team or under an indicator",
+      "flies_text": "Buzzer on the point, Diawl Bach on the dropper; App's Bloodworm under an indicator.",
+      "where": "Sheltered water with some depth.",
+      "why": "Buzzer fishing on a straight line improves through the month as the water warms.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "App's Bloodworm"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "15:34",
+      "to": "17:00",
+      "label": "15:34 - 17:00\nLate afternoon",
+      "rig": "Floating line, 12-15 ft leader",
+      "flies_text": "Diawl Bach or Damsel Nymph; Shipman's Buzzer if fish rise; Hawthorn Fly in the last week of April if blown onto the water.",
+      "where": "Downwind margins.",
+      "why": "Dries only if fish show; there is no regular evening rise before May.",
+      "flies": [
+       "Diawl Bach",
+       "Damsel Nymph",
+       "Shipman's Buzzer",
+       "Hawthorn Fly"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "small_still_booby_ban 2027-05-20",
+   "facts": {
+    "lat": 52.2,
+    "lon": -1.3,
+    "kind": "stillwater_small",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00",
+     "sunset"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "01-01",
+      "12-31"
+     ]
+    },
+    "method_bans": [
+     "buoyant_lure",
+     "tandem_lure"
+    ],
+    "boats": false
+   },
+   "date": "2027-05-20",
+   "expect": {
+    "kind": "stillwater_small",
+    "effective_date": "2027-05-21",
+    "season": "late_spring",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "11:31",
+      "label": "08:00 - 11:31\nMorning",
+      "rig": "Floating line, 12 ft leader, two- or three-fly team",
+      "flies_text": "Buzzer, Diawl Bach and Damsel Nymph.",
+      "where": "Weed edges and warming margins.",
+      "why": "Buzzers and damsels are both active.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Damsel Nymph"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "11:31",
+      "to": "15:01",
+      "label": "11:31 - 15:01\nDry-fly window",
+      "rig": "Floating line, 12 ft leader, single dry or dry and dropper",
+      "flies_text": "Hawthorn Fly or Black Gnat when they are on the water; Shipman's Buzzer otherwise.",
+      "where": "Downwind of trees and hedges, where terrestrials land.",
+      "why": "Hawthorn flies are blown onto the water for two to four weeks from late April, later further north.",
+      "flies": [
+       "Hawthorn Fly",
+       "Black Gnat",
+       "Shipman's Buzzer"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "15:01",
+      "to": "17:00",
+      "label": "15:01 - 17:00\nAfternoon",
+      "rig": "Floating line or intermediate, 12 ft leader",
+      "flies_text": "Damsel Nymph or Cruncher; Hopper if fish are up; Blob as a change.",
+      "where": "Weed beds and any cruising fish.",
+      "why": "Cover depth until fish show, then go to the top.",
+      "flies": [
+       "Damsel Nymph",
+       "Cruncher",
+       "Hopper",
+       "Blob"
+      ],
+      "notes": [
+       "last 20 minutes before closing: Evening rise"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "small_still_booby_ban 2027-06-15",
+   "facts": {
+    "lat": 52.2,
+    "lon": -1.3,
+    "kind": "stillwater_small",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00",
+     "sunset"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "01-01",
+      "12-31"
+     ]
+    },
+    "method_bans": [
+     "buoyant_lure",
+     "tandem_lure"
+    ],
+    "boats": false
+   },
+   "date": "2027-06-15",
+   "expect": {
+    "kind": "stillwater_small",
+    "effective_date": "2027-06-16",
+    "season": "early_summer",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "12:05",
+      "label": "08:00 - 12:05\nMorning",
+      "rig": "Floating line, two- or three-fly team",
+      "flies_text": "Buzzer, Diawl Bach and Damsel Nymph.",
+      "where": "Margins and weed edges.",
+      "why": "June is usually good all-day fishing unless there is a heatwave.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Damsel Nymph"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:05",
+      "to": "17:00",
+      "label": "12:05 - 17:00\nDay",
+      "rig": "Floating line; small dries when fish show",
+      "flies_text": "Damsel Nymph or Diawl Bach; Hopper or Foam Beetle to fish near the top.",
+      "where": "Open water and weed beds.",
+      "why": "In a heatwave fish deep and slow instead (see the conditions rules).",
+      "flies": [
+       "Damsel Nymph",
+       "Diawl Bach",
+       "Hopper",
+       "Foam Beetle"
+      ],
+      "notes": [
+       "last 20 minutes before closing: Last light"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "small_still_booby_ban 2027-07-28",
+   "facts": {
+    "lat": 52.2,
+    "lon": -1.3,
+    "kind": "stillwater_small",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00",
+     "sunset"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "01-01",
+      "12-31"
+     ]
+    },
+    "method_bans": [
+     "buoyant_lure",
+     "tandem_lure"
+    ],
+    "boats": false
+   },
+   "date": "2027-07-28",
+   "expect": {
+    "kind": "stillwater_small",
+    "effective_date": "2027-07-29",
+    "season": "summer",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "10:42",
+      "label": "08:00 - 10:42\nFirst session",
+      "rig": "Floating line, 12 ft leader",
+      "flies_text": "Damsel Nymph, Diawl Bach or Buzzer.",
+      "where": "Margins before the sun reaches them.",
+      "why": "The coolest fishable hours of the day.",
+      "flies": [
+       "Damsel Nymph",
+       "Diawl Bach",
+       "Buzzer"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "10:42",
+      "to": "17:00",
+      "label": "10:42 - 17:00\nHeat of the day",
+      "rig": "Indicator or slow sink-tip; fish deep and slow",
+      "flies_text": "Buzzer or App's Bloodworm under an indicator; Damsel Nymph on a slow sink-tip; Hopper in a ripple if fish rise.",
+      "where": "The deepest water and shaded margins.",
+      "why": "Warm water sends fish down; expect the middle of the day to be slow.",
+      "flies": [
+       "Buzzer",
+       "App's Bloodworm",
+       "Damsel Nymph",
+       "Hopper"
+      ],
+      "notes": [
+       "last 20 minutes before closing: Dusk"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "small_still_booby_ban 2027-09-12",
+   "facts": {
+    "lat": 52.2,
+    "lon": -1.3,
+    "kind": "stillwater_small",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00",
+     "sunset"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "01-01",
+      "12-31"
+     ]
+    },
+    "method_bans": [
+     "buoyant_lure",
+     "tandem_lure"
+    ],
+    "boats": false
+   },
+   "date": "2027-09-12",
+   "expect": {
+    "kind": "stillwater_small",
+    "effective_date": "2027-09-11",
+    "season": "early_autumn",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "11:02",
+      "label": "08:00 - 11:02\nMorning margins",
+      "rig": "Floating line, slow retrieve",
+      "flies_text": "Corixa, Buzzer or Diawl Bach.",
+      "where": "The margins and shallow corners.",
+      "why": "Fish feed in the margins early in September.",
+      "flies": [
+       "Corixa",
+       "Buzzer",
+       "Diawl Bach"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "11:02",
+      "to": "15:02",
+      "label": "11:02 - 15:02\nMidday",
+      "rig": "Intermediate line, counting down",
+      "flies_text": "Damsel Nymph, or Cat's Whisker or Blob for freshly stocked fish.",
+      "where": "Deeper water, most of all in bright sun.",
+      "why": "Bright September middays push fish down.",
+      "flies": [
+       "Damsel Nymph",
+       "Cat's Whisker",
+       "Blob"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "15:02",
+      "to": "17:00",
+      "label": "15:02 - 17:00\nAfternoon",
+      "rig": "Floating line, dry in the ripple",
+      "flies_text": "Daddy Long Legs or Hopper.",
+      "where": "Downwind of grass banks on a breezy day.",
+      "why": "September is crane-fly time.",
+      "flies": [
+       "Daddy Long Legs",
+       "Hopper"
+      ],
+      "notes": [
+       "last 20 minutes before closing: Last 90 minutes"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "small_still_booby_ban 2027-10-20",
+   "facts": {
+    "lat": 52.2,
+    "lon": -1.3,
+    "kind": "stillwater_small",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00",
+     "sunset"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "01-01",
+      "12-31"
+     ]
+    },
+    "method_bans": [
+     "buoyant_lure",
+     "tandem_lure"
+    ],
+    "boats": false
+   },
+   "date": "2027-10-20",
+   "expect": {
+    "kind": "stillwater_small",
+    "effective_date": "2027-10-19",
+    "season": "autumn",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "11:50",
+      "label": "08:00 - 11:50\nMorning",
+      "rig": "Floating or slow intermediate line",
+      "flies_text": "Damsel Nymph, Minkie or Appetiser.",
+      "where": "Margins and weed edges, where fish chase fry.",
+      "why": "October fish come into the margins after fry.",
+      "flies": [
+       "Damsel Nymph",
+       "Minkie",
+       "Appetiser"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "11:50",
+      "to": "15:20",
+      "label": "11:50 - 15:20\nMidday",
+      "rig": "Floating line and a long leader: two nymphs on the droppers, and where buoyant flies are allowed a FAB on the point to make a washing line",
+      "flies_text": "Red Diawl Bach and Cormorant on the droppers; FAB on the point.",
+      "where": "Open water and drop-off edges.",
+      "why": "Fish chase well while the water is still above about 10 °C. Buoyant flies go on a floating line only: some fisheries ban them on sinking lines.",
+      "flies": [
+       "Red Diawl Bach",
+       "Cormorant"
+      ],
+      "notes": [
+       "Not allowed here: buoyant_lure. Use the other option in this slot."
+      ]
+     },
+     {
+      "slot": 2,
+      "from": "15:20",
+      "to": "17:00",
+      "label": "15:20 - 17:00\nAfternoon",
+      "rig": "Intermediate line; Di3 in a cold snap",
+      "flies_text": "Cat's Whisker, Minkie or Snake (a single-hook Snake where tandem hooks are banned) for freshly stocked fish.",
+      "where": "Deeper water near the margins.",
+      "why": "Lures for freshly stocked fish.",
+      "flies": [
+       "Cat's Whisker",
+       "Minkie"
+      ],
+      "notes": [
+       "Not allowed here: tandem_lure. Use the other option in this slot.",
+       "last 20 minutes before closing: Last light"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "small_still_booby_ban 2027-11-20",
+   "facts": {
+    "lat": 52.2,
+    "lon": -1.3,
+    "kind": "stillwater_small",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00",
+     "sunset"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "01-01",
+      "12-31"
+     ]
+    },
+    "method_bans": [
+     "buoyant_lure",
+     "tandem_lure"
+    ],
+    "boats": false
+   },
+   "date": "2027-11-20",
+   "expect": {
+    "kind": "stillwater_small",
+    "effective_date": "2027-11-19",
+    "season": "winter",
+    "fishable": [
+     "08:00",
+     "16:09"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "10:51",
+      "label": "08:00 - 10:51\nMorning",
+      "rig": "Floating line or midge-tip, 15 ft leader; retrieve very slowly or let it hang",
+      "flies_text": "Buzzer (size 12-14, black) on the point, Bloodworm on the dropper.",
+      "where": "The deepest water you can reach, and any inflow.",
+      "why": "Cold stocked fish are slow: a slow sink-and-hang beats a fast retrieve.",
+      "flies": [
+       "Buzzer",
+       "Bloodworm"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "10:51",
+      "to": "13:21",
+      "label": "10:51 - 13:21\nMidday",
+      "rig": "Floating line or intermediate; slow figure-of-eight with long pauses",
+      "flies_text": "Blob (orange) or Egg Fly on the point, Diawl Bach on the dropper.",
+      "where": "Drop-offs and the deeper margins.",
+      "why": "The warmest hours of a short day; give them to your most reliable method.",
+      "flies": [
+       "Blob",
+       "Egg Fly",
+       "Diawl Bach"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "13:21",
+      "to": "15:24",
+      "label": "13:21 - 15:24\nAfternoon",
+      "rig": "Floating line, long leader; buzzer or bloodworm fished static, under an indicator where the fishery allows one",
+      "flies_text": "Buzzer or App's Bloodworm, fished static.",
+      "where": "Margins and reed edges with some depth.",
+      "why": "A static fly often outfishes a moving one once fish have found it; let the wind drift it.",
+      "flies": [
+       "Buzzer",
+       "App's Bloodworm"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "15:24",
+      "to": "16:09",
+      "label": "15:24 - 16:09\nLast of the light",
+      "rig": "Intermediate line, single lure; 20 minutes of active retrieve",
+      "flies_text": "Cat's Whisker or Snake (a single-hook Snake where tandem hooks are banned).",
+      "where": "Cover the water that produced earlier.",
+      "why": "Stocked fish often switch on briefly before dark. Where the fishery shuts before dusk, use the last 20 minutes before closing.",
+      "flies": [
+       "Cat's Whisker"
+      ],
+      "notes": [
+       "Not allowed here: tandem_lure. Use the other option in this slot."
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "large_res_boats 2027-01-16",
+   "facts": {
+    "lat": 52.66,
+    "lon": -0.65,
+    "kind": "stillwater_large",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-31"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-01-16",
+   "expect": {
+    "kind": "stillwater_large",
+    "effective_date": "2027-01-16",
+    "season": "winter",
+    "fishable": [
+     "07:26",
+     "16:57"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "07:26",
+      "to": "11:12",
+      "label": "07:26 - 11:12\nMorning",
+      "rig": "Di5 or Di7 sinking line, 12-15 ft fluorocarbon leader; count down",
+      "flies_text": "Blob on the point; Booby on the dropper where buoyant flies are allowed on sinking lines; Snake as a change.",
+      "where": "The deepest bank water: dam wall and deep corners.",
+      "why": "Cold water keeps fish deep and slow.",
+      "flies": [
+       "Blob",
+       "Booby",
+       "Snake"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "11:12",
+      "to": "14:12",
+      "label": "11:12 - 14:12\nMidday",
+      "rig": "Di3 or fast intermediate; vary the count",
+      "flies_text": "Snake, Cat's Whisker or Orange Fritz Lure.",
+      "where": "Deeper bays and drop-offs.",
+      "why": "Fish may lift slightly as the top warms at midday; try each count.",
+      "flies": [
+       "Snake",
+       "Cat's Whisker",
+       "Orange Fritz Lure"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "14:12",
+      "to": "15:32",
+      "label": "14:12 - 15:32\nAfternoon",
+      "rig": "Intermediate or midge-tip, 12-15 ft leader",
+      "flies_text": "Buzzer, Diawl Bach and Cruncher.",
+      "where": "Sheltered margins on the sunny shore.",
+      "why": "The one window for buzzers in winter.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Cruncher"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "15:32",
+      "to": "16:57",
+      "label": "15:32 - 16:57\nLast of the light",
+      "rig": "Di3, 9 ft leader, single lure",
+      "flies_text": "Snake or Minkie.",
+      "where": "Back to the deep features.",
+      "why": "Short, and only where the fishery stays open to dusk.",
+      "flies": [
+       "Snake",
+       "Minkie"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "large_res_boats 2027-03-20",
+   "facts": {
+    "lat": 52.66,
+    "lon": -0.65,
+    "kind": "stillwater_large",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-31"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-03-20",
+   "expect": {
+    "kind": "stillwater_large",
+    "effective_date": "2027-03-19",
+    "season": "early_spring",
+    "fishable": [
+     "05:34",
+     "18:48"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "05:34",
+      "to": "11:11",
+      "label": "05:34 - 11:11\nMorning",
+      "rig": "Di3 or Di5; slow retrieve",
+      "flies_text": "Blob or Cat's Whisker; Booby where buoyant flies are allowed on sinking lines.",
+      "where": "Deeper bank water out of the wind.",
+      "why": "March water is cold; sinking lines first.",
+      "flies": [
+       "Blob",
+       "Cat's Whisker",
+       "Booby"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "11:11",
+      "to": "14:41",
+      "label": "11:11 - 14:41\nMidday",
+      "rig": "Intermediate, or floating line on a mild day",
+      "flies_text": "Buzzer and Diawl Bach or Cruncher on the droppers, with a Blob on the point.",
+      "where": "Sheltered bays.",
+      "why": "Buzzers only when the day is mild.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Cruncher",
+       "Blob"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "14:41",
+      "to": "18:14",
+      "label": "14:41 - 18:14\nAfternoon",
+      "rig": "Intermediate",
+      "flies_text": "Snake, Humungus or Minkie.",
+      "where": "Drop-offs and points.",
+      "why": "Cover water slowly as the light goes.",
+      "flies": [
+       "Snake",
+       "Humungus",
+       "Minkie"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "large_res_boats 2027-04-20",
+   "facts": {
+    "lat": 52.66,
+    "lon": -0.65,
+    "kind": "stillwater_large",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-31"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-04-20",
+   "expect": {
+    "kind": "stillwater_large",
+    "effective_date": "2027-04-19",
+    "season": "spring",
+    "fishable": [
+     "05:18",
+     "20:45"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "05:18",
+      "to": "12:02",
+      "label": "05:18 - 12:02\nMorning",
+      "rig": "Intermediate or slow sinker; floating line with buzzers if mild",
+      "flies_text": "Blob or Cat's Whisker; Buzzer team if fish are up.",
+      "where": "Downwind shore.",
+      "why": "Start deeper and come up as the water warms.",
+      "flies": [
+       "Blob",
+       "Cat's Whisker",
+       "Buzzer"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "12:02",
+      "to": "16:02",
+      "label": "12:02 - 16:02\nBuzzer window",
+      "rig": "Floating line, team of buzzers; where buoyant flies are allowed, a washing line with a buoyant fly on the point; drogue from a boat",
+      "flies_text": "Buzzer and Diawl Bach on the droppers, Cruncher as a change; Booby on the point for the washing line.",
+      "where": "Wind lanes on the downwind shore.",
+      "why": "Midday buzzer hatches lift fish through the water.",
+      "flies": [
+       "Booby",
+       "Buzzer",
+       "Diawl Bach",
+       "Cruncher"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "16:02",
+      "to": "20:45",
+      "label": "16:02 - 20:45\nLate afternoon",
+      "rig": "Floating line, long leader",
+      "flies_text": "Buzzer; Shipman's Buzzer if fish rise; Hawthorn Fly in the last week of April.",
+      "where": "Sheltered bays.",
+      "why": "Dries only to rising fish; no regular evening rise before May.",
+      "flies": [
+       "Buzzer",
+       "Shipman's Buzzer",
+       "Hawthorn Fly"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "large_res_boats 2027-05-20",
+   "facts": {
+    "lat": 52.66,
+    "lon": -0.65,
+    "kind": "stillwater_large",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-31"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-05-20",
+   "expect": {
+    "kind": "stillwater_large",
+    "effective_date": "2027-05-19",
+    "season": "late_spring",
+    "fishable": [
+     "04:15",
+     "21:43"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "04:15",
+      "to": "11:29",
+      "label": "04:15 - 11:29\nMorning",
+      "rig": "Floating line, 18 ft leader, three-fly team",
+      "flies_text": "Buzzer, Diawl Bach and Cruncher.",
+      "where": "Sheltered bays; the downwind shore with a {cardinal} wind.",
+      "why": "Buzzers are the main food in May.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Cruncher"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "11:29",
+      "to": "14:59",
+      "label": "11:29 - 14:59\nHatch window",
+      "rig": "Dry and dropper on a floating line",
+      "flies_text": "Hawthorn Fly or Black Gnat when they are on the water; Shipman's Buzzer otherwise.",
+      "where": "Downwind of trees; wind lanes.",
+      "why": "Hawthorns are blown onto the water for a few weeks from late April.",
+      "flies": [
+       "Hawthorn Fly",
+       "Black Gnat",
+       "Shipman's Buzzer"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "14:59",
+      "to": "19:58",
+      "label": "14:59 - 19:58\nAfternoon",
+      "rig": "Midge-tip or intermediate, 12 ft leader",
+      "flies_text": "Damsel Nymph or Cruncher; Blob as a change.",
+      "where": "Wind-lane drifts; weedy margins.",
+      "why": "Damsel nymphs are on the move by mid-May; cover 3-12 ft.",
+      "flies": [
+       "Damsel Nymph",
+       "Cruncher",
+       "Blob"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "19:58",
+      "to": "21:43",
+      "label": "19:58 - 21:43\nEvening rise",
+      "rig": "Floating line, long leader",
+      "flies_text": "Shipman's Buzzer, Bob's Bits or Hopper.",
+      "where": "Sheltered bays with rising fish.",
+      "why": "Fish rise to hatching buzzers; daddies come later in the year.",
+      "flies": [
+       "Shipman's Buzzer",
+       "Bob's Bits",
+       "Hopper"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "large_res_boats 2027-06-15",
+   "facts": {
+    "lat": 52.66,
+    "lon": -0.65,
+    "kind": "stillwater_large",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-31"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-06-15",
+   "expect": {
+    "kind": "stillwater_large",
+    "effective_date": "2027-06-14",
+    "season": "early_summer",
+    "fishable": [
+     "03:48",
+     "22:18"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "03:48",
+      "to": "12:03",
+      "label": "03:48 - 12:03\nMorning",
+      "rig": "Floating line, team of three",
+      "flies_text": "Buzzer, Diawl Bach and Damsel Nymph.",
+      "where": "Open water over 8-15 ft.",
+      "why": "June fishes well through the day in normal weather.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Damsel Nymph"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "12:03",
+      "to": "18:27",
+      "label": "12:03 - 18:27\nDay",
+      "rig": "Floating line in wind lanes; Di3 in bright heat",
+      "flies_text": "Hopper or Coch-y-Bonddu near the top; Damsel Nymph or Blob deeper.",
+      "where": "Wind lanes; deeper water in bright sun.",
+      "why": "Beetle falls in June bring fish to the top where rough grass, bracken or moorland runs down to the water.",
+      "flies": [
+       "Hopper",
+       "Coch-y-Bonddu",
+       "Damsel Nymph",
+       "Blob"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "18:27",
+      "to": "20:57",
+      "label": "18:27 - 20:57\nEvening",
+      "rig": "Floating line, dries",
+      "flies_text": "Hopper, Shipman's Buzzer or Bob's Bits.",
+      "where": "Sheltered bays.",
+      "why": "Fish come up as the sun drops.",
+      "flies": [
+       "Hopper",
+       "Shipman's Buzzer",
+       "Bob's Bits"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "20:57",
+      "to": "22:18",
+      "label": "20:57 - 22:18\nLast light",
+      "rig": "Floating line, single dry",
+      "flies_text": "Deer Hair Sedge or Hopper.",
+      "where": "Any rising fish.",
+      "why": "Evening sedges begin in June.",
+      "flies": [
+       "Deer Hair Sedge",
+       "Hopper"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "large_res_boats 2027-07-28",
+   "facts": {
+    "lat": 52.66,
+    "lon": -0.65,
+    "kind": "stillwater_large",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-31"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-07-28",
+   "expect": {
+    "kind": "stillwater_large",
+    "effective_date": "2027-07-27",
+    "season": "summer",
+    "fishable": [
+     "04:31",
+     "21:48"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "04:31",
+      "to": "10:09",
+      "label": "04:31 - 10:09\nEarly",
+      "rig": "Floating line, 15 ft leader",
+      "flies_text": "Diawl Bach, Buzzer or Hopper.",
+      "where": "Open water before the sun is high.",
+      "why": "The coolest fishable hours.",
+      "flies": [
+       "Diawl Bach",
+       "Buzzer",
+       "Hopper"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "10:09",
+      "to": "18:04",
+      "label": "10:09 - 18:04\nHeat of the day",
+      "rig": "Di3 or Di5 over deep water",
+      "flies_text": "Damsel Nymph or Blob; Booby where buoyant flies are allowed on sinking lines.",
+      "where": "Deep open water, 15-30 ft.",
+      "why": "Fish drop to cooler water in heat.",
+      "flies": [
+       "Damsel Nymph",
+       "Blob",
+       "Booby"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "18:04",
+      "to": "20:34",
+      "label": "18:04 - 20:34\nEvening",
+      "rig": "Floating line, dries",
+      "flies_text": "Hopper or Bob's Bits; Daddy Long Legs from August.",
+      "where": "Wind lanes and sheltered bays.",
+      "why": "Fish return to the top as it cools.",
+      "flies": [
+       "Hopper",
+       "Bob's Bits",
+       "Daddy Long Legs"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "20:34",
+      "to": "21:48",
+      "label": "20:34 - 21:48\nDusk",
+      "rig": "Floating line, single dry",
+      "flies_text": "Deer Hair Sedge, or Daddy Long Legs from August.",
+      "where": "Weed beds and any rising fish.",
+      "why": "Sedges hatch into dark.",
+      "flies": [
+       "Deer Hair Sedge",
+       "Daddy Long Legs"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "large_res_boats 2027-09-12",
+   "facts": {
+    "lat": 52.66,
+    "lon": -0.65,
+    "kind": "stillwater_large",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-31"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-09-12",
+   "expect": {
+    "kind": "stillwater_large",
+    "effective_date": "2027-09-13",
+    "season": "early_autumn",
+    "fishable": [
+     "05:55",
+     "20:03"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "05:55",
+      "to": "11:59",
+      "label": "05:55 - 11:59\nMorning",
+      "rig": "Floating line",
+      "flies_text": "Buzzer, Diawl Bach; Daddy Long Legs or Hopper in a ripple.",
+      "where": "The downwind shore.",
+      "why": "September is crane-fly time on reservoirs.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Daddy Long Legs",
+       "Hopper"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "11:59",
+      "to": "15:29",
+      "label": "11:59 - 15:29\nFry window",
+      "rig": "Intermediate or floating line",
+      "flies_text": "Minkie or Zonker; Popper Fry on a floating line where buoyant flies are allowed.",
+      "where": "Weed-bed edges, harbour walls and anywhere fry shoal; watch for fish chasing fry.",
+      "why": "Fry feeding builds from late summer.",
+      "flies": [
+       "Minkie",
+       "Zonker",
+       "Popper Fry"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "15:29",
+      "to": "18:58",
+      "label": "15:29 - 18:58\nAfternoon",
+      "rig": "Floating line, dries in the wave",
+      "flies_text": "Daddy Long Legs or Hopper.",
+      "where": "Downwind of grass banks.",
+      "why": "Breezy September afternoons bring daddies onto the water.",
+      "flies": [
+       "Daddy Long Legs",
+       "Hopper"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "18:58",
+      "to": "20:03",
+      "label": "18:58 - 20:03\nLast light",
+      "rig": "Floating line, single dry",
+      "flies_text": "Deer Hair Sedge or Daddy Long Legs.",
+      "where": "Sheltered bays.",
+      "why": "Short, but often the best rise of the day.",
+      "flies": [
+       "Deer Hair Sedge",
+       "Daddy Long Legs"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "large_res_boats 2027-10-20",
+   "facts": {
+    "lat": 52.66,
+    "lon": -0.65,
+    "kind": "stillwater_large",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-31"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-10-20",
+   "expect": {
+    "kind": "stillwater_large",
+    "effective_date": "2027-10-21",
+    "season": "autumn",
+    "fishable": [
+     "07:00",
+     "18:34"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "07:00",
+      "to": "11:47",
+      "label": "07:00 - 11:47\nMorning",
+      "rig": "Intermediate line",
+      "flies_text": "Minkie, Zonker or Cruncher Fry.",
+      "where": "Weed-bed edges and fry shoals.",
+      "why": "Fry feeding peaks in October.",
+      "flies": [
+       "Minkie",
+       "Zonker",
+       "Cruncher Fry"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "11:47",
+      "to": "15:17",
+      "label": "11:47 - 15:17\nMidday",
+      "rig": "Floating or intermediate line",
+      "flies_text": "Daddy Long Legs in a ripple; Buzzer with a Blob on the point.",
+      "where": "Downwind shore.",
+      "why": "Mild October days still bring fish up.",
+      "flies": [
+       "Daddy Long Legs",
+       "Buzzer",
+       "Blob"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "15:17",
+      "to": "17:59",
+      "label": "15:17 - 17:59\nAfternoon",
+      "rig": "Di3, 9-12 ft leader; pull",
+      "flies_text": "Snake, Cat's Whisker or Humungus.",
+      "where": "Dam wall and deeper drop-offs.",
+      "why": "Fish chase pulled lures as the water cools.",
+      "flies": [
+       "Snake",
+       "Cat's Whisker",
+       "Humungus"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "large_res_boats 2027-11-20",
+   "facts": {
+    "lat": 52.66,
+    "lon": -0.65,
+    "kind": "stillwater_large",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-31"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-11-20",
+   "expect": {
+    "kind": "stillwater_large",
+    "effective_date": "2027-11-21",
+    "season": "winter",
+    "fishable": [
+     "06:54",
+     "16:43"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "06:54",
+      "to": "10:49",
+      "label": "06:54 - 10:49\nMorning",
+      "rig": "Di5 or Di7 sinking line, 12-15 ft fluorocarbon leader; count down",
+      "flies_text": "Blob on the point; Booby on the dropper where buoyant flies are allowed on sinking lines; Snake as a change.",
+      "where": "The deepest bank water: dam wall and deep corners.",
+      "why": "Cold water keeps fish deep and slow.",
+      "flies": [
+       "Blob",
+       "Booby",
+       "Snake"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "10:49",
+      "to": "13:49",
+      "label": "10:49 - 13:49\nMidday",
+      "rig": "Di3 or fast intermediate; vary the count",
+      "flies_text": "Snake, Cat's Whisker or Orange Fritz Lure.",
+      "where": "Deeper bays and drop-offs.",
+      "why": "Fish may lift slightly as the top warms at midday; try each count.",
+      "flies": [
+       "Snake",
+       "Cat's Whisker",
+       "Orange Fritz Lure"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "13:49",
+      "to": "15:19",
+      "label": "13:49 - 15:19\nAfternoon",
+      "rig": "Intermediate or midge-tip, 12-15 ft leader",
+      "flies_text": "Buzzer, Diawl Bach and Cruncher.",
+      "where": "Sheltered margins on the sunny shore.",
+      "why": "The one window for buzzers in winter.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Cruncher"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "15:19",
+      "to": "16:43",
+      "label": "15:19 - 16:43\nLast of the light",
+      "rig": "Di3, 9 ft leader, single lure",
+      "flies_text": "Snake or Minkie.",
+      "where": "Back to the deep features.",
+      "why": "Short, and only where the fishery stays open to dusk.",
+      "flies": [
+       "Snake",
+       "Minkie"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "wild_loch_north 2027-01-16",
+   "facts": {
+    "lat": 57.3,
+    "lon": -4.6,
+    "altitude_ft": 800,
+    "kind": "stillwater_wild",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ]
+    },
+    "method_bans": null,
+    "boats": true
+   },
+   "date": "2027-01-16",
+   "expect": {
+    "kind": "stillwater_wild",
+    "effective_date": "2027-01-16",
+    "season": "winter",
+    "fishable": [
+     "08:00",
+     "16:55"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "wild_loch_north 2027-03-20",
+   "facts": {
+    "lat": 57.3,
+    "lon": -4.6,
+    "altitude_ft": 800,
+    "kind": "stillwater_wild",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ]
+    },
+    "method_bans": null,
+    "boats": true
+   },
+   "date": "2027-03-20",
+   "expect": {
+    "kind": "stillwater_wild",
+    "effective_date": "2027-02-21",
+    "season": "winter",
+    "fishable": [
+     "05:45",
+     "19:08"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "10:57",
+      "to": "14:27",
+      "label": "10:57 - 14:27\nMidday window (only where open)",
+      "rig": "Floating or intermediate line, small dark wets fished slowly",
+      "flies_text": "Claret & Gold or Fiery Brown Bumble; Corixa on the point.",
+      "where": "Sheltered bank with some depth.",
+      "why": "Brown trout are out of season on wild lochs in winter almost everywhere (in Scotland by law from 7 October to 14 March); this applies only to an enclosed water that stays open. Fish the warmest hours.",
+      "flies": [
+       "Claret & Gold",
+       "Fiery Brown Bumble",
+       "Corixa"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "wild_loch_north 2027-04-20",
+   "facts": {
+    "lat": 57.3,
+    "lon": -4.6,
+    "altitude_ft": 800,
+    "kind": "stillwater_wild",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ]
+    },
+    "method_bans": null,
+    "boats": true
+   },
+   "date": "2027-04-20",
+   "expect": {
+    "kind": "stillwater_wild",
+    "effective_date": "2027-03-24",
+    "season": "early_spring",
+    "fishable": [
+     "05:16",
+     "21:19"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "11:17",
+      "to": "13:17",
+      "label": "11:17 - 13:17\nLate morning",
+      "rig": "Floating line, 12 ft leader, three-fly wet team fished slowly",
+      "flies_text": "Black Pennell, Blae and Black and Bibio.",
+      "where": "Sheltered bays and warming shallows.",
+      "why": "Wild lochs warm slowly; early fish are in the margins.",
+      "flies": [
+       "Black Pennell",
+       "Blae and Black",
+       "Bibio"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "13:17",
+      "to": "16:17",
+      "label": "13:17 - 16:17\nWarmest hours",
+      "rig": "Floating line, buzzers fished slowly",
+      "flies_text": "Buzzer and Diawl Bach, with a Black Pennell on the top dropper.",
+      "where": "The warmest shore.",
+      "why": "Midges hatch in the afternoon on mild days.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Black Pennell"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "16:17",
+      "to": "20:36",
+      "label": "16:17 - 20:36\nLate afternoon",
+      "rig": "Floating line; a small dark dry only if fish rise",
+      "flies_text": "Buzzer fished slowly; Shuttlecocks to fish rising to midge.",
+      "where": "Calm corners.",
+      "why": "The day ends at dusk; nothing hatches late in March.",
+      "flies": [
+       "Buzzer",
+       "Shuttlecocks"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "wild_loch_north 2027-05-20",
+   "facts": {
+    "lat": 57.3,
+    "lon": -4.6,
+    "altitude_ft": 800,
+    "kind": "stillwater_wild",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ]
+    },
+    "method_bans": null,
+    "boats": true
+   },
+   "date": "2027-05-20",
+   "expect": {
+    "kind": "stillwater_wild",
+    "effective_date": "2027-04-23",
+    "season": "spring",
+    "fishable": [
+     "03:54",
+     "22:35"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "10:45",
+      "to": "13:15",
+      "label": "10:45 - 13:15\nMorning",
+      "rig": "Floating line, three-fly wet team across the wave",
+      "flies_text": "Black Pennell, Bibio and Zulu.",
+      "where": "Windward shore and rocky points; from the bank, step and cast along it.",
+      "why": "Loch-style wet fly in a good ripple.",
+      "flies": [
+       "Black Pennell",
+       "Bibio",
+       "Zulu"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "13:15",
+      "to": "16:15",
+      "label": "13:15 - 16:15\nAfternoon",
+      "rig": "Floating line, wet team with a bushy top dropper",
+      "flies_text": "Soldier Palmer on the top dropper, Kate McLaren and Claret Pennell below.",
+      "where": "Drifts across the wind.",
+      "why": "Wave and ripple matter more than pattern.",
+      "flies": [
+       "Soldier Palmer",
+       "Kate McLaren",
+       "Claret Pennell"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "16:15",
+      "to": "21:39",
+      "label": "16:15 - 21:39\nLate afternoon",
+      "rig": "Floating line",
+      "flies_text": "Buzzer and Diawl Bach; Shuttlecocks to any midge rise.",
+      "where": "Sheltered bays.",
+      "why": "Evenings are still cold in April; the surface season starts in May.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Shuttlecocks"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "wild_loch_north 2027-06-15",
+   "facts": {
+    "lat": 57.3,
+    "lon": -4.6,
+    "altitude_ft": 800,
+    "kind": "stillwater_wild",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ]
+    },
+    "method_bans": null,
+    "boats": true
+   },
+   "date": "2027-06-15",
+   "expect": {
+    "kind": "stillwater_wild",
+    "effective_date": "2027-05-19",
+    "season": "late_spring",
+    "fishable": [
+     "03:11",
+     "23:25"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "06:21",
+      "to": "13:18",
+      "label": "06:21 - 13:18\nMorning",
+      "rig": "Floating line, wet team",
+      "flies_text": "Bibio, Black Pennell and Soldier Palmer.",
+      "where": "Across the wave off rocky points.",
+      "why": "Classic May wet-fly fishing.",
+      "flies": [
+       "Bibio",
+       "Black Pennell",
+       "Soldier Palmer"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "13:18",
+      "to": "19:16",
+      "label": "13:18 - 19:16\nAfternoon",
+      "rig": "Floating line, wet team or dry",
+      "flies_text": "Invicta or Dabbler in the team; Black Gnat or Hopper on top when fish rise.",
+      "where": "Drifts and bays.",
+      "why": "Olives and terrestrials bring fish up in the afternoon.",
+      "flies": [
+       "Invicta",
+       "Dabbler",
+       "Black Gnat",
+       "Hopper"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "19:16",
+      "to": "23:25",
+      "label": "19:16 - 23:25\nEvening",
+      "rig": "Floating line, long leader",
+      "flies_text": "Shipman's Buzzer or Shuttlecocks; Black Gnat.",
+      "where": "Calm water with rising fish.",
+      "why": "In May the evening fish are on buzzers; the sedge rise is a June-to-August event.",
+      "flies": [
+       "Shipman's Buzzer",
+       "Shuttlecocks",
+       "Black Gnat"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "wild_loch_north 2027-07-28",
+   "facts": {
+    "lat": 57.3,
+    "lon": -4.6,
+    "altitude_ft": 800,
+    "kind": "stillwater_wild",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ]
+    },
+    "method_bans": null,
+    "boats": true
+   },
+   "date": "2027-07-28",
+   "expect": {
+    "kind": "stillwater_wild",
+    "effective_date": "2027-07-01",
+    "season": "summer",
+    "fishable": [
+     "04:12",
+     "22:38"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "05:06",
+      "to": "08:06",
+      "label": "05:06 - 08:06\nEarly",
+      "rig": "Floating line, wet team",
+      "flies_text": "Bibio, Black Pennell and Kate McLaren.",
+      "where": "Sheltered coves.",
+      "why": "In hot weather fish go down once the sun is up.",
+      "flies": [
+       "Bibio",
+       "Black Pennell",
+       "Kate McLaren"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "08:06",
+      "to": "19:14",
+      "label": "08:06 - 19:14\nDay",
+      "rig": "Floating line, wet team with a weighted point fly; or a nymph under a dry",
+      "flies_text": "Gold Ribbed Hare's Ear (bead head) on the point of the team; or a Diawl Bach under a Bibio Hopper.",
+      "where": "Drop-offs and deeper margins.",
+      "why": "A bead-head point fly gets under the warm surface layer.",
+      "flies": [
+       "Gold Ribbed Hare's Ear",
+       "Diawl Bach",
+       "Bibio Hopper"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "08:06",
+      "to": "19:14",
+      "label": "08:06 - 19:14\nDay, from a boat in a big wave",
+      "rig": "Dapping rod and floss blow-line",
+      "flies_text": "Daddy Long Legs Dapping Artificial or Dry Sedge/Green Peter Dapping Pattern.",
+      "where": "Long drifts on a large loch.",
+      "why": "Dapping is a boat method for big water, never for small waters.",
+      "flies": [
+       "Daddy Long Legs Dapping Artificial",
+       "Dry Sedge/Green Peter Dapping Pattern"
+      ],
+      "notes": [
+       "check the fishery's rules on dapping"
+      ]
+     },
+     {
+      "slot": 3,
+      "from": "19:14",
+      "to": "22:38",
+      "label": "19:14 - 22:38\nEvening",
+      "rig": "Floating line, dries",
+      "flies_text": "Deer Hair Sedge, Kate McLaren on the top dropper, or Daddy Long Legs from August.",
+      "where": "Boulder margins and bays.",
+      "why": "Sedges hatch into dark; big fish take late.",
+      "flies": [
+       "Deer Hair Sedge",
+       "Kate McLaren",
+       "Daddy Long Legs"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "wild_loch_north 2027-09-12",
+   "facts": {
+    "lat": 57.3,
+    "lon": -4.6,
+    "altitude_ft": 800,
+    "kind": "stillwater_wild",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ]
+    },
+    "method_bans": null,
+    "boats": true
+   },
+   "date": "2027-09-12",
+   "expect": {
+    "kind": "stillwater_wild",
+    "effective_date": "2027-10-09",
+    "season": "autumn",
+    "fishable": [
+     "06:01",
+     "20:29"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "11:15",
+      "to": "14:15",
+      "label": "11:15 - 14:15\nMidday",
+      "rig": "Floating line, wet team fished slowly",
+      "flies_text": "Kate McLaren, Claret & Gold and Fiery Brown Bumble; Daddy Long Legs on the top dropper on a mild day.",
+      "where": "Windward drifts.",
+      "why": "The brown trout season ends on 6 October in Scotland and on 17 October on Welsh stillwaters; check yours.",
+      "flies": [
+       "Kate McLaren",
+       "Claret & Gold",
+       "Fiery Brown Bumble",
+       "Daddy Long Legs"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "14:15",
+      "to": "19:19",
+      "label": "14:15 - 19:19\nAfternoon",
+      "rig": "Floating line",
+      "flies_text": "Daddy Long Legs or Hopper in a ripple.",
+      "where": "Downwind of grass and heather banks.",
+      "why": "No evening session in October.",
+      "flies": [
+       "Daddy Long Legs",
+       "Hopper"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "wild_loch_north 2027-10-20",
+   "facts": {
+    "lat": 57.3,
+    "lon": -4.6,
+    "altitude_ft": 800,
+    "kind": "stillwater_wild",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ]
+    },
+    "method_bans": null,
+    "boats": true
+   },
+   "date": "2027-10-20",
+   "expect": {
+    "kind": "stillwater_wild",
+    "effective_date": "2027-11-16",
+    "season": "winter",
+    "fishable": [
+     "07:21",
+     "18:45"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "wild_loch_north 2027-11-20",
+   "facts": {
+    "lat": 57.3,
+    "lon": -4.6,
+    "altitude_ft": 800,
+    "kind": "stillwater_wild",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ]
+    },
+    "method_bans": null,
+    "boats": true
+   },
+   "date": "2027-11-20",
+   "expect": {
+    "kind": "stillwater_wild",
+    "effective_date": "2027-12-17",
+    "season": "winter",
+    "fishable": [
+     "07:26",
+     "16:43"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "stocked_loch 2027-01-16",
+   "facts": {
+    "lat": 56.17,
+    "lon": -4.28,
+    "kind": "stillwater_stocked_loch",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "22:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-01-16",
+   "expect": {
+    "kind": "stillwater_stocked_loch",
+    "effective_date": "2027-01-16",
+    "season": "winter",
+    "fishable": [
+     "08:00",
+     "16:58"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "stocked_loch 2027-03-20",
+   "facts": {
+    "lat": 56.17,
+    "lon": -4.28,
+    "kind": "stillwater_stocked_loch",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "22:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-03-20",
+   "expect": {
+    "kind": "stillwater_stocked_loch",
+    "effective_date": "2027-03-05",
+    "season": "early_spring",
+    "fishable": [
+     "08:00",
+     "19:06"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "11:25",
+      "label": "08:00 - 11:25\nMorning",
+      "rig": "Intermediate or slow sinker, fished deep and slow",
+      "flies_text": "Humungus, Cat's Whisker or Minkie.",
+      "where": "Deeper water out of the wind.",
+      "why": "Early-season stocked rainbows sit deep in cold water.",
+      "flies": [
+       "Humungus",
+       "Cat's Whisker",
+       "Minkie"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "11:25",
+      "to": "14:55",
+      "label": "11:25 - 14:55\nMidday",
+      "rig": "Floating line, long leader, weighted point fly",
+      "flies_text": "Buzzer or Bloodworm on the point, Diawl Bach in the middle; Black Pennell or Blae and Black on the top dropper where there are wild browns.",
+      "where": "Sheltered bays.",
+      "why": "The useful window in March is the middle of the day.",
+      "flies": [
+       "Buzzer",
+       "Bloodworm",
+       "Diawl Bach",
+       "Black Pennell",
+       "Blae and Black"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "14:55",
+      "to": "19:06",
+      "label": "14:55 - 19:06\nLate afternoon to dusk",
+      "rig": "Intermediate line, slow",
+      "flies_text": "Montana Nymph or Buzzer.",
+      "where": "Drop-offs near the bank.",
+      "why": "Nothing hatches late on a March day; finish with a slow fly.",
+      "flies": [
+       "Montana Nymph",
+       "Buzzer"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "stocked_loch 2027-04-20",
+   "facts": {
+    "lat": 56.17,
+    "lon": -4.28,
+    "kind": "stillwater_stocked_loch",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "22:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-04-20",
+   "expect": {
+    "kind": "stillwater_stocked_loch",
+    "effective_date": "2027-04-05",
+    "season": "spring",
+    "fishable": [
+     "08:00",
+     "21:13"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "11:16",
+      "label": "08:00 - 11:16\nMorning",
+      "rig": "Slow sinker to Di3 (Di5 in a cold snap)",
+      "flies_text": "Blob, Cormorant or Cat's Whisker.",
+      "where": "Deeper water; from a boat, fish on the drift.",
+      "why": "April often needs a sinking line, most of all early in the month.",
+      "flies": [
+       "Blob",
+       "Cormorant",
+       "Cat's Whisker"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "11:16",
+      "to": "15:16",
+      "label": "11:16 - 15:16\nMidday",
+      "rig": "Floating line, buzzers on the hang; where buoyant flies are allowed, a washing line with a buoyant fly on the point",
+      "flies_text": "Buzzer and Diawl Bach on the droppers; Booby on the point for the washing line.",
+      "where": "Wind lanes.",
+      "why": "Move to buzzers on the hang as the water passes about 10 °C.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Booby"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "15:16",
+      "to": "19:32",
+      "label": "15:16 - 19:32\nLate afternoon",
+      "rig": "Floating line, slow",
+      "flies_text": "Buzzer, Diawl Bach or Black Lure; Shuttlecocks only if fish rise to midge.",
+      "where": "Sheltered water.",
+      "why": "No evening slot before May.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Black Lure",
+       "Shuttlecocks"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "stocked_loch 2027-05-20",
+   "facts": {
+    "lat": 56.17,
+    "lon": -4.28,
+    "kind": "stillwater_stocked_loch",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "22:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-05-20",
+   "expect": {
+    "kind": "stillwater_stocked_loch",
+    "effective_date": "2027-05-05",
+    "season": "late_spring",
+    "fishable": [
+     "08:00",
+     "22:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "12:13",
+      "label": "08:00 - 12:13\nMorning",
+      "rig": "Floating line; intermediate with a Blob on a cold morning",
+      "flies_text": "Buzzer, Diawl Bach and Cormorant; Blob.",
+      "where": "Drifts across the wind.",
+      "why": "Buzzers are the main food.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Cormorant",
+       "Blob"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:13",
+      "to": "15:43",
+      "label": "12:13 - 15:43\nMidday",
+      "rig": "Floating line, dries",
+      "flies_text": "Hawthorn Fly in early to mid May; Hopper or Shipman's Buzzer.",
+      "where": "Downwind of trees.",
+      "why": "Hawthorns are blown on for a few weeks.",
+      "flies": [
+       "Hawthorn Fly",
+       "Hopper",
+       "Shipman's Buzzer"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "15:43",
+      "to": "20:31",
+      "label": "15:43 - 20:31\nAfternoon",
+      "rig": "Floating line or intermediate",
+      "flies_text": "Damsel Nymph or Diawl Bach; Blob as a change.",
+      "where": "Weedy bays.",
+      "why": "Cover depth until fish show.",
+      "flies": [
+       "Damsel Nymph",
+       "Diawl Bach",
+       "Blob"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "20:31",
+      "to": "22:00",
+      "label": "20:31 - 22:00\nEvening session (where offered)",
+      "rig": "Floating line, emergers",
+      "flies_text": "Shipman's Buzzer, Bob's Bits or Hopper.",
+      "where": "Calm water.",
+      "why": "Only if the fishery runs evening sessions.",
+      "flies": [
+       "Shipman's Buzzer",
+       "Bob's Bits",
+       "Hopper"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "stocked_loch 2027-06-15",
+   "facts": {
+    "lat": 56.17,
+    "lon": -4.28,
+    "kind": "stillwater_stocked_loch",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "22:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-06-15",
+   "expect": {
+    "kind": "stillwater_stocked_loch",
+    "effective_date": "2027-05-31",
+    "season": "late_spring",
+    "fishable": [
+     "08:00",
+     "22:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "12:17",
+      "label": "08:00 - 12:17\nMorning",
+      "rig": "Floating line; intermediate with a Blob on a cold morning",
+      "flies_text": "Buzzer, Diawl Bach and Cormorant; Blob.",
+      "where": "Drifts across the wind.",
+      "why": "Buzzers are the main food.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Cormorant",
+       "Blob"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:17",
+      "to": "15:47",
+      "label": "12:17 - 15:47\nMidday",
+      "rig": "Floating line, dries",
+      "flies_text": "Hawthorn Fly in early to mid May; Hopper or Shipman's Buzzer.",
+      "where": "Downwind of trees.",
+      "why": "Hawthorns are blown on for a few weeks.",
+      "flies": [
+       "Hawthorn Fly",
+       "Hopper",
+       "Shipman's Buzzer"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "15:47",
+      "to": "21:06",
+      "label": "15:47 - 21:06\nAfternoon",
+      "rig": "Floating line or intermediate",
+      "flies_text": "Damsel Nymph or Diawl Bach; Blob as a change.",
+      "where": "Weedy bays.",
+      "why": "Cover depth until fish show.",
+      "flies": [
+       "Damsel Nymph",
+       "Diawl Bach",
+       "Blob"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 3,
+      "from": "21:06",
+      "to": "22:00",
+      "label": "21:06 - 22:00\nEvening session (where offered)",
+      "rig": "Floating line, emergers",
+      "flies_text": "Shipman's Buzzer, Bob's Bits or Hopper.",
+      "where": "Calm water.",
+      "why": "Only if the fishery runs evening sessions.",
+      "flies": [
+       "Shipman's Buzzer",
+       "Bob's Bits",
+       "Hopper"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "stocked_loch 2027-07-28",
+   "facts": {
+    "lat": 56.17,
+    "lon": -4.28,
+    "kind": "stillwater_stocked_loch",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "22:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-07-28",
+   "expect": {
+    "kind": "stillwater_stocked_loch",
+    "effective_date": "2027-07-13",
+    "season": "summer",
+    "fishable": [
+     "08:00",
+     "22:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "12:24",
+      "label": "08:00 - 12:24\nMorning",
+      "rig": "Floating line, bead-head point fly",
+      "flies_text": "Gold Ribbed Hare's Ear, Pheasant Tail or Diawl Bach.",
+      "where": "Drifts over 10-15 ft.",
+      "why": "A weighted point gets under the warm top layer.",
+      "flies": [
+       "Gold Ribbed Hare's Ear",
+       "Pheasant Tail",
+       "Diawl Bach"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:24",
+      "to": "18:36",
+      "label": "12:24 - 18:36\nMidday",
+      "rig": "Di3 or Di5 (or fast intermediate) over deeper water",
+      "flies_text": "Damsel Nymph or Blob; Booby where buoyant flies are allowed on sinking lines; Montana Nymph on an intermediate.",
+      "where": "The deepest water.",
+      "why": "On hot summer days stocked fish go deep at midday; use a floating line only when fish show in a wind lane.",
+      "flies": [
+       "Damsel Nymph",
+       "Blob",
+       "Booby",
+       "Montana Nymph"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "18:36",
+      "to": "22:00",
+      "label": "18:36 - 22:00\nEvening session (where offered)",
+      "rig": "Floating line, dries",
+      "flies_text": "Hopper, Deer Hair Sedge, or Daddy Long Legs from late July.",
+      "where": "Wind lanes and bays.",
+      "why": "Only within the fishery's evening session.",
+      "flies": [
+       "Hopper",
+       "Deer Hair Sedge",
+       "Daddy Long Legs"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "stocked_loch 2027-09-12",
+   "facts": {
+    "lat": 56.17,
+    "lon": -4.28,
+    "kind": "stillwater_stocked_loch",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "22:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-09-12",
+   "expect": {
+    "kind": "stillwater_stocked_loch",
+    "effective_date": "2027-09-27",
+    "season": "early_autumn",
+    "fishable": [
+     "08:00",
+     "20:25"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "12:14",
+      "label": "08:00 - 12:14\nMorning",
+      "rig": "Floating line or midge-tip, slow figure-of-eight",
+      "flies_text": "Damsel Nymph, Diawl Bach or Cruncher.",
+      "where": "Drifts and bank margins.",
+      "why": "Steady nymph fishing before the dries start.",
+      "flies": [
+       "Damsel Nymph",
+       "Diawl Bach",
+       "Cruncher"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:14",
+      "to": "18:17",
+      "label": "12:14 - 18:17\nDay",
+      "rig": "Floating line, dries under cloud and a steady breeze; intermediate on bright days",
+      "flies_text": "Daddy Long Legs, Hopper, Foam Beetle or Yellow Owl; Apache Lure on the intermediate.",
+      "where": "Wind lanes; tight to the bank on bright days.",
+      "why": "September is top-of-the-water time on stocked lochs.",
+      "flies": [
+       "Daddy Long Legs",
+       "Hopper",
+       "Foam Beetle",
+       "Yellow Owl",
+       "Apache Lure"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "18:17",
+      "to": "20:25",
+      "label": "18:17 - 20:25\nEvening",
+      "rig": "Floating line, dries",
+      "flies_text": "Deer Hair Sedge or Daddy Long Legs.",
+      "where": "Calm bays.",
+      "why": "Only where the fishery stays open.",
+      "flies": [
+       "Deer Hair Sedge",
+       "Daddy Long Legs"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "stocked_loch 2027-10-20",
+   "facts": {
+    "lat": 56.17,
+    "lon": -4.28,
+    "kind": "stillwater_stocked_loch",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "22:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-10-20",
+   "expect": {
+    "kind": "stillwater_stocked_loch",
+    "effective_date": "2027-11-04",
+    "season": "winter",
+    "fishable": [
+     "08:00",
+     "18:45"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "12:32",
+      "label": "08:00 - 12:32\nMorning",
+      "rig": "Di3 or Di5, slow retrieve",
+      "flies_text": "Blob or Cat's Whisker; Booby where buoyant flies are allowed on sinking lines.",
+      "where": "Deeper water off points.",
+      "why": "Stocked rainbows in cold water sit deep and take slowly. Some stocked lochs close for the winter and others are at their best then: check the season.",
+      "flies": [
+       "Blob",
+       "Cat's Whisker",
+       "Booby"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:32",
+      "to": "15:02",
+      "label": "12:32 - 15:02\nMidday",
+      "rig": "Intermediate line",
+      "flies_text": "Humungus, Cormorant or Bell's Bloodworm.",
+      "where": "Sheltered bays.",
+      "why": "The warmest hours.",
+      "flies": [
+       "Humungus",
+       "Cormorant",
+       "Bell's Bloodworm"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "15:02",
+      "to": "18:45",
+      "label": "15:02 - 18:45\nAfternoon",
+      "rig": "Intermediate line, slow",
+      "flies_text": "Humungus or Cat's Whisker.",
+      "where": "Back to the deeper water.",
+      "why": "Keep the fly moving slowly: some waters ban static fishing on a sinking line.",
+      "flies": [
+       "Humungus",
+       "Cat's Whisker"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "stocked_loch 2027-11-20",
+   "facts": {
+    "lat": 56.17,
+    "lon": -4.28,
+    "kind": "stillwater_stocked_loch",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "22:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "10-06"
+     ],
+     "rainbow_trout": [
+      "03-15",
+      "10-31"
+     ]
+    },
+    "method_bans": [],
+    "boats": true
+   },
+   "date": "2027-11-20",
+   "expect": {
+    "kind": "stillwater_stocked_loch",
+    "effective_date": "2027-12-05",
+    "season": "winter",
+    "fishable": [
+     "08:00",
+     "16:46"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "upland_res 2027-01-16",
+   "facts": {
+    "lat": 53.08,
+    "lon": -3.53,
+    "altitude_ft": 1200,
+    "kind": "stillwater_upland",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "03-01",
+      "10-31"
+     ],
+     "brown_trout": [
+      "03-01",
+      "10-31"
+     ]
+    },
+    "method_bans": [
+     "tandem_lure"
+    ],
+    "boats": true
+   },
+   "date": "2027-01-16",
+   "expect": {
+    "kind": "stillwater_upland",
+    "effective_date": "2027-01-16",
+    "season": "winter",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "upland_res 2027-03-20",
+   "facts": {
+    "lat": 53.08,
+    "lon": -3.53,
+    "altitude_ft": 1200,
+    "kind": "stillwater_upland",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "03-01",
+      "10-31"
+     ],
+     "brown_trout": [
+      "03-01",
+      "10-31"
+     ]
+    },
+    "method_bans": [
+     "tandem_lure"
+    ],
+    "boats": true
+   },
+   "date": "2027-03-20",
+   "expect": {
+    "kind": "stillwater_upland",
+    "effective_date": "2027-03-06",
+    "season": "early_spring",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "12:22",
+      "label": "08:00 - 12:22\nMorning",
+      "rig": "Di3, Di5 or fast intermediate, fished slowly",
+      "flies_text": "Tadpole (black), Cat's Whisker or Zonker (black).",
+      "where": "The margins before you wade: fresh fish lie close in.",
+      "why": "Opening weeks at altitude are cold, often with snow.",
+      "flies": [
+       "Tadpole",
+       "Cat's Whisker",
+       "Zonker"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:22",
+      "to": "14:52",
+      "label": "12:22 - 14:52\nMidday",
+      "rig": "Di3, Di5 or fast intermediate, fished slowly",
+      "flies_text": "Blob (orange); Booby where buoyant flies are allowed on sinking lines.",
+      "where": "Sheltered bays.",
+      "why": "Slow and deep until the water warms.",
+      "flies": [
+       "Blob",
+       "Booby"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "14:52",
+      "to": "17:00",
+      "label": "14:52 - 17:00\nMild afternoons only",
+      "rig": "Floating line, long leader",
+      "flies_text": "Buzzer and Diawl Bach.",
+      "where": "Sheltered, sunny shore.",
+      "why": "Nothing hatches in the evening at this height in March.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "upland_res 2027-04-20",
+   "facts": {
+    "lat": 53.08,
+    "lon": -3.53,
+    "altitude_ft": 1200,
+    "kind": "stillwater_upland",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "03-01",
+      "10-31"
+     ],
+     "brown_trout": [
+      "03-01",
+      "10-31"
+     ]
+    },
+    "method_bans": [
+     "tandem_lure"
+    ],
+    "boats": true
+   },
+   "date": "2027-04-20",
+   "expect": {
+    "kind": "stillwater_upland",
+    "effective_date": "2027-04-06",
+    "season": "spring",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "12:13",
+      "label": "08:00 - 12:13\nMorning",
+      "rig": "Intermediate, slow",
+      "flies_text": "Tadpole, Cat's Whisker or Blob.",
+      "where": "Margins first, then deeper water.",
+      "why": "Cold water still favours slow lures.",
+      "flies": [
+       "Tadpole",
+       "Cat's Whisker",
+       "Blob"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:13",
+      "to": "15:43",
+      "label": "12:13 - 15:43\nMidday",
+      "rig": "Floating line, team",
+      "flies_text": "Buzzer, Diawl Bach and Cruncher.",
+      "where": "Sheltered bays.",
+      "why": "Buzzers start as the water warms.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Cruncher"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "15:43",
+      "to": "17:00",
+      "label": "15:43 - 17:00\nAfternoon",
+      "rig": "Floating line",
+      "flies_text": "Buzzer; Shuttlecocks to any midge rise.",
+      "where": "Calm water.",
+      "why": "The surface season at altitude starts later than in the lowlands.",
+      "flies": [
+       "Buzzer",
+       "Shuttlecocks"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "upland_res 2027-05-20",
+   "facts": {
+    "lat": 53.08,
+    "lon": -3.53,
+    "altitude_ft": 1200,
+    "kind": "stillwater_upland",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "03-01",
+      "10-31"
+     ],
+     "brown_trout": [
+      "03-01",
+      "10-31"
+     ]
+    },
+    "method_bans": [
+     "tandem_lure"
+    ],
+    "boats": true
+   },
+   "date": "2027-05-20",
+   "expect": {
+    "kind": "stillwater_upland",
+    "effective_date": "2027-05-06",
+    "season": "late_spring",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "12:10",
+      "label": "08:00 - 12:10\nMorning",
+      "rig": "Floating line, team",
+      "flies_text": "Buzzer, Diawl Bach and Cruncher.",
+      "where": "Margins and bays.",
+      "why": "Buzzers are the main food.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach",
+       "Cruncher"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:10",
+      "to": "15:40",
+      "label": "12:10 - 15:40\nMidday",
+      "rig": "Floating line, dry and dropper",
+      "flies_text": "Black Gnat or Hawthorn Fly when blown on; Shipman's Buzzer.",
+      "where": "Downwind of any trees.",
+      "why": "Terrestrials arrive later at altitude.",
+      "flies": [
+       "Black Gnat",
+       "Hawthorn Fly",
+       "Shipman's Buzzer"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "15:40",
+      "to": "17:00",
+      "label": "15:40 - 17:00\nAfternoon",
+      "rig": "Floating line or intermediate",
+      "flies_text": "Damsel Nymph or Diawl Bach.",
+      "where": "Weedy margins.",
+      "why": "Cover depth until fish show.",
+      "flies": [
+       "Damsel Nymph",
+       "Diawl Bach"
+      ],
+      "notes": [
+       "last 20 minutes before closing: Evening (where open)"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "upland_res 2027-06-15",
+   "facts": {
+    "lat": 53.08,
+    "lon": -3.53,
+    "altitude_ft": 1200,
+    "kind": "stillwater_upland",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "03-01",
+      "10-31"
+     ],
+     "brown_trout": [
+      "03-01",
+      "10-31"
+     ]
+    },
+    "method_bans": [
+     "tandem_lure"
+    ],
+    "boats": true
+   },
+   "date": "2027-06-15",
+   "expect": {
+    "kind": "stillwater_upland",
+    "effective_date": "2027-06-01",
+    "season": "early_summer",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "12:14",
+      "label": "08:00 - 12:14\nMorning",
+      "rig": "Floating line, team",
+      "flies_text": "Buzzer and Diawl Bach.",
+      "where": "Margins.",
+      "why": "Good all-day fishing in normal weather.",
+      "flies": [
+       "Buzzer",
+       "Diawl Bach"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:14",
+      "to": "17:00",
+      "label": "12:14 - 17:00\nDay",
+      "rig": "Floating line, dries",
+      "flies_text": "Hopper, Coch-y-Bonddu or Foam Beetle.",
+      "where": "Wind lanes, downwind of heather and grass.",
+      "why": "Early-summer beetle falls on upland water.",
+      "flies": [
+       "Hopper",
+       "Coch-y-Bonddu",
+       "Foam Beetle"
+      ],
+      "notes": [
+       "last 20 minutes before closing: Evening (where open)"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "upland_res 2027-07-28",
+   "facts": {
+    "lat": 53.08,
+    "lon": -3.53,
+    "altitude_ft": 1200,
+    "kind": "stillwater_upland",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "03-01",
+      "10-31"
+     ],
+     "brown_trout": [
+      "03-01",
+      "10-31"
+     ]
+    },
+    "method_bans": [
+     "tandem_lure"
+    ],
+    "boats": true
+   },
+   "date": "2027-07-28",
+   "expect": {
+    "kind": "stillwater_upland",
+    "effective_date": "2027-07-14",
+    "season": "summer",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "12:21",
+      "label": "08:00 - 12:21\nMorning",
+      "rig": "Floating line, bead-head point fly",
+      "flies_text": "Diawl Bach, Gold Ribbed Hare's Ear or Buzzer.",
+      "where": "Margins before the sun reaches them.",
+      "why": "Cooler hours first.",
+      "flies": [
+       "Diawl Bach",
+       "Gold Ribbed Hare's Ear",
+       "Buzzer"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:21",
+      "to": "17:00",
+      "label": "12:21 - 17:00\nDay",
+      "rig": "Floating line, dries or a dry with wets in a ripple; Di3 only in flat calm and bright sun",
+      "flies_text": "Hopper or Bibio in a ripple, Daddy Long Legs from August; Blob or Damsel Nymph on the Di3.",
+      "where": "The deepest drifts and wind lanes; keep clear of any buoyed-off water by the dam.",
+      "why": "High reservoirs stay cool and fish to dries through the day when lowland waters switch off.",
+      "flies": [
+       "Hopper",
+       "Bibio",
+       "Daddy Long Legs",
+       "Blob",
+       "Damsel Nymph"
+      ],
+      "notes": [
+       "last 20 minutes before closing: Evening (where open)"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "upland_res 2027-09-12",
+   "facts": {
+    "lat": 53.08,
+    "lon": -3.53,
+    "altitude_ft": 1200,
+    "kind": "stillwater_upland",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "03-01",
+      "10-31"
+     ],
+     "brown_trout": [
+      "03-01",
+      "10-31"
+     ]
+    },
+    "method_bans": [
+     "tandem_lure"
+    ],
+    "boats": true
+   },
+   "date": "2027-09-12",
+   "expect": {
+    "kind": "stillwater_upland",
+    "effective_date": "2027-09-26",
+    "season": "early_autumn",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "08:00",
+      "to": "12:11",
+      "label": "08:00 - 12:11\nMorning",
+      "rig": "Floating line, slow",
+      "flies_text": "Diawl Bach, Cruncher or Damsel Nymph.",
+      "where": "Margins.",
+      "why": "Steady nymph fishing.",
+      "flies": [
+       "Diawl Bach",
+       "Cruncher",
+       "Damsel Nymph"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 1,
+      "from": "12:11",
+      "to": "17:00",
+      "label": "12:11 - 17:00\nDay",
+      "rig": "Floating line, dries in the wave",
+      "flies_text": "Daddy Long Legs, Hopper or Foam Beetle.",
+      "where": "Downwind of heather and grass banks.",
+      "why": "Upland daddies come early.",
+      "flies": [
+       "Daddy Long Legs",
+       "Hopper",
+       "Foam Beetle"
+      ],
+      "notes": [
+       "last 20 minutes before closing: Last light (where open)"
+      ]
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "upland_res 2027-10-20",
+   "facts": {
+    "lat": 53.08,
+    "lon": -3.53,
+    "altitude_ft": 1200,
+    "kind": "stillwater_upland",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "03-01",
+      "10-31"
+     ],
+     "brown_trout": [
+      "03-01",
+      "10-31"
+     ]
+    },
+    "method_bans": [
+     "tandem_lure"
+    ],
+    "boats": true
+   },
+   "date": "2027-10-20",
+   "expect": {
+    "kind": "stillwater_upland",
+    "effective_date": "2027-11-03",
+    "season": "winter",
+    "fishable": [
+     "08:00",
+     "17:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "11:29",
+      "to": "14:29",
+      "label": "11:29 - 14:29\nMidday (only where open)",
+      "rig": "Intermediate or Di3, very slow",
+      "flies_text": "Blob, Cat's Whisker or Humungus.",
+      "where": "Deeper bank water out of the wind.",
+      "why": "Many upland reservoirs are closed in winter; check before travelling.",
+      "flies": [
+       "Blob",
+       "Cat's Whisker",
+       "Humungus"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "upland_res 2027-11-20",
+   "facts": {
+    "lat": 53.08,
+    "lon": -3.53,
+    "altitude_ft": 1200,
+    "kind": "stillwater_upland",
+    "opens": [
+     "08:00"
+    ],
+    "closes": [
+     "17:00"
+    ],
+    "species": [
+     "rainbow_trout",
+     "brown_trout"
+    ],
+    "seasons": {
+     "rainbow_trout": [
+      "03-01",
+      "10-31"
+     ],
+     "brown_trout": [
+      "03-01",
+      "10-31"
+     ]
+    },
+    "method_bans": [
+     "tandem_lure"
+    ],
+    "boats": true
+   },
+   "date": "2027-11-20",
+   "expect": {
+    "kind": "stillwater_upland",
+    "effective_date": "2027-12-04",
+    "season": "winter",
+    "fishable": [
+     "08:00",
+     "16:53"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "small_stream 2027-01-16",
+   "facts": {
+    "lat": 54.6,
+    "lon": -2.6,
+    "kind": "river_small_stream",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-01-16",
+   "expect": {
+    "kind": "river_small_stream",
+    "effective_date": "2027-01-16",
+    "season": "winter",
+    "fishable": [
+     "07:41",
+     "16:58"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "small_stream 2027-03-20",
+   "facts": {
+    "lat": 54.6,
+    "lon": -2.6,
+    "kind": "river_small_stream",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-03-20",
+   "expect": {
+    "kind": "river_small_stream",
+    "effective_date": "2027-03-12",
+    "season": "early_spring",
+    "fishable": [
+     "05:40",
+     "18:58"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "11:19",
+      "to": "12:19",
+      "label": "11:19 - 12:19\nLate morning",
+      "rig": "7-8 ft rod (6-7 ft under a canopy), 2-4 weight, leader about the rod's length to a 0.12-0.14 mm (3-4 lb) point; one beaded nymph fished upstream on its own",
+      "flies_text": "Gold Ribbed Hare's Ear or Pheasant Tail (gold bead, size 14-16).",
+      "where": "Fast runs and pool bottoms.",
+      "why": "After a frost expect nothing until late morning.",
+      "flies": [
+       "Gold Ribbed Hare's Ear",
+       "Pheasant Tail"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "12:19",
+      "to": "15:19",
+      "label": "12:19 - 15:19\nWarmest hours",
+      "rig": "Duo: size 14 Klinkhamer with the nymph 12-18 in below; short roll, side and bow-and-arrow casts",
+      "flies_text": "Klinkhamer with Pheasant Tail; Large Dark Olive to rising fish.",
+      "where": "Work upstream pool by pool.",
+      "why": "Fish roughly 11:00 to 16:00 in March; there is no evening session.",
+      "flies": [
+       "Klinkhamer",
+       "Pheasant Tail",
+       "Large Dark Olive"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "small_stream 2027-04-20",
+   "facts": {
+    "lat": 54.6,
+    "lon": -2.6,
+    "kind": "river_small_stream",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-04-20",
+   "expect": {
+    "kind": "river_small_stream",
+    "effective_date": "2027-04-12",
+    "season": "spring",
+    "fishable": [
+     "05:19",
+     "21:00"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "10:39",
+      "to": "12:09",
+      "label": "10:39 - 12:09\nMorning",
+      "rig": "7-8 ft rod (6-7 ft under a canopy), 2-4 weight, leader about the rod's length to a 0.12-0.14 mm (3-4 lb) point; spiders upstream, or one beaded nymph",
+      "flies_text": "Waterhen Bloa Spider and Partridge & Orange Spider; or Gold Ribbed Hare's Ear (gold bead).",
+      "where": "Runs and pool necks.",
+      "why": "Ahead of the midday hatch.",
+      "flies": [
+       "Waterhen Bloa Spider",
+       "Partridge & Orange Spider",
+       "Gold Ribbed Hare's Ear"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "12:09",
+      "to": "16:09",
+      "label": "12:09 - 16:09\nMidday",
+      "rig": "Single bushy dry, or the duo",
+      "flies_text": "Klinkhamer or Large Dark Olive; Klinkhamer with Pheasant Tail as the duo.",
+      "where": "Pocket water and pool necks.",
+      "why": "Small wild trout are rarely fussy; stealth matters more than pattern.",
+      "flies": [
+       "Klinkhamer",
+       "Large Dark Olive",
+       "Pheasant Tail"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "16:09",
+      "to": "19:21",
+      "label": "16:09 - 19:21\nAfternoon",
+      "rig": "Spiders or a single nymph",
+      "flies_text": "Partridge & Orange Spider or Gold Ribbed Hare's Ear (gold bead).",
+      "where": "Riffles.",
+      "why": "Little after mid-afternoon in April.",
+      "flies": [
+       "Partridge & Orange Spider",
+       "Gold Ribbed Hare's Ear"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "small_stream 2027-05-20",
+   "facts": {
+    "lat": 54.6,
+    "lon": -2.6,
+    "kind": "river_small_stream",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-05-20",
+   "expect": {
+    "kind": "river_small_stream",
+    "effective_date": "2027-05-12",
+    "season": "late_spring",
+    "fishable": [
+     "04:09",
+     "22:04"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "07:58",
+      "to": "12:07",
+      "label": "07:58 - 12:07\nMorning",
+      "rig": "7-8 ft rod (6-7 ft under a canopy), 2-4 weight, leader about the rod's length to a 0.12-0.14 mm (3-4 lb) point; spiders upstream or one small beaded nymph; start light",
+      "flies_text": "Partridge & Orange Spider and Snipe & Purple Spider; or Gold Ribbed Hare's Ear (small gold bead).",
+      "where": "Runs and pockets.",
+      "why": "Add weight only if the fly is not getting down.",
+      "flies": [
+       "Partridge & Orange Spider",
+       "Snipe & Purple Spider",
+       "Gold Ribbed Hare's Ear"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "12:07",
+      "to": "19:46",
+      "label": "12:07 - 19:46\nDay",
+      "rig": "Single dry, size 16-20",
+      "flies_text": "Parachute Adams or Medium Olive; Iron Blue Dun on cold days; Black Gnat or Hawthorn Fly when they blow on.",
+      "where": "Pool necks and slicks.",
+      "why": "Olive dries in the middle of the day; no Blue Winged Olive or its spinner in May.",
+      "flies": [
+       "Parachute Adams",
+       "Medium Olive",
+       "Iron Blue Dun",
+       "Black Gnat",
+       "Hawthorn Fly"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "19:46",
+      "to": "22:04",
+      "label": "19:46 - 22:04\nEvening",
+      "rig": "Single dry",
+      "flies_text": "Pheasant Tail Spinner, or Elk Hair Caddis late in the month.",
+      "where": "Flat water.",
+      "why": "Small olive spinners and the first sedges.",
+      "flies": [
+       "Pheasant Tail Spinner",
+       "Elk Hair Caddis"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "small_stream 2027-06-15",
+   "facts": {
+    "lat": 54.6,
+    "lon": -2.6,
+    "kind": "river_small_stream",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-06-15",
+   "expect": {
+    "kind": "river_small_stream",
+    "effective_date": "2027-06-07",
+    "season": "early_summer",
+    "fishable": [
+     "03:37",
+     "22:44"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "07:03",
+      "to": "12:10",
+      "label": "07:03 - 12:10\nMorning",
+      "rig": "7-8 ft rod (6-7 ft under a canopy), 2-4 weight, leader about the rod's length to a 0.12-0.14 mm (3-4 lb) point; spiders downstream in the wider riffles",
+      "flies_text": "Partridge & Yellow Spider or Snipe & Purple Spider.",
+      "where": "Wider riffles.",
+      "why": "Wet flies downstream where the stream opens out.",
+      "flies": [
+       "Partridge & Yellow Spider",
+       "Snipe & Purple Spider"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "12:10",
+      "to": "19:47",
+      "label": "12:10 - 19:47\nDay",
+      "rig": "One bushy dry upstream in short casts; a small beaded nymph under it in the deeper pockets",
+      "flies_text": "Parachute Adams or Klinkhamer (size 14-16); Pheasant Tail (small bead) as the dropper; Foam Beetle or Black Gnat under trees.",
+      "where": "Pockets and tree-hung runs.",
+      "why": "Keep low; beetle and black gnat are the June terrestrials, ants come later.",
+      "flies": [
+       "Parachute Adams",
+       "Klinkhamer",
+       "Pheasant Tail",
+       "Foam Beetle",
+       "Black Gnat"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "19:47",
+      "to": "22:44",
+      "label": "19:47 - 22:44\nEvening",
+      "rig": "Single dry",
+      "flies_text": "Elk Hair Caddis or Sherry Spinner.",
+      "where": "Pool tails.",
+      "why": "Sedges and spinners towards dark.",
+      "flies": [
+       "Elk Hair Caddis",
+       "Sherry Spinner"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "small_stream 2027-07-28",
+   "facts": {
+    "lat": 54.6,
+    "lon": -2.6,
+    "kind": "river_small_stream",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-07-28",
+   "expect": {
+    "kind": "river_small_stream",
+    "effective_date": "2027-07-20",
+    "season": "summer",
+    "fishable": [
+     "04:25",
+     "22:08"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "07:13",
+      "to": "19:21",
+      "label": "07:13 - 19:21\nDay",
+      "rig": "6-7 ft rod, leader 6-8 ft to a 3 lb point; bow-and-arrow and side casts",
+      "flies_text": "Klinkhamer (size 14) or Black Gnat; Foam Beetle as the change; Ant on hot afternoons; a small Daddy Long Legs from August.",
+      "where": "Under the branches and in the gaps between the trees.",
+      "why": "Under a canopy a long leader cannot be cast.",
+      "flies": [
+       "Klinkhamer",
+       "Black Gnat",
+       "Foam Beetle",
+       "Ant",
+       "Daddy Long Legs"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "07:13",
+      "to": "19:21",
+      "label": "07:13 - 19:21\nShaded runs",
+      "rig": "Single small dry",
+      "flies_text": "Small Dark Olive.",
+      "where": "Shaded runs.",
+      "why": "Small olives hatch in shade on bright days.",
+      "flies": [
+       "Small Dark Olive"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "19:21",
+      "to": "22:08",
+      "label": "19:21 - 22:08\nEvening",
+      "rig": "Single dry",
+      "flies_text": "Elk Hair Caddis or Sherry Spinner.",
+      "where": "Pool tails.",
+      "why": "Sedge and spinner towards dark.",
+      "flies": [
+       "Elk Hair Caddis",
+       "Sherry Spinner"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "small_stream 2027-09-12",
+   "facts": {
+    "lat": 54.6,
+    "lon": -2.6,
+    "kind": "river_small_stream",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-09-12",
+   "expect": {
+    "kind": "river_small_stream",
+    "effective_date": "2027-09-20",
+    "season": "early_autumn",
+    "fishable": [
+     "05:59",
+     "20:15"
+    ],
+    "rows": [
+     {
+      "slot": 0,
+      "from": "11:07",
+      "to": "13:07",
+      "label": "11:07 - 13:07\nMorning",
+      "rig": "7-8 ft rod (6-7 ft under a canopy), 2-4 weight, leader about the rod's length to a 0.12-0.14 mm (3-4 lb) point; a dry with a small beaded nymph about 18 in below; spiders upstream when the water is fining down",
+      "flies_text": "Klinkhamer with Pheasant Tail or Gold Ribbed Hare's Ear; Partridge & Orange Spider.",
+      "where": "Pockets and pool necks.",
+      "why": "Fished upstream from the bank.",
+      "flies": [
+       "Klinkhamer",
+       "Pheasant Tail",
+       "Gold Ribbed Hare's Ear",
+       "Partridge & Orange Spider"
+      ],
+      "notes": [
+       "check opening hours"
+      ]
+     },
+     {
+      "slot": 1,
+      "from": "13:07",
+      "to": "18:38",
+      "label": "13:07 - 18:38\nMain dry-fly window",
+      "rig": "Single bushy dry",
+      "flies_text": "Klinkhamer, Elk Hair Caddis or Daddy Long Legs.",
+      "where": "Pockets and pool necks.",
+      "why": "The middle of the day is the best of it in September.",
+      "flies": [
+       "Klinkhamer",
+       "Elk Hair Caddis",
+       "Daddy Long Legs"
+      ],
+      "notes": []
+     },
+     {
+      "slot": 2,
+      "from": "18:38",
+      "to": "20:15",
+      "label": "18:38 - 20:15\nShort evening",
+      "rig": "Single dry",
+      "flies_text": "Red Spinner or Sherry Spinner.",
+      "where": "Flat water.",
+      "why": "Autumn spinners; the March Brown is a spring fly.",
+      "flies": [
+       "Red Spinner",
+       "Sherry Spinner"
+      ],
+      "notes": []
+     }
+    ],
+    "message": null
+   }
+  },
+  {
+   "name": "small_stream 2027-10-20",
+   "facts": {
+    "lat": 54.6,
+    "lon": -2.6,
+    "kind": "river_small_stream",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-10-20",
+   "expect": {
+    "kind": "river_small_stream",
+    "effective_date": "2027-10-28",
+    "season": "autumn",
+    "fishable": [
+     "07:10",
+     "18:40"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  },
+  {
+   "name": "small_stream 2027-11-20",
+   "facts": {
+    "lat": 54.6,
+    "lon": -2.6,
+    "kind": "river_small_stream",
+    "opens": null,
+    "closes": null,
+    "species": [
+     "brown_trout"
+    ],
+    "seasons": {
+     "brown_trout": [
+      "03-15",
+      "09-30"
+     ]
+    },
+    "method_bans": [],
+    "boats": false
+   },
+   "date": "2027-11-20",
+   "expect": {
+    "kind": "river_small_stream",
+    "effective_date": "2027-11-28",
+    "season": "winter",
+    "fishable": [
+     "07:08",
+     "16:45"
+    ],
+    "rows": [],
+    "message": "No plan for this date: closed, or nothing in season here"
+   }
+  }
+ ]
+}
