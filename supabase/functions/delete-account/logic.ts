@@ -8,16 +8,16 @@ export type Source = "app" | "web";
 export type BodyCheck =
   | { ok: true; mode: "dry_run"; source: Source }
   | { ok: true; mode: "delete"; source: Source; password: string | null; deleteShared: boolean }
-  | { ok: false; status: 400; error: string };
+  | { ok: false; mode: "bad"; status: 400; error: string };
 
 /** dry_run needs nothing else; a delete needs confirm === "DELETE" and source app | web. */
 export function checkBody(body: unknown): BodyCheck {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return { ok: false, status: 400, error: "bad_request" };
+  if (!body || typeof body !== "object" || Array.isArray(body)) return { ok: false, mode: "bad", status: 400, error: "bad_request" };
   const b = body as Record<string, unknown>;
   const source = b.source === "app" || b.source === "web" ? b.source : null;
   if (b.dry_run === true) return { ok: true, mode: "dry_run", source: source ?? "app" };
-  if (b.confirm !== "DELETE") return { ok: false, status: 400, error: "confirm_required" };
-  if (!source) return { ok: false, status: 400, error: "bad_source" };
+  if (b.confirm !== "DELETE") return { ok: false, mode: "bad", status: 400, error: "confirm_required" };
+  if (!source) return { ok: false, mode: "bad", status: 400, error: "bad_source" };
   const password = typeof b.password === "string" && b.password.length > 0 && b.password.length <= 1000 ? b.password : null;
   return { ok: true, mode: "delete", source, password, deleteShared: b.delete_shared === true };
 }
@@ -122,13 +122,13 @@ export async function runDelete(deps: DeleteDeps, body: unknown): Promise<Answer
 
   const check = checkBody(body);
   // 2. the counts for the screen; nothing changes
-  if (check.ok && check.mode === "dry_run") {
+  if (check.mode === "dry_run") {
     const c = await deps.dryRun(check.source);
     deps.log("dry_run", { sessions_kept: c.sessions_kept, sessions_deleted: c.sessions_deleted });
     return { status: 200, body: { sessions_kept: c.sessions_kept, sessions_deleted: c.sessions_deleted } };
   }
   // 3.
-  if (!check.ok) return { status: check.status, body: { error: check.error } };
+  if (check.mode === "bad") return { status: check.status, body: { error: check.error } };
 
   // 4. an account with a password proves it
   if (await deps.hasEmailIdentity()) {

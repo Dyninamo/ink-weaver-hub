@@ -91,3 +91,8 @@
 
 - [x] 309 applied 2026-12-11 (0054): venue plan facts, plan engine (81/81 cases), season gate, rules line, eight-bucket read text, three new water kinds, tier 3 flies from the catalogue; all behind `PLAN_ENGINE_V6`. 238 tests pass. Nothing called signed-in, as asked.
 - [ ] 309 open: publish (Update) for the plan message, rules line and notes on the results page; Claude's live probes; diff `plan_engine.ts` against master (it came through a chat paste); master to publish `venue_plan_facts` and the plans with `meta`.
+
+- [x] 310 applied 2026-12-11 (0056): forecasts from MET Norway through `metno_cache` (Open-Meteo only for past days), OpenWeather removed; `delete-account` service, `delete_account()` routine, `/delete-account` page and a Settings link; sessions stamped `shared_for_advice`; 11 old backups and `openweather_cache` dropped. 255 app tests and 13 Deno tests pass. Nothing called live, as asked.
+- [ ] 310 open: publish (Update) for the delete page, Settings link and forecast list; Claude's live probes (forecast, cache, dry run, a throwaway delete, 401/409/400); Claude to confirm whether shared sessions should stay in this database (all are deleted here; ids kept for master); the `OPENWEATHER_API_KEY` secret can be removed.
+- [x] 311 applied 2026-12-11 (0055): `fly_month_rank` table; venue advice lists flies in month order without ungraded or banned flies, behind `FLY_LISTS_V7`. Tests pass.
+- [ ] 311 open: master to publish `fly_month_rank`; the diary fly picker still orders by `fly_water_type_monthly`.
