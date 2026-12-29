@@ -111,3 +111,11 @@
 - [ ] 316 pending: Firebase configuration, master incident contacts, concurrent 30-follow cap and merge probes, incident quota/concurrency, real sends, photo access and account cleanup. Follow trigger includes an advisory lock before counting; concurrency remains unverified.
 
 - [x] 317: More feature list/tab/page, simpler Timeline and phone-matched advice wording applied; 342 app tests pass, typecheck clean, response written. No browser or live tests as requested; Claude checks screens after publishing.
+
+- [ ] 319: ownerless retained sessions and transactional regression migration.
+- [ ] 319: recursive admin transcript/diary-log sweep and missing-bucket deletion handling.
+- [ ] 319: stripped private catch photos, expiring links and share controls.
+- [ ] 319: retention schedule and approved passport-profile drops.
+- [ ] 319: direct Google push authentication; unit tests, deployment and response. Sender awaits Nick.
+
+- [ ] 319 sender: leave MAIL_FROM unchanged; ask Claude for the redacted sender in 319_response.md (Nick’s instruction).
