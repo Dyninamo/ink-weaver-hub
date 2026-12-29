@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] 328: bank and boat narrative together, clarification disabled with compatibility retained; 86 server / 423 app tests pass, typecheck/review clean; ask-ghillie deployed and response written.
+- [ ] 328 external: Claude probes combined bank/boat answers live; no live calls or test-login checks by Lovable, as requested.
+
 - [x] 327: computed fishing-hours/sunset line and prompt rule applied; 86 server / 423 app tests pass, typecheck/review clean; ask-ghillie deployed and response written.
 - [ ] 327 external: Claude probes live fishing-hours answers; no live calls or test-login checks by Lovable, as requested.
 

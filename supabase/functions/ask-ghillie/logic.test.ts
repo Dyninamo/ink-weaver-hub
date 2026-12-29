@@ -1,6 +1,6 @@
 // 312. Run: deno test --allow-read supabase/functions/ask-ghillie/logic.test.ts
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { adviceBlock, buildSystemPrompt, checkDate, dateLine, londonToday, isHoursQuestion, ACCESS_HOURS_QUESTION, isClosed, fishingHoursLine } from "./logic.ts";
+import { adviceBlock, buildSystemPrompt, checkDate, dateLine, londonToday, isHoursQuestion, ACCESS_HOURS_QUESTION, fishingHoursLine } from "./logic.ts";
 
 const fixture = JSON.parse(
   await Deno.readTextFile(new URL("../../../src/lib/shared/fixtures/get_venue_advice_grafham_20261213.json", import.meta.url)),
@@ -45,34 +45,19 @@ for (const question of ["what flies for thursday", "where should I fish", "best 
   Deno.test(`326: not an hours question: ${question}`, () => assertEquals(isHoursQuestion(question), false));
 }
 
-Deno.test("326: deployed hours rule returns the exact clarification before quota or AI", async () => {
+Deno.test("328: hours questions have no rule path and responses never request access", async () => {
   const code = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
-  const start = code.indexOf("    // 326: hours on a water");
-  const end = code.indexOf("    // Quota (prompt 247)", start);
-  assert(start >= 0 && end > start);
-  assert(end < code.indexOf("await consumeAiQuota("));
-  assert(end < code.indexOf("await callAnthropic("));
-  const run = new Function("advice", "access", "question", "date", "isClosed", "isHoursQuestion", "ACCESS_HOURS_QUESTION", "jsonResponse", `${code.slice(start, end)} return null;`);
-  const result = run({ boats: true }, null, "is grafham open on thursday and until what time", "2026-12-31", isClosed, isHoursQuestion, ACCESS_HOURS_QUESTION, (value: unknown) => value);
-  assertEquals(result.narrative, "Will you be fishing from a boat or from the bank? Bank fishing follows the plan's hours, but boat times are set by the fishery for the day.");
-  assertEquals(result.query_id, null);
-  assertEquals(result.needs_access, true);
-  assertEquals(result.chips, []);
-  assertEquals(result.model, "rule");
-  assertEquals(result.confidence, "high");
-  assertEquals(result.date, "2026-12-31");
-  assert(!Number.isNaN(Date.parse(result.created_at)));
-  for (const [advice, access, question] of [
-    [{ boats: true, season_status: { open: false } }, null, "what time does it close"],
-    [{ boats: true }, "boat", "what time does it close"],
-    [{ boats: true }, "bank", "what time does it close"],
-    [{ boats: false }, null, "what time does it close"],
-    [{ boats: null }, null, "what time does it close"],
-    [null, null, "what time does it close"],
-    [{ boats: true }, null, "what flies for thursday"],
-  ]) {
-    assertEquals(run(advice, access, question, "2026-12-31", isClosed, isHoursQuestion, ACCESS_HOURS_QUESTION, (value: unknown) => value), null);
+  assert(!code.includes('model: "rule"'));
+  assert(!code.includes("isHoursQuestion(question)"));
+  assertEquals(code.match(/needs_access: needsAccess/g)?.length, 2);
+  const assignments = [...code.matchAll(/(?:let )?needsAccess = ([^;]+);/g)];
+  assertEquals(assignments.length, 3);
+  for (const [, expression] of assignments) {
+    const run = new Function("parsed", "advice", "access", `return ${expression};`);
+    for (const access of [null, "boat", "bank"]) assertEquals(run({ needs_access: true }, { boats: true }, access), false);
   }
+  assert(!code.includes("if (needsAccess) chips = [];"));
+  assertEquals(ACCESS_HOURS_QUESTION, "Will you be fishing from a boat or from the bank? Bank fishing follows the plan's hours, but boat times are set by the fishery for the day.");
 });
 
 Deno.test("a dated question's prompt holds the plan windows and the rules line, and no old fly table", () => {
@@ -142,19 +127,20 @@ Deno.test("323: the system prompt includes today and forbids counting from the a
   assert(prompt.includes('The date line says which day the angler is asking about and how it stands to today. When the angler says "today", "tomorrow" or a weekday, it means the day on that line: never count from it.'));
 });
 
-Deno.test("325: known boats without access ask by question kind, not a guessed difference", () => {
+Deno.test("328: known boats without access give bank then boat advice together", () => {
   const advice = { ...fixture, boats: true };
   const block = adviceBlock(advice, "2026-12-30");
   assert(block.includes("Boats: available on this water."));
   assert(block.includes("Fishing from: not said"));
   const prompt = buildSystemPrompt({ kind: "advice", advice, date: "2026-12-30" });
-  assert(prompt.includes("If the question is about when to fish or the opening hours"));
-  assert(prompt.includes("where to fish, or how to fish (line, depth, retrieve, drift or method)"));
-  assert(prompt.includes("do not answer it yet"));
-  assert(prompt.includes("give no chips"));
-  assert(prompt.includes('"needs_access": true'));
-  assert(prompt.includes('Questions only about flies, knots, rules, the season or the weather are answered as usual with "needs_access": false.'));
-  assert(!prompt.includes("If the answer would differ"));
+  assert(prompt.includes("give both in the narrative, the bank first"));
+  assert(prompt.includes('"From the bank: ..." then "From a boat: ..."'));
+  assert(prompt.includes("turn its bank places into drifts"));
+  assert(prompt.includes("never invent them"));
+  assert(prompt.includes("Up to 6 sentences when giving both."));
+  assert(prompt.includes("Questions only about flies, knots, rules, the season or the weather are answered once, as usual."));
+  assert(!prompt.includes("do not answer it yet"));
+  assert(!prompt.includes("needs_access"));
 });
 Deno.test("324: boat choice answers for that access only", () => {
   const advice = { ...fixture, boats: true };
@@ -164,26 +150,26 @@ Deno.test("324: boat choice answers for that access only", () => {
   assert(prompt.includes("Use the plan's depths, lines and flies"));
   assert(prompt.includes("check the boat times for the day"));
   assert(prompt.includes("never invent them"));
-  assert(!prompt.includes("do not answer it yet"));
+  assert(!prompt.includes("give both"));
 });
 Deno.test("324: bank choice answers for that access only", () => {
   const prompt = buildSystemPrompt({ kind: "advice", advice: { ...fixture, boats: true }, date: "2026-12-30", access: "bank" });
   assert(prompt.includes("Fishing from: the bank"));
   assert(prompt.includes("answer for the bank only"));
-  assert(!prompt.includes("do not answer it yet"));
+  assert(!prompt.includes("give both"));
 });
 Deno.test("324: bank-only waters never ask", () => {
   const advice = { ...fixture, boats: false };
   assert(adviceBlock(advice, "2026-12-30").includes("Boats: none (bank only)."));
   const prompt = buildSystemPrompt({ kind: "advice", advice, date: "2026-12-30" });
-  for (const rule of ["If the question is about when to fish or the opening hours", "turn its bank places into drifts", "answer for the bank only"]) assert(!prompt.includes(rule));
+  for (const rule of ["give both", "turn its bank places into drifts", "answer for the bank only"]) assert(!prompt.includes(rule));
 });
 Deno.test("324: unknown boat availability never asks", () => {
   for (const boats of [undefined, null]) {
     const advice = { ...fixture, boats };
     assert(!adviceBlock(advice, "2026-12-30").includes("Boats:"));
     const prompt = buildSystemPrompt({ kind: "advice", advice, date: "2026-12-30" });
-    for (const rule of ["If the question is about when to fish or the opening hours", "turn its bank places into drifts", "answer for the bank only"]) assert(!prompt.includes(rule));
+    for (const rule of ["give both", "turn its bank places into drifts", "answer for the bank only"]) assert(!prompt.includes(rule));
   }
 });
 Deno.test("324: every advice prompt uses plan windows, not sunset, for fishing hours", () => {
