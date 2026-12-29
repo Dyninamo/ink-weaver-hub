@@ -463,6 +463,13 @@
       "when": 1798563755422,
       "tag": "0065_321_venue_gauge",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798564120518,
+      "tag": "0066_322_weather_rule_months",
+      "breakpoints": true
     }
   ]
 }

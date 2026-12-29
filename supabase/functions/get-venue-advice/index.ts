@@ -18,6 +18,7 @@ import { forecastDays, londonDate, METNO_CREDIT } from '../_shared/metno.ts';
 import { getMet } from '../_shared/metno_fetch.ts';
 import { hhmm, sunAnchors } from '../_shared/plan_engine.ts';
 import { catalogueIndex, filterVenueFlies, rankedCatalogueFlies, type RankRow } from '../_shared/fly_lists.ts';
+import { appliesInMonth } from '../_shared/rule_months.ts';
 
 // 261: match advice by condition type with the master's bands. false = the pre-261 behaviour,
 // exactly (the old queries, filters and cache keys). Flip this to roll 261 back.
@@ -506,7 +507,7 @@ Deno.serve(async (req) => {
       // hatches
       sb.from('pattern_hatch_weather').select('*').eq('water_type_id', waterTypeId).eq('month', month).order('confidence', { ascending: false }).limit(5),
       // condition advice
-      sb.from('wt_condition_advice').select('*').eq('water_type_id', waterTypeId).limit(20),
+      sb.from('wt_condition_advice').select('*').eq('water_type_id', waterTypeId).limit(200),
       // water-type monthly flies
       PLAN_ENGINE_V6
         // 309: the catalogue's own month table; 'main' sorts before 'secondary'
@@ -609,8 +610,14 @@ Deno.serve(async (req) => {
     const weatherEffects = weatherEffectsResult.data ?? []
     const flyConditions = flyCondResult.data ?? []
     const seasonalFlies = seasonalFliesResult.data ?? []
-    const hatches = hatchResult.data ?? []
-    const condAdvice = condAdviceResult.data ?? []
+    // 322: the venue's slice already holds this month's hatches, filtered for this water
+    // (hatch_venue_rules); the water-type rows are kept only where the venue's list names them.
+    const sliceMonthHatches = (sliceResult?.data?.advice?.m?.[String(month).padStart(2, '0')]?.h ?? []) as Array<{ sp?: string }>
+    const venueHatchNames = new Set(sliceMonthHatches.map((h) => String(h.sp ?? '').toLowerCase()).filter(Boolean))
+    const hatches = (hatchResult.data ?? []).filter((h) =>
+      venueHatchNames.size === 0 || venueHatchNames.has(String(h.species_name ?? '').toLowerCase()))
+    // 322: seasonal rules (months), one row per condition value in any month
+    const condAdvice = (condAdviceResult.data ?? []).filter((a) => appliesInMonth(a.months, month))
     // 311: no rank rows for the cell (table empty, or a water type without them) = today's lists.
     if (rankResult?.error) console.error('fly_month_rank read failed', rankResult.error)
     const rankRows = (FLY_LISTS_V7 ? (rankResult?.data ?? []) : []) as RankRow[]

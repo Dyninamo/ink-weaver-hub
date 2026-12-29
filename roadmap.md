@@ -122,3 +122,6 @@
 
 - [x] 321: empty master gauge map (0065), mapped/none/legacy routing, exact-name resolution and removal of mapping writes applied; 402 unit tests, typecheck and review pass; river service deployed; response written.
 - [ ] 321 external: master publishes venue_gauge; Claude probes mapped, explicit none, review and name-only requests live. No live calls were run by Lovable.
+
+- [x] 322: seasonal weather-rule key (0066), target-month and venue hatch filtering applied; 47 shared server tests and 402 app tests pass, typecheck/review clean; advice service deployed and response written.
+- [ ] 322 external: master publishes seasonal rules; Claude runs live probes. No live calls made by Lovable, as requested.

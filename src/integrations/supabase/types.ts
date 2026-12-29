@@ -7547,6 +7547,7 @@ export type Database = {
           condition_value: string
           fly_adjustments: string | null
           method_adjustments: string | null
+          months: string
           n_observations: number | null
           notes: string | null
           source: string
@@ -7559,6 +7560,7 @@ export type Database = {
           condition_value: string
           fly_adjustments?: string | null
           method_adjustments?: string | null
+          months?: string
           n_observations?: number | null
           notes?: string | null
           source: string
@@ -7570,6 +7572,7 @@ export type Database = {
           condition_value?: string
           fly_adjustments?: string | null
           method_adjustments?: string | null
+          months?: string
           n_observations?: number | null
           notes?: string | null
           source?: string
