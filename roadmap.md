@@ -107,6 +107,7 @@
 - [ ] 315 external checks: master publishes gauge_bands and closed_days, registers venue_slices for deletes and probes the live services; card changes remain in 317.
 
 - [x] 316: private follows and push devices, incident claims/forwarding/photos, uncounted session tips applied (0060–0061); six services deployed; 322 app tests and 39 Deno tests pass; response written.
-- [ ] 316 pending: Firebase connection not configured (sender returns 503); master publishes incident_email, and Claude probes registrations, 30-follow cap/merges, quota/concurrency, real sends and account cleanup. No live testing performed as requested.
+- [x] 316 Claude live verification reported in the updated prompt: 17/17 ownership, registration, auth-denial, unconfigured-push and tip-column checks passed as fishtest_ci/ci2; probe rows removed. Not rerun by Lovable.
+- [ ] 316 pending: Firebase configuration, master incident contacts, concurrent 30-follow cap and merge probes, incident quota/concurrency, real sends, photo access and account cleanup. Follow trigger includes an advisory lock before counting; concurrency remains unverified.
 
 - [x] 317: More feature list/tab/page, simpler Timeline and phone-matched advice wording applied; 342 app tests pass, typecheck clean, response written. No browser or live tests as requested; Claude checks screens after publishing.

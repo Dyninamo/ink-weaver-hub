@@ -33,6 +33,20 @@ The live constraint name was confirmed as `session_events_event_type_check`; its
 - Latest platform build: **OK**. No browser, signed-in or live send tests.
 - Verified the private incident-photos bucket exists, JPEG-only, 2 MB limit, and all five policies exist. Review's one high finding claimed the bucket was missing because it examined migrations only; the Storage tool created it and a live read confirmed it. No unresolved critical/high finding from that review.
 
+## Claude's live verification — reported in the updated prompt
+
+The uploaded `316_2026-12-18_WAVE1_FOLLOWS_PUSH_REPORTS_TIPS-2.md` records **17/17 live checks passed** on 2026-12-29 using fishtest_ci/ci2, with probe rows removed. These are Claude's reported checks, not rerun by Lovable:
+
+- followed_waters and push_devices: owner-only reads/writes; other login and anonymous callers see nothing and cannot write for another user.
+- register_push_device: signed-in registration works; anonymous calls refused.
+- incident_reports: direct insert refused.
+- send-notification and report-incident: missing/bad sign-in tokens return 401. Push sender refuses an ordinary user and wrong admin secret; authorized admin receives 503 "push not configured".
+- All four session tip columns exist; the three new tables reference user_profiles, and both probe logins have profile rows.
+
+Still unverified: actual push delivery, actual incident email, 30-follow cap under concurrency, and venue merge. Claude reports no venue incident_email values and no corresponding master column yet; master must add/publish contacts.
+
+Clarification for Claude: 0060's followed_waters_limit includes `pg_advisory_xact_lock` **before** the count. It is not an unlocked count-then-insert implementation as described in the uploaded status note. The parallel-insert behavior still needs a live probe; no code was changed for that observation.
+
 ## Done differently and pending
 
 - **Firebase transport:** Lovable's Firebase guidance requires the Firebase connection rather than raw service-account OAuth calls. Sender keeps the exact master's FCM message body and delivery contract, but uses the connection transport. No Firebase connection is currently available: authorized calls return **503 push not configured** until configured. `FCM_SERVICE_ACCOUNT` alone will not enable this implementation; `parseServiceAccount` remains a compatibility-tested helper, not the runtime credential path. No new config.toml block was added: default deployment already disables gateway JWT verification, while the handler uses `requireAdmin`.
@@ -41,7 +55,7 @@ The live constraint name was confirmed as `session_events_event_type_check`; its
 - **Storage:** bucket created with the required Storage tool, not SQL INSERT into storage.buckets. Private, 2 MB, image/jpeg. Full SQL for its policies is in 0060.
 - **Two migrations, not one:** follow-up corrects the full-list merge edge case and retains a stable retry payload. No PostgreSQL statement was refused.
 - Accuracy must also be finite and nonnegative. Email values use shared `plainLine`. Device registration validates token/platform/version. Device lookup is paged to avoid the API row cap.
-- Master still needs to publish incident_email. Claude must probe the 30-follow cap, merge/dry-run, registrations, incident quota/concurrency, real forwarding, photo access, and deletion cleanup. No actual push or email was sent here. The previously configured RESEND_API_KEY was not retested.
+- Master still needs to publish incident_email. Claude still needs to probe the 30-follow cap, merge/dry-run, incident quota/concurrency, real forwarding, photo access, and deletion cleanup; registration/access probes are reported passed above. No actual push or email was sent here. The previously configured RESEND_API_KEY was not retested.
 
 Credits used by this prompt: not visible
 Credits remaining on the account: not visible
