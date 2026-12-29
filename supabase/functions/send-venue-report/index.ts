@@ -1,16 +1,12 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { MAIL_FROM } from "../_shared/site.ts";
 import { isListed } from "../_shared/venue_visibility.ts";
-import { plainLine } from "../_shared/html.ts";
+import { composeVenueReport } from "./compose.ts";
 
 const DAILY_LIMIT = 5;
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -39,10 +35,12 @@ Deno.serve(async (req) => {
     } = await supabase.auth.getUser(authHeader.replace("Bearer ", ""));
     if (authErr || !user) return json({ error: "Unauthorized" }, 401);
 
-    const { session_id, venue_id, email_override } = await req.json();
+    const { session_id, venue_id, email_override, preview } = await req.json();
     if (typeof session_id !== "string" || !session_id || typeof venue_id !== "string" || !venue_id) {
       return json({ error: "session_id and venue_id required" }, 400);
     }
+
+    if (preview !== undefined && typeof preview !== "boolean") return json({ error: "preview must be a boolean" }, 400);
 
     // Validate email format if provided
     const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -86,7 +84,7 @@ Deno.serve(async (req) => {
       venue.contact_email_source === "user_submitted" ? "user_submitted" : "scraped";
 
     if (!emailTo) {
-      if (!email_override) return json({ status: "no_email" });
+      if (preview === true || !email_override) return json({ status: "no_email" });
       const dayAgo = new Date(Date.now() - 86400000).toISOString();
       const [{ data: same }, { count: mine }] = await Promise.all([
         supabase.from("venue_outreach").select("outreach_id")
@@ -105,7 +103,7 @@ Deno.serve(async (req) => {
     }
 
     // 3. Check opted_out
-    const { data: optedOut } = await supabase
+    const { data: optedOut, error: optedOutError } = await supabase
       .from("venue_outreach")
       .select("outreach_id")
       .eq("venue_id", venue_id)
@@ -113,11 +111,12 @@ Deno.serve(async (req) => {
       .limit(1)
       .maybeSingle();
 
+    if (optedOutError) { console.error("send-venue-report opt-out lookup error:", optedOutError); return json({ error: "Internal error" }, 500); }
     if (optedOut) return json({ status: "opted_out" });
 
     // 4. Check cooldown (90 days)
     const ninetyDaysAgo = new Date(Date.now() - 90 * 86400000).toISOString();
-    const { data: recentSend } = await supabase
+    const { data: recentSend, error: recentSendError } = await supabase
       .from("venue_outreach")
       .select("outreach_id")
       .eq("venue_id", venue_id)
@@ -126,7 +125,26 @@ Deno.serve(async (req) => {
       .limit(1)
       .maybeSingle();
 
+    if (recentSendError) { console.error("send-venue-report cooldown lookup error:", recentSendError); return json({ error: "Internal error" }, 500); }
     if (recentSend) return json({ status: "cooldown" });
+
+    // 6. Fetch events
+    const { data: events, error: eventsError } = await supabase
+      .from("session_events")
+      .select("event_type, species, flies_on_cast")
+      .eq("session_id", session_id);
+
+    if (eventsError) { console.error("send-venue-report events lookup error:", eventsError); return json({ error: "Internal error" }, 500); }
+    const catches = (events || []).filter((e: any) => e.event_type === "catch");
+    // 7. Display name
+    const { data: profile, error: profileError } = await supabase
+      .from("user_profiles")
+      .select("display_name")
+      .eq("id", user.id)
+      .single();
+    if (profileError) { console.error("send-venue-report profile lookup error:", profileError); return json({ error: "Internal error" }, 500); }
+    const { subject, body } = composeVenueReport({ displayName: profile?.display_name ?? null, venueName: venue.name, sessionDate: session.session_date, durationMinutes: session.duration_minutes, catches });
+    if (preview === true) return json({ status: "preview", to: emailTo, subject, body });
 
     // 5. Per-user limit: 5 reports per 24 hours. 304: atomic. The log row is written first as
     //    "pending" and counted after, so parallel calls cannot pass the limit.
@@ -154,74 +172,6 @@ Deno.serve(async (req) => {
       }
       return json({ error: "daily limit reached" }, 429);
     }
-
-    // 6. Fetch events
-    const { data: events } = await supabase
-      .from("session_events")
-      .select("event_type, species, flies_on_cast")
-      .eq("session_id", session_id);
-
-    const catches = (events || []).filter((e: any) => e.event_type === "catch");
-    const fishCount = catches.length;
-
-    // Top fly
-    const flyCounts: Record<string, number> = {};
-    for (const c of catches) {
-      const flies = c.flies_on_cast;
-      if (Array.isArray(flies)) {
-        for (const f of flies) {
-          const name = typeof f === "string" ? f : f?.pattern;
-          if (name) flyCounts[name] = (flyCounts[name] || 0) + 1;
-        }
-      }
-    }
-    const topFly =
-      Object.entries(flyCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "N/A";
-
-    // Species
-    const speciesSet = new Set(
-      catches.map((c: any) => c.species).filter(Boolean)
-    );
-    const species = speciesSet.size > 0 ? [...speciesSet].join(", ") : "N/A";
-
-    // 7. Display name
-    const { data: profile } = await supabase
-      .from("user_profiles")
-      .select("display_name")
-      .eq("id", user.id)
-      .single();
-    // 304: names go into the subject and body as one clean line each (the email is plain text).
-    const displayName = plainLine(profile?.display_name, 60) || "An angler";
-    const venueName = plainLine(venue.name, 120) || "your fishery";
-    const sessionDate = plainLine(session.session_date, 20);
-
-    // Format duration
-    const dur = session.duration_minutes;
-    const duration = dur
-      ? `${Math.floor(dur / 60)}h ${dur % 60 > 0 ? `${dur % 60}m` : ""}`
-      : "Not recorded";
-
-    // 8. Compose email
-    const subject = `Fishing report from ${venueName} — ${sessionDate}`;
-    const body = `Hi,
-
-${displayName} recently fished at ${venueName} and logged their session on It's Catching! Here's a quick summary:
-
-Date: ${sessionDate}
-Duration: ${duration}
-Fish caught: ${fishCount}
-Top fly: ${plainLine(topFly, 80)}
-Species: ${plainLine(species, 160)}
-
-It's Catching! is a fly fishing diary and intelligence platform used by anglers across the UK. We'd love to work with ${venueName} to provide your anglers with better insights and your fishery with anonymous catch-rate data.
-
-Interested? Reply to this email to find out more.
-
-Tight lines,
-The It's Catching! Team
-
-—
-To stop receiving these emails, reply with "unsubscribe".`;
 
     // 9. Send via Resend
     const resendKey = Deno.env.get("RESEND_API_KEY");

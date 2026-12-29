@@ -45,7 +45,6 @@ interface AdviceData {
   topMethods: MethodWeighted[];
   weather: { avgTemp: number | null; avgPrecip: number | null; avgGust: number | null };
   speciesMix: { rainbow: number; brown: number };
-  recentReports: { date: string; excerpt: string; rodAvg: number | null }[];
 }
 
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
@@ -170,11 +169,6 @@ export default function VenueDetail() {
         .order('rank', { ascending: true })
         .limit(15);
 
-      // Recent harvested events as report excerpts (proxy for "recent reports")
-      const { data: recents } = await supabase.rpc('get_recent_venue_reports', {
-        p_venue: venueName,
-      });
-
       if (cancelled) return;
 
       const reportCount = basic?.[0]?.report_count ?? 0;
@@ -202,11 +196,6 @@ export default function VenueDetail() {
         topMethods: weighted,
         weather: { avgTemp: null, avgPrecip: null, avgGust: null }, // Placeholder until weather aggregates wired
         speciesMix: { rainbow: 0, brown: 0 },
-        recentReports: (recents ?? []).map((r) => ({
-          date: r.report_date as string,
-          excerpt: ((r.raw_text_segment as string) ?? '').slice(0, 220),
-          rodAvg: null,
-        })),
       });
     })();
     return () => {
@@ -431,22 +420,6 @@ export default function VenueDetail() {
           {season} narrative for {venue.name} is forming as more reports are logged. Use the in-month tips above for current conditions.
         </p>
       </section>
-
-      {/* 10. Recent reports */}
-      {advice && advice.recentReports.length > 0 && (
-        <section className="venue-section">
-          <h2>Recent reports</h2>
-          {advice.recentReports.map((r, i) => (
-            <div key={i} className="report-excerpt">
-              <div className="head">
-                <span>{new Date(r.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                {r.rodAvg != null && <span>{r.rodAvg} avg</span>}
-              </div>
-              <div className="body">{r.excerpt}{r.excerpt.length >= 220 ? '…' : ''}</div>
-            </div>
-          ))}
-        </section>
-      )}
 
       {/* 11. Contact */}
       <section className="venue-section">

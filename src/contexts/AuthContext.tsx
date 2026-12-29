@@ -191,6 +191,16 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         switch (event) {
           case "SIGNED_IN":
             console.log("User signed in");
+            if (currentSession?.user) {
+              const userId = currentSession.user.id;
+              const version = localStorage.getItem("ic.pendingTerms");
+              if (version) setTimeout(() => {
+                void supabase.from("legal_acceptances").upsert({ user_id: userId, kind: "terms", version, source: "web" }, { onConflict: "user_id,kind,version", ignoreDuplicates: true }).then(({ error }) => {
+                  if (error) console.error("Could not record terms agreement:", error);
+                  else if (localStorage.getItem("ic.pendingTerms") === version) localStorage.removeItem("ic.pendingTerms");
+                });
+              }, 0);
+            }
             break;
           case "SIGNED_OUT":
             console.log("User signed out");

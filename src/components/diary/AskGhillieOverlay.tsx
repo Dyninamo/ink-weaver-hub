@@ -1,5 +1,8 @@
 // AskGhillieOverlay — mid-session "Ask the ghillie" affordance.
 // Per prompt 148 §2 + prompt 187 (chip fly_name validation against catalogue).
+import { useGhillieConsent } from "@/hooks/useGhillieConsent";
+import GhillieConsentDialog from "@/components/advice/GhillieConsentDialog";
+import { GHILLIE_CONSENT } from "@/lib/legal";
 import { useState, useEffect, useMemo } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -51,6 +54,8 @@ export default function AskGhillieOverlay({
   latestWeather,
   onClose,
 }: Props) {
+  const consent = useGhillieConsent();
+  const [consentOpen, setConsentOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<GhillieAnswer | null>(null);
   const [loading, setLoading] = useState(false);
@@ -109,7 +114,8 @@ export default function AskGhillieOverlay({
     return valid;
   }, [answer?.chips, flyCatalogue, session.id]);
 
-  async function handleAsk() {
+  async function handleAsk(agreedNow = false) {
+    if (!consent.agreed && !agreedNow) { setConsentOpen(true); return; }
     const q = question.trim();
     if (q.length < 3) {
       setError("Ask a slightly longer question.");
@@ -174,6 +180,8 @@ export default function AskGhillieOverlay({
   const droppedCount = (answer?.chips?.length ?? 0) - validatedChips.length;
 
   return (
+    <>
+    <GhillieConsentDialog open={consentOpen} onDecline={() => setConsentOpen(false)} onAgree={async () => { if (await consent.agree()) { setConsentOpen(false); await handleAsk(true); } }} />
     <div className="p-4 space-y-4 pb-32">
       <div className="flex items-center gap-3">
         <button onClick={onClose} aria-label="Close" className="p-2 -ml-2">
@@ -203,7 +211,7 @@ export default function AskGhillieOverlay({
       />
 
       <Button
-        onClick={handleAsk}
+        onClick={() => handleAsk()}
         disabled={!question.trim() || loading}
         className="w-full min-h-[48px]"
       >
@@ -248,5 +256,6 @@ export default function AskGhillieOverlay({
         </div>
       )}
     </div>
+    </>
   );
 }

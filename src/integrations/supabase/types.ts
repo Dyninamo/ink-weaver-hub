@@ -2011,6 +2011,34 @@ export type Database = {
         }
         Relationships: []
       }
+      legal_acceptances: {
+        Row: {
+          accepted_at: string
+          id: number
+          kind: string
+          source: string
+          user_id: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          id?: never
+          kind: string
+          source: string
+          user_id?: string
+          version: string
+        }
+        Update: {
+          accepted_at?: string
+          id?: never
+          kind?: string
+          source?: string
+          user_id?: string
+          version?: string
+        }
+        Relationships: []
+      }
       lines: {
         Row: {
           buoyancy: string | null
@@ -5545,6 +5573,7 @@ export type Database = {
           default_species_river: string
           default_species_stillwater: string
           hide_edit_sync_warning: boolean
+          objected_at: string | null
           share_diary_for_advice: boolean
           size_mode: string
           size_unit: string
@@ -5559,6 +5588,7 @@ export type Database = {
           default_species_river?: string
           default_species_stillwater?: string
           hide_edit_sync_warning?: boolean
+          objected_at?: string | null
           share_diary_for_advice?: boolean
           size_mode?: string
           size_unit?: string
@@ -5572,6 +5602,7 @@ export type Database = {
           default_species_river?: string
           default_species_stillwater?: string
           hide_edit_sync_warning?: boolean
+          objected_at?: string | null
           share_diary_for_advice?: boolean
           size_mode?: string
           size_unit?: string

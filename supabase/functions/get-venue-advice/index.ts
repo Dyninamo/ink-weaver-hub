@@ -370,6 +370,12 @@ Deno.serve(async (req) => {
           console.error('personal_record failed (advice still returned):', e)
         }
         structured = { ...built, personal_record: personal }
+        const { data: sharing, error: sharingError } = await sb.from('user_preferences')
+          .select('share_diary_for_advice').eq('user_id', auth.user.id).maybeSingle()
+        if (sharingError) console.error('diary sharing read failed (advice still returned):', sharingError)
+        else if (sharing?.share_diary_for_advice === false && structured.diary_detail != null) {
+          structured = { ...structured, diary_detail: { ...structured.diary_detail, points: [], points_hidden: 'objected' } }
+        }
       }
       if (!saveQuery) return new Response(JSON.stringify(structured), { headers })
       let queryId: string | null = null

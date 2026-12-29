@@ -1,3 +1,4 @@
+import { LEGAL, LEGAL_VERSION, SIGN_UP_CONSENT } from "@/lib/legal";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -94,7 +95,7 @@ export default function Auth() {
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: window.location.origin + "/auth?redirect=" + redirect },
+        options: { data: { terms_version: LEGAL_VERSION }, emailRedirectTo: window.location.origin + "/auth?redirect=" + redirect },
       });
       setBusy(false);
       if (error) { toast.error(error.message); return; }
@@ -113,6 +114,7 @@ export default function Auth() {
 
   // Prompt 303: Google sign-in (web only; the phone app has none yet).
   const handleGoogle = async () => {
+    localStorage.setItem("ic.pendingTerms", LEGAL_VERSION);
     setGoogleBusy(true);
     sessionStorage.setItem(REDIRECT_KEY, redirect);
     try {
@@ -227,6 +229,7 @@ export default function Auth() {
                     <svg aria-hidden="true" width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
                     {googleBusy ? "Opening Google…" : "Continue with Google"}
                   </button>
+                  <SignUpConsent google />
                   <div className="flex items-center gap-3" role="separator">
                     <span className="h-px flex-1 bg-border" />
                     <span className="text-xs text-muted-foreground">or use your email</span>
@@ -267,6 +270,7 @@ export default function Auth() {
                 <Button type="submit" className="w-full" disabled={busy}>
                   {busy ? "Please wait..." : title}
                 </Button>
+                {mode === "sign_up" && <SignUpConsent />}
               </form>
 
               {/* Mode switching */}
@@ -302,4 +306,10 @@ export default function Auth() {
       </Card>
     </div>
   );
+}
+
+function SignUpConsent({ google = false }: { google?: boolean }) {
+  const text = google ? SIGN_UP_CONSENT.text.replace('By creating an account you confirm', 'If this creates an account, you confirm') : SIGN_UP_CONSENT.text;
+  const prefix = text.split('Terms of use')[0];
+  return <p className="text-[13px] text-center text-muted-foreground">{prefix}<a href={LEGAL.termsUrl} target="_blank" rel="noopener noreferrer" className="underline">Terms of use</a> and <a href={LEGAL.privacyUrl} target="_blank" rel="noopener noreferrer" className="underline">Privacy policy</a>. {SIGN_UP_CONSENT.sharing}</p>;
 }

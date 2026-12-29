@@ -7,6 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser } from "../_shared/user_auth.ts";
+import { keptFromNotes } from "../_shared/event_notes.ts";
 import { chunk } from "../_shared/group_rows.ts";
 
 type GateOk =
@@ -63,6 +64,13 @@ Deno.serve(async (req) => {
 
     // A key the client did not send must not be in the row.
     let rows: Record<string, unknown>[] = events.map((event: any) => ({ ...event }));
+
+    for (const row of rows) {
+      if (row.event_type === "catch" && row.kept_released == null) {
+        const kept = keptFromNotes(typeof row.notes === "string" ? row.notes : null);
+        if (kept !== null) row.kept_released = kept;
+      }
+    }
 
     if (g.via === "user") {
       if (events.length < 1 || events.length > MAX_EVENTS) {

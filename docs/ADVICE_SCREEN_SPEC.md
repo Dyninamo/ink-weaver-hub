@@ -125,3 +125,6 @@ re-open the card for one when tapped (re-asked, not replayed, so the plan and we
 
 Edit this file, then make the phone change and draft the Lovable prompt together, each citing the
 section changed. A Lovable prompt that touches the advice screen says how the phone matches it.
+
+## 320 Privacy and restored results
+The Ghillie requires recorded ai-1 agreement before a question is sent. Declining leaves the venue card unchanged. Objectors see the phone hidden-points line instead of shared catch points. Results restores rod average, methods, diary network, personal performance and Your record here beneath the common card when data exists.

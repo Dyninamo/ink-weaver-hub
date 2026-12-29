@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -29,6 +29,24 @@ export default function VenueOutreachDialog({
   contactEmail,
 }: Props) {
   const [email, setEmail] = useState(contactEmail || "");
+  const [preview, setPreview] = useState<{ status: string; subject?: string; body?: string; to?: string } | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  useEffect(() => {
+    setPreview(null); setPreviewError(null);
+    if (!open || !contactEmail) return;
+    let cancelled = false;
+    setPreviewLoading(true);
+    void supabase.functions.invoke("send-venue-report", { body: { session_id: sessionId, venue_id: venueId, preview: true } }).then(({ data, error }) => {
+      if (cancelled) return;
+      if (error) { console.error("Report preview failed:", error); setPreviewError("Couldn't load the report. Close and try again."); }
+      else if (!["preview", "cooldown", "opted_out"].includes(data?.status)) setPreviewError("Couldn't load the report. Close and try again.");
+      else setPreview(data);
+      setPreviewLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [open, contactEmail, sessionId, venueId]);
+  const blocked = preview?.status === "cooldown" || preview?.status === "opted_out";
   const [sending, setSending] = useState(false);
 
   async function handleSend() {
@@ -89,6 +107,11 @@ export default function VenueOutreachDialog({
               <p className="text-sm font-mono bg-muted/50 rounded px-3 py-2">
                 {contactEmail}
               </p>
+              {previewLoading && <p className="text-sm text-muted-foreground">Loading report…</p>}
+              {previewError && <p className="text-sm text-muted-foreground">{previewError}</p>}
+              {preview?.status === "cooldown" && <p className="text-sm">{venueName} was contacted recently — skipping</p>}
+              {preview?.status === "opted_out" && <p className="text-sm">{venueName} has opted out of emails</p>}
+              {preview?.status === "preview" && <><p className="text-sm text-muted-foreground">This is exactly what we will send. It includes your display name.</p><pre className="whitespace-pre-wrap text-xs bg-muted/50 rounded p-3 max-h-60 overflow-y-auto">{preview.subject}{"\n\n"}{preview.body}</pre></>}
             </>
           ) : (
             <>
@@ -113,10 +136,10 @@ export default function VenueOutreachDialog({
             >
               Skip
             </Button>
-            <Button
+            {!blocked && <Button
               className="flex-1 min-h-[44px]"
               onClick={handleSend}
-              disabled={sending || (!contactEmail && !email.trim())}
+              disabled={sending || (contactEmail ? previewLoading || preview?.status !== "preview" : !email.trim())}
             >
               {sending ? (
                 "Sending..."
@@ -125,7 +148,7 @@ export default function VenueOutreachDialog({
                   <Send className="h-4 w-4 mr-2" /> {contactEmail ? "Send Report" : "Suggest email"}
                 </>
               )}
-            </Button>
+            </Button>}
           </div>
         </div>
       </DialogContent>

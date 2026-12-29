@@ -449,6 +449,13 @@
       "when": 1798562905595,
       "tag": "0063_319_clear_unpaired_altitude",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1798563289394,
+      "tag": "0064_320_web_privacy_and_parity",
+      "breakpoints": true
     }
   ]
 }

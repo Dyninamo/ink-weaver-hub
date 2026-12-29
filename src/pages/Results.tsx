@@ -516,6 +516,14 @@ export default function Results() {
             );
 
   // ── 312: a get-venue-advice answer is shown by the one advice card, as on /queries ──
+  const pr = va?.personal_record ?? null;
+  const vaMonth = va?.date
+    ? new Date(va.date + "T12:00:00").toLocaleDateString("en-GB", { month: "long" })
+    : "this month";
+  const notRecorded = (v: string) => (v === "not_recorded" ? "not recorded" : v);
+  const hoursText = (h: { from: number; to: number }) => `${h.from}:00–${h.to + 1}:00`;
+  const nSessions = (n: number) => `${n} ${n === 1 ? "session" : "sessions"}`;
+
   const venueAdviceLayout = va && (
     <AdviceCard
       advice={va}
@@ -567,7 +575,57 @@ export default function Results() {
         )}
 
         {va ? (
-          venueAdviceLayout
+          <>
+          {venueAdviceLayout}
+          {rodAverageCard}
+          {methodsCard}
+          {diaryNetworkCard}
+          {personalCard}
+      {/* 284: the angler's own record here */}
+      {pr && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <User className="h-4 w-4" /> Your record here
+            </CardTitle>
+            <p className="text-xs text-muted-foreground">
+              {nSessions(pr.n_sessions)}, {pr.n_catches} fish here ({nSessions(pr.n_sessions_month)} in {vaMonth})
+            </p>
+          </CardHeader>
+          <CardContent className="pt-0 space-y-3">
+            {pr.contrast && (
+              <p className="text-sm px-3 py-2 rounded-md bg-primary/10 text-foreground">{pr.contrast}</p>
+            )}
+            {(pr.flies?.length ?? 0) > 0 && (
+              <div>
+                <p className="text-[10px] font-mono uppercase text-muted-foreground mb-1">Your top flies</p>
+                <p className="text-sm">{pr.flies.map((f) => `${f.fly} · ${f.n}`).join(", ")}</p>
+              </div>
+            )}
+            {(pr.depths?.length ?? 0) > 0 && (
+              <div>
+                <p className="text-[10px] font-mono uppercase text-muted-foreground mb-1">Your depths</p>
+                <p className="text-sm">{pr.depths.map((d) => `${d.depth_zone} · ${d.n}`).join(", ")}</p>
+              </div>
+            )}
+            {pr.best_hours && (
+              <div>
+                <p className="text-[10px] font-mono uppercase text-muted-foreground mb-1">Your best hours</p>
+                <p className="text-sm">Most fish {hoursText(pr.best_hours)}</p>
+              </div>
+            )}
+            {(pr.blended_flies?.length ?? 0) > 0 && (
+              <div>
+                <p className="text-[10px] font-mono uppercase text-muted-foreground mb-1">Best bets for you</p>
+                <p className="text-sm">{pr.blended_flies.map((f) => f.fly).join(", ")}</p>
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">Only you see this.</p>
+          </CardContent>
+        </Card>
+      )}
+
+          </>
         ) : (
           <>
             {/* Weather bar */}

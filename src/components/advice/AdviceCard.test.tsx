@@ -144,3 +144,9 @@ describe("AdviceCard", () => {
     expect(html).toContain('<span class="not-italic font-bold" style="color:#4A6741">STRONG</span>');
   });
 });
+
+it("objectors see the hidden-points explanation and no shared map", () => {
+  const a = { ...grafham, diary_detail: { points: [], points_hidden: "objected", month_points: 0, month_flies: [], depth_retrieve: [], catch_times: [], best_hours: null, n_catches: 3, n_sessions: 2 } } as VenueAdviceResponse;
+  const html = text(renderToStaticMarkup(<AdviceCard advice={a} />));
+  expect(html).toContain("Other anglers' catch points are hidden while you object to sharing your catches.");
+});

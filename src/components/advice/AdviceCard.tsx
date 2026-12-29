@@ -1,6 +1,7 @@
 // 312: the one advice card (313: in the house look, spec section 6), used by /queries and /results so the two cannot differ.
 // Sections, headings and order are those of docs/ADVICE_SCREEN_SPEC.md section 4; a section
 // with no content is left out. Screen size changes the layout only.
+import { OBJECTION } from "@/lib/legal";
 import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { VenueAdviceResponse } from "@/services/adviceService";
@@ -421,7 +422,8 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
           {diary.flies && <p className={PROSE}><span className={INK500}>Flies: </span>{diary.flies}</p>}
           {diary.methods.map((method, i) => <p key={i} className={PROSE}>{method}</p>)}
           {diary.bestHours && <p className={PROSE}>{diary.bestHours}</p>}
-          {wide && catchPoints.length > 0 && (
+          {a.diary_detail?.points_hidden === "objected" && <p className={`text-[11px] ${INK500}`}>{OBJECTION.pointsHidden}</p>}
+          {a.diary_detail?.points_hidden !== "objected" && wide && catchPoints.length > 0 && (
             <Suspense fallback={null}>
               <CatchMap
                 venueName={a.venue?.name ?? ""}

@@ -116,3 +116,6 @@
 - [x] 319: dry-run-first recursive admin sweep, missing-bucket deletion handling, private stripped photos, expiring shares/controls and direct Google push deployed.
 - [x] 319: review's shared-advice exclusion finding fixed using preserved session sharing stamp; 360 app tests and 48 Deno tests pass; response written.
 - [ ] 319 external: Claude supplies the redacted sender (MAIL_FROM unchanged), Nick adds FCM_SERVICE_ACCOUNT, master calls transcript removal and nightly file sweeps, removes phone transcript purge code and probes live. Web screens await publishing.
+
+- [x] 320: privacy agreements and objection migration 0064, full exports, exact report preview, local fonts/icons, catch outcome parity and restored Results applied; 380 app tests, 2 report tests and typecheck pass; review clean; three services deployed; response written.
+- [ ] 320 external: publish web changes, Claude probes live agreement/sign-up, objection, downloads and report preview/send. No browser/live-send checks or production dist scan run by Lovable, as requested for unit-only verification.

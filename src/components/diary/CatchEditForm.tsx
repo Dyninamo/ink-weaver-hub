@@ -19,6 +19,7 @@ import { CATCH_SPECIES, DEFAULT_CATCH_SPECIES } from "@/lib/catchSpecies";
 import { deriveFixFromTrail, type DerivedFix } from "@/lib/deriveFix";
 import { parseWeight, parseLength } from "@/lib/parseSize";
 import { isOfflineError } from "@/hooks/useOnlineStatus";
+import { readEventNotes, keptFromNotes, writeEventNotes } from "@/lib/diary/eventNotes";
 import { cn } from "@/lib/utils";
 
 const POSITIONS = ["point", "middle", "top dropper", "bob"];
@@ -111,10 +112,11 @@ export default function CatchEditForm({
   );
   const [position, setPosition] = useState<string>(initial?.rig_position ?? "");
   const [depth, setDepth] = useState<string>(initial?.depth_zone ?? "");
+  const parsedNotes = useMemo(() => readEventNotes(initial?.notes), [initial?.notes]);
   const [keptReleased, setKeptReleased] = useState<string>(
-    (initial as any)?.kept_released ?? "released"
+    (initial as any)?.kept_released ?? keptFromNotes(initial?.notes) ?? "released"
   );
-  const [notes, setNotes] = useState<string>(initial?.notes ?? "");
+  const [notes, setNotes] = useState<string>(parsedNotes.text ?? "");
   const [saving, setSaving] = useState(false);
 
   // Clamp time to session window
@@ -164,7 +166,7 @@ export default function CatchEditForm({
         fly_size: flySize ? Number(flySize) : null,
         rig_position: position || null,
         depth_zone: depth || null,
-        notes: notes.trim() || null,
+        notes: writeEventNotes(parsedNotes.extras, notes, keptReleased),
         latitude: resolvedLat,
         longitude: resolvedLon,
         gps_accuracy: resolvedAcc,

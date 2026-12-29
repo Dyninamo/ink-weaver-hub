@@ -1,3 +1,5 @@
+import { LEGAL, OBJECTION, aboutLinks } from "@/lib/legal";
+import { buildAccountExport, downloadExport } from "@/lib/diary/accountExport";
 import TwoStepSettings from "@/components/admin/TwoStepSettings";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -70,6 +72,10 @@ export default function Settings() {
   const [confirmDelete, setConfirmDelete] = useState(true);
   // 277: user_preferences.share_diary_for_advice; no row counts as on.
   const [shareDiary, setShareDiary] = useState(true);
+  const [objectedAt, setObjectedAt] = useState<string | null>(null);
+  const [objectionOpen, setObjectionOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [preparedExport, setPreparedExport] = useState<{ text: string; type: string; filename: string } | null>(null);
   const [shareDiaryReady, setShareDiaryReady] = useState(false);
   const [savingShareDiary, setSavingShareDiary] = useState(false);
 
@@ -118,7 +124,7 @@ export default function Settings() {
     (async () => {
       const { data, error } = await supabase
         .from("user_preferences")
-        .select("share_diary_for_advice")
+        .select("share_diary_for_advice, objected_at")
         .eq("user_id", user.id)
         .maybeSingle();
       if (cancelled) return;
@@ -128,6 +134,7 @@ export default function Settings() {
         return; // the switch stays disabled: never save over a value we could not read
       }
       setShareDiary(data?.share_diary_for_advice ?? true);
+      setObjectedAt(data?.objected_at ?? null);
       setShareDiaryReady(true);
     })();
     return () => { cancelled = true; };
@@ -218,24 +225,17 @@ export default function Settings() {
     }
   }
 
-  async function exportSessions() {
-    if (!user) return;
-    const { data, error } = await supabase
-      .from("fishing_sessions")
-      .select("*")
-      .eq("user_id", user.id);
-    if (error) {
-      toast.error("Export failed");
-      return;
-    }
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `itscatching-sessions-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success(`Exported ${data?.length ?? 0} sessions`);
+  async function exportDiary(kind: "catches" | "sessions" | "full") {
+    if (!user || exporting) return;
+    setExporting(true); setPreparedExport(null);
+    try {
+      const output = await buildAccountExport(user.id, kind);
+      const filename = `itscatching-${kind}-${new Date().toISOString().slice(0, 10)}.${kind === "full" ? "json" : "csv"}`;
+      setPreparedExport({ ...output, filename });
+      downloadExport(output.text, output.type, filename);
+      toast.success(`Exported ${output.n} sessions`);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Export failed"); }
+    finally { setExporting(false); }
   }
 
   // Auto-save behaviour toggles after first interaction
@@ -263,6 +263,10 @@ export default function Settings() {
       console.error("[Settings] could not save share_diary_for_advice:", error);
       setShareDiary(previous);
       toast.error(`Couldn't save that setting: ${error.message}`);
+    } else {
+      const { data, error: readError } = await supabase.from("user_preferences").select("share_diary_for_advice, objected_at").eq("user_id", user.id).maybeSingle();
+      if (readError) { console.error("Could not re-read sharing setting:", readError); toast.error("Couldn't load your diary sharing setting"); }
+      else { setShareDiary(data?.share_diary_for_advice ?? true); setObjectedAt(data?.objected_at ?? null); }
     }
   }
 
@@ -365,27 +369,6 @@ export default function Settings() {
           </div>
         </div>
 
-        {user && (
-          <div className="settings-row">
-            <div className="settings-row-main">
-              <div className="settings-row-label">Use my diary to improve advice for everyone</div>
-              <div className="settings-row-help">
-                Your entries are never shown to other anglers. Only what they show about where and
-                how fish were caught helps build advice. Turn this off and your diary is used for
-                your own advice only.
-              </div>
-            </div>
-            <div className="settings-row-control">
-              <Switch
-                checked={shareDiary}
-                disabled={!shareDiaryReady || savingShareDiary}
-                onCheckedChange={handleShareDiaryToggle}
-                aria-label="Use my diary to improve advice for everyone"
-              />
-            </div>
-          </div>
-        )}
-
         {/* Appearance */}
         <div className="settings-section-label">Appearance</div>
 
@@ -425,12 +408,10 @@ export default function Settings() {
 
         {/* Data */}
         <div className="settings-section-label">Data</div>
-        <NavRow
-          icon={<Download className="h-4 w-4" />}
-          label="Export sessions"
-          sub="Download a JSON copy of your sessions"
-          onClick={exportSessions}
-        />
+        <NavRow icon={<Download className="h-4 w-4" />} label="Export catches (CSV)" disabled={exporting} onClick={() => exportDiary("catches")} />
+        <NavRow icon={<Download className="h-4 w-4" />} label="Export sessions (CSV)" disabled={exporting} onClick={() => exportDiary("sessions")} />
+        <NavRow icon={<Download className="h-4 w-4" />} label="Full copy (JSON)" sub="Everything we hold for your account" disabled={exporting} onClick={() => exportDiary("full")} />
+        {preparedExport && <Button variant="outline" onClick={() => downloadExport(preparedExport.text, preparedExport.type, preparedExport.filename)}>Download ready file</Button>}
         <NavRow
           icon={<ShieldCheck className="h-4 w-4" />}
           label="What we store"
@@ -449,12 +430,20 @@ export default function Settings() {
           sub="A short tour of the diary."
           onClick={() => setHowOpen(true)}
         />
-        <NavRow
-          icon={<Mail className="h-4 w-4" />}
-          label="Get in touch"
-          sub={CONTACT_EMAIL}
-          onClick={() => window.location.assign(`mailto:${CONTACT_EMAIL}`)}
-        />
+        <div className="settings-section-label">About and legal</div>
+        {aboutLinks().map(link => <NavRow key={link.key} icon={<ShieldCheck className="h-4 w-4" />} label={link.title} sub={link.hint} onClick={() => {
+          if (link.key === "delete") navigate("/delete-account");
+          else if (link.url.startsWith("http")) window.open(link.url, "_blank", "noopener,noreferrer");
+          else window.location.assign(link.url);
+        }} />)}
+        <NavRow icon={<ShieldCheck className="h-4 w-4" />} disabled={!shareDiaryReady || savingShareDiary}
+          label={shareDiary !== false ? OBJECTION.rowTitle : OBJECTION.objectedTitle(objectedAt)}
+          sub={shareDiary !== false ? OBJECTION.rowHint : OBJECTION.withdrawHint}
+          onClick={() => { if (shareDiary !== false) setObjectionOpen(true); else void handleShareDiaryToggle(true); }} />
+        <AlertDialog open={objectionOpen} onOpenChange={setObjectionOpen}>
+          <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{OBJECTION.confirmTitle}</AlertDialogTitle><AlertDialogDescription>{OBJECTION.confirmBody}</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel autoFocus>Keep sharing</AlertDialogCancel><AlertDialogAction onClick={() => handleShareDiaryToggle(false)}>Object</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+        </AlertDialog>
 
         {/* Sign out */}
         {/* TODO: unsynced warning on sign-out (no offline queue infra yet) */}
@@ -569,17 +558,23 @@ export default function Settings() {
                 <li>Weather snapshots tied to each session</li>
                 <li>Your rig and fly selections</li>
                 <li>Account profile (name, email)</li>
+                <li>The positions of your catches, and your trail while a session is running</li>
               </ul>
             </div>
             <div>
+              <p className="font-medium text-foreground mb-1">Shared, without your name</p>
+              <p>The fishing record of your sessions (date, water and weather; for each catch its species, size, fly, method, time and position) helps build the advice and the venue catch maps for everyone. You can object in About and legal.</p>
+            </div>
+            <div><p className="font-medium text-foreground mb-1">Never shared</p><p>Your name, email address, notes, trail, photos and Ghillie questions.</p></div>
+            <div>
               <p className="font-medium text-foreground mb-1">We don't</p>
               <ul className="list-disc pl-5 space-y-0.5">
-                <li>Sell or share your location data</li>
+                <li>Sell your data</li>
                 <li>Track you across other sites</li>
-                <li>Use third-party advertising trackers</li>
+                <li>Use advertising trackers</li>
               </ul>
             </div>
-            <p className="text-xs">Questions? {CONTACT_EMAIL}</p>
+            <p className="text-xs"><a href={LEGAL.privacyUrl} target="_blank" rel="noopener noreferrer" className="underline">The privacy policy has the details.</a> Questions? {CONTACT_EMAIL}</p>
           </div>
           <DialogFooter>
             <Button onClick={() => setStorageOpen(false)}>Got it</Button>
@@ -621,11 +616,13 @@ export default function Settings() {
 }
 
 function NavRow({
+  disabled = false,
   icon,
   label,
   sub,
   onClick,
 }: {
+  disabled?: boolean;
   icon: React.ReactNode;
   label: string;
   sub?: string;
@@ -635,6 +632,7 @@ function NavRow({
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       className="w-full flex items-center gap-3 rounded-lg border border-border bg-card hover:bg-muted/40 px-3 py-2.5 text-left transition-colors mb-2"
     >
       <span className="h-8 w-8 rounded-md bg-muted flex items-center justify-center text-muted-foreground">

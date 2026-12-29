@@ -1,5 +1,8 @@
 // 312: the advice screen (docs/ADVICE_SCREEN_SPEC.md). A question names a venue and a day;
 // the card comes from get-venue-advice and the written answer from ask-ghillie, asked together.
+import { useGhillieConsent } from "@/hooks/useGhillieConsent";
+import GhillieConsentDialog from "@/components/advice/GhillieConsentDialog";
+import { GHILLIE_CONSENT } from "@/lib/legal";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -61,6 +64,9 @@ export default function Queries() {
   const asked = (params.get("q") ?? "").trim();
   const pickedId = params.get("venue");
 
+  const consent = useGhillieConsent();
+  const [consentOpen, setConsentOpen] = useState(false);
+  const [declined, setDeclined] = useState(false);
   const [draft, setDraft] = useState("");
   const [askNo, setAskNo] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -117,9 +123,11 @@ export default function Queries() {
     },
   });
 
+  useEffect(() => { if (ready && consent.ready && !consent.agreed && !declined) setConsentOpen(true); }, [ready, consent.ready, consent.agreed, declined]);
+
   const ghillieQ = useQuery({
     queryKey: ["ask-ghillie", asked, venueId, parsed.iso, askNo],
-    enabled: ready,
+    enabled: ready && consent.agreed,
     retry: false,
     staleTime: Infinity,
     queryFn: async () => {
@@ -152,7 +160,7 @@ export default function Queries() {
     if (ghillieQ.dataUpdatedAt) queryClient.invalidateQueries({ queryKey: ["recent-ghillie-questions"] });
   }, [ghillieQ.dataUpdatedAt, queryClient]);
 
-  const ghillie: GhillieAnswer | null = !ready
+  const ghillie: GhillieAnswer | null = !ready || !consent.agreed
     ? null
     : ghillieQ.isError
     ? { status: "failed" }
@@ -173,6 +181,7 @@ export default function Queries() {
       else next.delete("venue");
     }
     setParams(next);
+    setDeclined(false);
     setAskNo((n) => n + 1); // asked again, even when the words are the same
     setDraft("");
     setPickerOpen(false);
@@ -310,6 +319,8 @@ export default function Queries() {
           )}
         </div>
 
+        <GhillieConsentDialog open={consentOpen} onDecline={() => { setConsentOpen(false); setDeclined(true); }} onAgree={async () => { if (await consent.agree()) setConsentOpen(false); }} />
+        {ready && consent.ready && !consent.agreed && <p className="text-sm text-muted-foreground">{GHILLIE_CONSENT.off} <Button size="sm" variant="outline" onClick={() => setConsentOpen(true)}>{GHILLIE_CONSENT.offButton}</Button></p>}
         {/* The answer */}
         {asked && !inWindow && (
           <Card>

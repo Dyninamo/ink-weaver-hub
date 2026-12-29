@@ -335,6 +335,7 @@ export interface VenueAdviceResponse {
   slice_built_at?: string | null
   /** 284: what shared diaries show at this venue; null when there is nothing. Same for everyone. */
   diary_detail?: {
+    points_hidden?: "objected"
     points: { latitude: number; longitude: number; month: number; year: number; species?: string | null; fly_name?: string | null }[]
     month_points: number
     month_flies: { fly: string; n: number }[]
