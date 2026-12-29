@@ -36,7 +36,7 @@ export interface FishingSession {
 export interface SessionEvent {
   id: string;
   session_id: string;
-  event_type: 'catch' | 'blank' | 'change' | 'got_away';
+  event_type: 'catch' | 'blank' | 'change' | 'got_away' | 'tip';
   /** NULL when the event has no recorded time. */
   event_time: string | null;
   sort_order: number;
@@ -562,6 +562,7 @@ export async function getSessionEvents(sessionId: string) {
     .from('session_events')
     .select(PRECISE_EVENT_POSITIONS)
     .eq('session_id', sessionId)
+    .neq('event_type', 'tip')
     .order('sort_order', { ascending: true });
   if (error) throw error;
   return data as unknown as SessionEvent[];

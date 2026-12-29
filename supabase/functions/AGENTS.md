@@ -13,3 +13,5 @@
 - In `get-venue-advice`, 311's fly order and filters (`fly_month_rank`, `-f7`) run only when `FLY_LISTS_V7` is true, and a cell with no rank rows keeps the 309 lists. Why: rollback, and never an empty list (311).
 - `ask-ghillie` takes its facts only from a `get-venue-advice` answer fetched with the caller's token (prompt text built in `ask-ghillie/logic.ts`, no Deno use), or `fly_month_rank` with no venue; no answer is served twice (314), and dates reach Claude only through `dateLine` (written out, never ISO). Why: a second advice path invented details (312).
 - Advice pressure is sea level only, through `advicePressure` (`get-venue-advice/pressure.ts`). Why: the bands are sea-level thresholds and a venue-height figure reads "low" every day on high ground (314).
+
+- Wave 1 server modules use owner-only follows/devices, service-written incident claims and the shared push message contract; tips are filtered before the shared summary writer. Why: phone alerts and incident retries must not leak data or alter fishing figures (316).

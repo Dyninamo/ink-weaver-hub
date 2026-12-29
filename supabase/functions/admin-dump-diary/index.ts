@@ -26,7 +26,7 @@ const ALLOWED_TABLES = new Set([
   // 297: master diffs provisional venues, which the anon key cannot see
   "venues_new",
   // 310: which accounts were deleted and which shared sessions master keeps (no user id)
-  "account_deletions",
+  "account_deletions", "followed_waters",
 ]);
 
 // 286: positions stored as `real` are printed by the API with 6 significant digits (about 11 m).
@@ -35,6 +35,7 @@ const ALLOWED_TABLES = new Set([
 // positions are double precision already, so their `*` is complete.
 // 296: tables whose key is not `id`.
 const ORDER_KEYS: Record<string, string[]> = {
+  followed_waters: ["user_id", "venue_id"],
   venue_requests: ["request_id"],
   venue_aliases: ["alias_norm", "venue_id"],
   venues_new: ["venue_id"],

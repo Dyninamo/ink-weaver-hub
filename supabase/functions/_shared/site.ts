@@ -6,3 +6,5 @@ export const MAIL_FROM = Deno.env.get("MAIL_FROM") ?? "It's Catching <hello@itsc
 export const CONTACT_EMAIL = Deno.env.get("CONTACT_EMAIL") ?? "hello@itscatching.uk";
 // Sent to the Environment Agency and other gauge services so they can see who is calling.
 export const RIVER_USER_AGENT = `itscatching-river-conditions/1.0 (+${SITE_URL})`;
+
+export const INCIDENT_FALLBACK_EMAIL = Deno.env.get("INCIDENT_FALLBACK_EMAIL") ?? "hello@itscatching.fish";

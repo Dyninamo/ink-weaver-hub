@@ -1657,6 +1657,58 @@ export type Database = {
           },
         ]
       }
+      followed_waters: {
+        Row: {
+          closures: boolean | null
+          followed_at: string | null
+          good_conditions: boolean | null
+          level_above_m: number | null
+          level_below_m: number | null
+          rising_fast: boolean | null
+          updated_at: string | null
+          user_id: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          closures?: boolean | null
+          followed_at?: string | null
+          good_conditions?: boolean | null
+          level_above_m?: number | null
+          level_below_m?: number | null
+          rising_fast?: boolean | null
+          updated_at?: string | null
+          user_id?: string
+          venue_id: string
+        }
+        Update: {
+          closures?: boolean | null
+          followed_at?: string | null
+          good_conditions?: boolean | null
+          level_above_m?: number | null
+          level_below_m?: number | null
+          rising_fast?: boolean | null
+          updated_at?: string | null
+          user_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "followed_waters_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "followed_waters_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues_new"
+            referencedColumns: ["venue_id"]
+          },
+        ]
+      }
       gauge_bands: {
         Row: {
           built_at: string | null
@@ -1846,6 +1898,63 @@ export type Database = {
           id?: number
         }
         Relationships: []
+      }
+      incident_reports: {
+        Row: {
+          accuracy_m: number | null
+          created_at: string | null
+          forward_payload: Json | null
+          forwarded_at: string | null
+          forwarded_to: string[] | null
+          id: string
+          kind: string
+          latitude: number | null
+          longitude: number | null
+          note: string | null
+          photo_count: number | null
+          user_id: string
+          venue_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accuracy_m?: number | null
+          created_at?: string | null
+          forward_payload?: Json | null
+          forwarded_at?: string | null
+          forwarded_to?: string[] | null
+          id: string
+          kind: string
+          latitude?: number | null
+          longitude?: number | null
+          note?: string | null
+          photo_count?: number | null
+          user_id?: string
+          venue_id?: string | null
+        }
+        Update: {
+          accuracy_m?: number | null
+          created_at?: string | null
+          forward_payload?: Json | null
+          forwarded_at?: string | null
+          forwarded_to?: string[] | null
+          id?: string
+          kind?: string
+          latitude?: number | null
+          longitude?: number | null
+          note?: string | null
+          photo_count?: number | null
+          user_id?: string
+          venue_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incident_reports_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       leaderboard_entries: {
         Row: {
@@ -2645,6 +2754,45 @@ export type Database = {
           year_decay?: number
         }
         Relationships: []
+      }
+      push_devices: {
+        Row: {
+          app_version: string | null
+          id: string
+          last_seen_at: string | null
+          platform: string | null
+          registered_at: string | null
+          token: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_version?: string | null
+          id?: string
+          last_seen_at?: string | null
+          platform?: string | null
+          registered_at?: string | null
+          token: string
+          user_id?: string
+        }
+        Update: {
+          app_version?: string | null
+          id?: string
+          last_seen_at?: string | null
+          platform?: string | null
+          registered_at?: string | null
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_devices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       queries: {
         Row: {
@@ -3842,6 +3990,10 @@ export type Database = {
           species: string | null
           spot: string | null
           style: string | null
+          tip_body: string | null
+          tip_fly: string | null
+          tip_kind: string | null
+          tip_title: string | null
           voice_transcript: string | null
           weight_display: string | null
           weight_lb: number | null
@@ -3906,6 +4058,10 @@ export type Database = {
           species?: string | null
           spot?: string | null
           style?: string | null
+          tip_body?: string | null
+          tip_fly?: string | null
+          tip_kind?: string | null
+          tip_title?: string | null
           voice_transcript?: string | null
           weight_display?: string | null
           weight_lb?: number | null
@@ -3969,6 +4125,10 @@ export type Database = {
           species?: string | null
           spot?: string | null
           style?: string | null
+          tip_body?: string | null
+          tip_fly?: string | null
+          tip_kind?: string | null
+          tip_title?: string | null
           voice_transcript?: string | null
           weight_display?: string | null
           weight_lb?: number | null
@@ -6895,6 +7055,7 @@ export type Database = {
           has_diary: boolean
           has_passport: boolean
           has_reports: boolean
+          incident_email: string | null
           is_active: boolean
           is_club: boolean | null
           is_day_ticket: boolean | null
@@ -6953,6 +7114,7 @@ export type Database = {
           has_diary?: boolean
           has_passport?: boolean
           has_reports?: boolean
+          incident_email?: string | null
           is_active?: boolean
           is_club?: boolean | null
           is_day_ticket?: boolean | null
@@ -7010,6 +7172,7 @@ export type Database = {
           has_diary?: boolean
           has_passport?: boolean
           has_reports?: boolean
+          incident_email?: string | null
           is_active?: boolean
           is_club?: boolean | null
           is_day_ticket?: boolean | null
@@ -7689,6 +7852,10 @@ export type Database = {
         Returns: boolean
       }
       can_see_venue_id: { Args: { p_venue_id: string }; Returns: boolean }
+      claim_incident_report: {
+        Args: { p_report: Json; p_user: string }
+        Returns: Json
+      }
       clear_table: { Args: { target_table: string }; Returns: undefined }
       consume_ai_quota: {
         Args: { p_function: string; p_limit: number; p_user: string }
@@ -7782,6 +7949,10 @@ export type Database = {
       recompute_venue_stats: { Args: { p_venue: string }; Returns: Json }
       record_reference_value: {
         Args: { p_category: string; p_value: string; p_venue?: string }
+        Returns: undefined
+      }
+      register_push_device: {
+        Args: { p_app_version: string; p_platform: string; p_token: string }
         Returns: undefined
       }
       reject_venue: {

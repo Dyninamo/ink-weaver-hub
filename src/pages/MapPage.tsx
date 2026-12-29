@@ -180,6 +180,7 @@ export default function MapPage() {
         .from('session_events')
         .select('session_id, event_type, latitude:latitude::float8, longitude:longitude::float8, sort_order, event_time')
         .in('session_id', sessionIds)
+        .neq('event_type', 'tip')
         .order('sort_order', { ascending: true });
       if (cancelled) return;
       const grouped: Record<string, { latitude: number; longitude: number; isCatch: boolean }[]> = {};

@@ -421,6 +421,20 @@
       "when": 1798560984153,
       "tag": "0059_315_gauge_bands_and_closed_days",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798561436687,
+      "tag": "0060_316_wave1_server_contracts",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798561559879,
+      "tag": "0061_316_preserve_full_follow_lists_and_retry_payload",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 // Prompt 310 Task 2.2 — the rules and the step order of delete-account.
 // No Deno or network use: the tests import this file, so tested code is deployed code.
 
-export const BUCKETS = ["notable-fish", "avatars", "session-transcripts", "diary-logs"];
+export const BUCKETS = ["notable-fish", "avatars", "session-transcripts", "diary-logs", "incident-photos"];
 export const PAGE = 1000;
 
 export type Source = "app" | "web";

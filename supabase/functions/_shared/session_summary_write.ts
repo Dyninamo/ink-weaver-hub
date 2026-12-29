@@ -98,7 +98,7 @@ export async function writeSessionSummary(supabase: any, session: any, fixtures:
     }
   }
 
-  const { data: events, error: eventsErr } = await supabase
+  const { data: allEvents, error: eventsErr } = await supabase
     .from('session_events')
     .select('*')
     .eq('session_id', sessionId)
@@ -106,6 +106,9 @@ export async function writeSessionSummary(supabase: any, session: any, fixtures:
     .order('event_time', { ascending: true, nullsFirst: false })
     .order('sort_order', { ascending: true })
   if (eventsErr) throw new Error(`Events fetch failed: ${eventsErr.message}`)
+
+  // Tips never feed allocation, totals, setup changes or fallback weather.
+  const events = (allEvents || []).filter((e: any) => e.event_type !== 'tip')
 
   // Segment weather_log into weather periods and allocate events to them (session_allocation.ts)
   const { weatherPeriods, totalFish: allocatedFish, setupChanges, weatherLog } = summariseSession(session, events || [])

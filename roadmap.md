@@ -105,3 +105,6 @@
 
 - [x] 315: water-specific read text, gauge bands (0059), closed weekdays/dates, closed/thin answers and fly bans applied; both services deployed; 299 app tests, 36 Deno tests (including 81 plan cases) pass; no live tests as requested.
 - [ ] 315 external checks: master publishes gauge_bands and closed_days, registers venue_slices for deletes and probes the live services; card changes remain in 317.
+
+- [x] 316: private follows and push devices, incident claims/forwarding/photos, uncounted session tips applied (0060–0061); six services deployed; 322 app tests and 39 Deno tests pass; response written.
+- [ ] 316 pending: Firebase connection not configured (sender returns 503); master publishes incident_email, and Claude probes registrations, 30-follow cap/merges, quota/concurrency, real sends and account cleanup. No live testing performed as requested.
