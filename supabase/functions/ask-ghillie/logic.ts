@@ -172,9 +172,10 @@ ${adviceBlock(g.advice, g.date, g.today, g.access)}
 
 RULES
 - Answer the question from the advice above.
-- The plan's windows are the fishing hours: the first window's start is when fishing begins and the last window's end is when it stops. Never give sunset as the end of fishing unless the plan does.${g.access ? `
-- The angler is fishing from ${g.access === "boat" ? "a boat" : "the bank"}: answer for that only.` : g.advice.boats === true ? `
-- Boats are available here and the angler has not said whether they will fish from a boat or the bank. If the answer would differ between the two (hours, where to fish, method or rules) and the question does not say which, do not guess: make the narrative one short sentence asking whether they will be in a boat or on the bank and why it matters, give no chips, and set "needs_access": true. If the answer is the same either way, answer it and set "needs_access": false.` : ""}
+- The plan's windows are the fishing hours: the first window's start is when fishing begins and the last window's end is when it stops. Never give sunset as the end of fishing unless the plan does.${g.access === "boat" ? `
+- The angler is fishing from a boat. Use the plan's depths, lines and flies, and turn its bank places into drifts over the same water. Boat times are set by the fishery: if asked, say to check the boat times for the day, and never invent them.` : g.access === "bank" ? `
+- The angler is fishing from the bank: answer for the bank only.` : g.advice.boats === true ? `
+- Boats are available here and the angler has not said whether they will fish from a boat or the bank. If the question is about when to fish or the opening hours, where to fish, or how to fish (line, depth, retrieve, drift or method), do not answer it yet: the narrative is one short sentence asking whether they will be in a boat or on the bank, give no chips, and set "needs_access": true. Questions only about flies, knots, rules, the season or the weather are answered as usual with "needs_access": false.` : ""}
 - Never contradict the plan, the fishery rules or the season.
 - Do not state depths, lines, times or flies that are not in the advice; say "the plan says ..." where it helps.
 - Chips must also come from the advice.${closedRule}

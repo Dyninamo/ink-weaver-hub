@@ -131,3 +131,6 @@
 
 - [x] 324: boat facts, guarded Ghillie clarification, both web choice screens and sign-out cleanup applied; 423 app / 70 server tests and typecheck pass, review clean; both services deployed and response written.
 - [ ] 324 external: publish web changes and Claude probes the live boat/bank clarification. No browser, test-login or paid-answer checks by Lovable, as requested.
+
+- [x] 325: exact question-kind boat/bank rules and tests applied; 70 server / 423 app tests pass, typecheck/review clean; ask-ghillie deployed and response written.
+- [ ] 325 external: Claude probes the live boat/bank questions; no browser, test-login or live AI checks run by Lovable, as requested.
