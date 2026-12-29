@@ -60,6 +60,27 @@ const num = (v: unknown): number | null => (typeof v === "number" && Number.isFi
 const hhmm = (v: unknown): string => (typeof v === "string" && /T\d{2}:\d{2}/.test(v) ? v.slice(11, 16) : cut(v, 5));
 const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 
+/** 327: minutes since midnight from 'HH:MM' or an ISO time; null when unreadable. */
+const mins = (v: unknown): number | null => {
+  const s = hhmm(v);
+  return /^\d{2}:\d{2}$/.test(s) ? Number(s.slice(0, 2)) * 60 + Number(s.slice(3)) : null;
+};
+/** 327: "Fishing hours (from the plan): 07:30 to 16:38; fishing ends 42 minutes after sunset (15:56)." */
+export function fishingHoursLine(plan: any[], sunset: unknown): string {
+  const rows = plan.filter((r) => mins(r?.from) != null && mins(r?.to) != null);
+  if (!rows.length) return "";
+  const start = hhmm(rows[0].from), end = hhmm(rows[rows.length - 1].to);
+  let line = `Fishing hours (from the plan): ${start} to ${end}`;
+  const set = mins(sunset), e = mins(end);
+  if (set != null && e != null) {
+    const d = e - set, n = Math.abs(d);
+    const amount = n >= 60 ? `${Math.floor(n / 60)} h ${n % 60} min` : `${n} minutes`;
+    line += d === 0 ? `; fishing ends at sunset (${hhmm(sunset)})`
+      : `; fishing ends ${amount} ${d > 0 ? "after" : "before"} sunset (${hhmm(sunset)})`;
+  }
+  return `${line}.`;
+}
+
 // deno-lint-ignore no-explicit-any
 type Advice = Record<string, any>;
 
@@ -113,6 +134,8 @@ export function adviceBlock(a: Advice, date: string, today?: string, access?: "b
 
   const plan = list(a.tactical_plan);
   if (plan.length) {
+    const hours = !closed ? fishingHoursLine(plan, a.weather?.sunset ?? a.sunset) : "";
+    if (hours) out.push(hours);
     out.push("Tactical plan:");
     for (const r of plan.slice(0, 8)) {
       const notes = list(r?.notes).map((n) => cut(n, 120)).filter(Boolean).join("; ");
@@ -180,7 +203,7 @@ ${adviceBlock(g.advice, g.date, g.today, g.access)}
 
 RULES
 - Answer the question from the advice above.
-- The plan's windows are the fishing hours: the first window's start is when fishing begins and the last window's end is when it stops. Never give sunset as the end of fishing unless the plan does.${g.access === "boat" ? `
+- When fishing begins and ends comes from the "Fishing hours" line only. If you mention sunset, use that line's words about it exactly ("42 minutes after sunset"); never work out yourself whether a time is before or after sunset, and never give sunset as the end of fishing.${g.access === "boat" ? `
 - The angler is fishing from a boat. Use the plan's depths, lines and flies, and turn its bank places into drifts over the same water. Boat times are set by the fishery: if asked, say to check the boat times for the day, and never invent them.` : g.access === "bank" ? `
 - The angler is fishing from the bank: answer for the bank only.` : g.advice.boats === true ? `
 - Boats are available here and the angler has not said whether they will fish from a boat or the bank. If the question is about when to fish or the opening hours, where to fish, or how to fish (line, depth, retrieve, drift or method), do not answer it yet: the narrative is one short sentence asking whether they will be in a boat or on the bank, give no chips, and set "needs_access": true. Questions only about flies, knots, rules, the season or the weather are answered as usual with "needs_access": false.` : ""}

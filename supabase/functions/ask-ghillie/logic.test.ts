@@ -1,11 +1,42 @@
 // 312. Run: deno test --allow-read supabase/functions/ask-ghillie/logic.test.ts
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { adviceBlock, buildSystemPrompt, checkDate, dateLine, londonToday, isHoursQuestion, ACCESS_HOURS_QUESTION, isClosed } from "./logic.ts";
+import { adviceBlock, buildSystemPrompt, checkDate, dateLine, londonToday, isHoursQuestion, ACCESS_HOURS_QUESTION, isClosed, fishingHoursLine } from "./logic.ts";
 
 const fixture = JSON.parse(
   await Deno.readTextFile(new URL("../../../src/lib/shared/fixtures/get_venue_advice_grafham_20261213.json", import.meta.url)),
 );
 const NOW = new Date("2026-12-11T15:00:00Z");
+
+Deno.test("327: fishing ends 42 minutes after sunset, not before", () => {
+  assertEquals(fishingHoursLine([{ from: "07:30", to: "11:04" }, { from: "15:11", to: "16:38" }], "2026-12-31T15:56"),
+    "Fishing hours (from the plan): 07:30 to 16:38; fishing ends 42 minutes after sunset (15:56).");
+});
+Deno.test("327: fishing ends before sunset", () => {
+  assert(fishingHoursLine([{ from: "07:30", to: "15:30" }], "15:56").includes("26 minutes before sunset"));
+});
+Deno.test("327: sunset difference over an hour", () => {
+  assert(fishingHoursLine([{ from: "07:30", to: "17:10" }], "15:56").includes("1 h 14 min after sunset"));
+});
+Deno.test("327: fishing ends exactly at sunset", () => {
+  assert(fishingHoursLine([{ from: "07:30", to: "15:56" }], "15:56").includes("ends at sunset"));
+});
+Deno.test("327: no sunset gives only plan hours", () => {
+  assertEquals(fishingHoursLine([{ from: "07:30", to: "16:38" }], undefined), "Fishing hours (from the plan): 07:30 to 16:38.");
+});
+Deno.test("327: empty or unreadable plan gives no hours", () => {
+  assertEquals(fishingHoursLine([], "15:56"), "");
+  assertEquals(fishingHoursLine([{ from: "unknown", to: "16:38" }], "15:56"), "");
+});
+Deno.test("327: Grafham block supplies calculated hours and prompt forbids time arithmetic", () => {
+  const block = adviceBlock(fixture, "2026-12-13");
+  assert(block.includes("Fishing hours (from the plan): 07:21 to 16:30; fishing ends 42 minutes after sunset (15:48)."));
+  const prompt = buildSystemPrompt({ kind: "advice", advice: fixture, date: "2026-12-13" });
+  assert(prompt.includes("never work out yourself whether a time is before or after sunset"));
+  assert(!prompt.includes("Never give sunset as the end of fishing unless the plan does."));
+});
+Deno.test("327: closed water skips fishing hours even with a leftover plan", () => {
+  assert(!adviceBlock({ ...fixture, season_status: { open: false } }, "2026-12-13").includes("Fishing hours (from the plan):"));
+});
 
 for (const question of ["is grafham open on thursday and until what time", "what are the hours tomorrow", "how late can I fish", "what time does it close"]) {
   Deno.test(`326: hours question detected: ${question}`, () => assertEquals(isHoursQuestion(question), true));
@@ -158,6 +189,7 @@ Deno.test("324: unknown boat availability never asks", () => {
 Deno.test("324: every advice prompt uses plan windows, not sunset, for fishing hours", () => {
   for (const boats of [true, false, undefined]) {
     const prompt = buildSystemPrompt({ kind: "advice", advice: { ...fixture, boats }, date: "2026-12-30" });
-    assert(prompt.includes("Never give sunset as the end of fishing unless the plan does."));
+    assert(prompt.includes('When fishing begins and ends comes from the "Fishing hours" line only.'));
+    assert(prompt.includes("never give sunset as the end of fishing."));
   }
 });

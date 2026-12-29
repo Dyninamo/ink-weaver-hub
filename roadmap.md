@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] 327: computed fishing-hours/sunset line and prompt rule applied; 86 server / 423 app tests pass, typecheck/review clean; ask-ghillie deployed and response written.
+- [ ] 327 external: Claude probes live fishing-hours answers; no live calls or test-login checks by Lovable, as requested.
+
 - [x] 326: fixed opening-hours boat/bank clarification before quota applied; 78 server / 423 app tests pass, typecheck and review clean; ask-ghillie deployed and response written.
 - [ ] 326 external: Claude probes opening-hours clarification live; no live calls or test-login checks by Lovable, as requested.
 
