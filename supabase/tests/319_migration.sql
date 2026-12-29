@@ -3,7 +3,7 @@ ALTER TABLE public.session_summaries ALTER COLUMN user_id DROP NOT NULL;
 CREATE OR REPLACE FUNCTION public._km(lat1 float8,lon1 float8,lat2 float8,lon2 float8) RETURNS float8
 LANGUAGE sql IMMUTABLE STRICT SET search_path=public AS $fn$
  SELECT 6371 * 2 * asin(sqrt(least(1.0,greatest(0.0,
- power(sin(radians(lat2-lat1)/2),2)+cos(radians(lat1))*cos(radians(lat2))*power(sin(radians(lon2-lon1)/2),2))));
+ power(sin(radians(lat2-lat1)/2),2)+cos(radians(lat1))*cos(radians(lat2))*power(sin(radians(lon2-lon1)/2),2)))));
 $fn$;
 REVOKE EXECUTE ON FUNCTION public._km(float8,float8,float8,float8) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public._km(float8,float8,float8,float8) TO service_role;
