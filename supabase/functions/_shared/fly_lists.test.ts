@@ -22,6 +22,14 @@ Deno.test("filterVenueFlies: month grade, bans and one spelling per fly", () => 
     { name: "Diawl Bach" }, { name: "Booby" }, { name: "Snake" }, { name: "Alexandra", aliases: ["alex"] },
     { name: "Damsel Nymph" }, { name: "Mayfly" },
   ]);
-  const out = filterVenueFlies(flies, rows, catalogue, ["buoyant_lure", "tandem_lure"]);
+  const out = filterVenueFlies(flies, rows, catalogue, ["buoyant_lure", "snakes"]);
   assertEquals(out.map((f) => f.n), ["alex", "Damsel Nymphs", "Local Special"]);
+});
+
+Deno.test("name fallback: a snake is not a tandem, a FAB is not a booby", () => {
+  const flies = ["Mini Snake", "Blob FAB", "Tandem Cat", "Double-hook Minkie"].map((n) => ({ n }));
+  const names = (bans: string[]) => filterVenueFlies(flies, [], catalogueIndex([]), bans).map((f) => f.n);
+  assertEquals(names(["tandem_lure"]), ["Mini Snake", "Blob FAB"]);
+  assertEquals(names(["buoyant_lure"]), ["Mini Snake", "Blob FAB", "Tandem Cat", "Double-hook Minkie"]);
+  assertEquals(names(["snakes"]), ["Blob FAB", "Tandem Cat", "Double-hook Minkie"]);
 });

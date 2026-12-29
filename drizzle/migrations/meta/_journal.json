@@ -414,6 +414,13 @@
       "when": 1797011710728,
       "tag": "0058_314_clear_venue_advice_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798560984153,
+      "tag": "0059_315_gauge_bands_and_closed_days",
+      "breakpoints": true
     }
   ]
 }

@@ -58,14 +58,18 @@ export function waterKindFor(archetype: string): string {
 /** Read of the day. Every sentence rests on a figure in `daily`; a missing figure says nothing. */
 // 309: `opts.eight` uses the plan file's eight season buckets (pass the latitude-shifted month),
 // and the grayling sentence is said only when `opts.grayling` is true. Without `opts`: as before.
-export function buildReadText(daily: DailyForecast, month: number, opts?: { eight?: boolean; grayling?: boolean }): string {
+export function buildReadText(daily: DailyForecast, month: number, opts?: { eight?: boolean; grayling?: boolean; water?: 'river' | 'stillwater'; boats?: number | null }): string {
   const tmax = daily.temp_max_c, tmean = daily.temp_avg_c, wind = daily.wind_max_mph
   const windDir = daily.wind_direction, cloud = daily.cloud_pct, precip = daily.precip_mm ?? 0
   const f1 = (x: number | null | undefined) => x == null ? '?' : x.toFixed(1)
   const parts: string[] = []
   if (opts?.eight) {
     if ([11, 12, 1, 2].includes(month)) {
-      parts.push(opts.grayling
+      if (opts.water === 'river') parts.push(opts.grayling
+        ? 'Cold-water conditions. Grayling feed best around the middle of the day; fish slow and deep in the steadier pools.'
+        : 'Cold-water conditions. Fish slow and deep in the steadier pools.')
+      else if (opts.water === 'stillwater') parts.push('Cold-water conditions. Slow retrieves, fished deep.')
+      else parts.push(opts.grayling
         ? 'Cold-water conditions. Grayling focus on rivers, slow-retrieve tactics on stillwaters.'
         : 'Cold-water conditions. Slow-retrieve tactics on stillwaters.')
     } else if (month === 3 || month === 4) {
@@ -102,11 +106,19 @@ export function buildReadText(daily: DailyForecast, month: number, opts?: { eigh
   else if (cloud != null) parts.push('Bright conditions — fish deeper, use smaller flies, stalk shaded areas.')
   if (wind != null) {
     const from = windDir != null ? ` from the ${windCardinal(windDir)}` : ''
-    if (wind > 15) parts.push(`Strong wind up to ${Math.round(wind)} mph${from} — drifts will be fast, boat control difficult; bank anglers should fish the downwind shore where food concentrates.`)
+    const mph = Math.round(wind)
+    if (opts?.eight && opts.water === 'river' && wind > 10) parts.push(wind > 15
+      ? `Strong wind up to ${mph} mph${from} — fish the sheltered bank and the lower runs; heavier flies turn over better.`
+      : `Moderate wind up to ${mph} mph${from} — a ripple on the pools helps hide you; keep casts short and accurate.`)
+    else if (wind > 15) parts.push(opts?.eight && opts.water === 'stillwater' && opts.boats !== 1
+      ? `Strong wind up to ${mph} mph${from} — fish the downwind shore where food concentrates.`
+      : `Strong wind up to ${Math.round(wind)} mph${from} — drifts will be fast, boat control difficult; bank anglers should fish the downwind shore where food concentrates.`)
     else if (wind > 10) parts.push(`Moderate wind up to ${Math.round(wind)} mph${from} — good for wind-lane tactics; fish the downwind end of drifts.`)
     else parts.push(`Light wind (${Math.round(wind)} mph${from}) — delicate presentation matters, fish can see you easily.`)
   }
-  if (precip > 5) parts.push(`Significant rain expected (${precip.toFixed(1)} mm) — water will rise and colour; weighted patterns become key.`)
+  if (precip > 5) parts.push(opts?.eight && opts.water === 'stillwater'
+    ? `Significant rain expected (${precip.toFixed(1)} mm).`
+    : `Significant rain expected (${precip.toFixed(1)} mm) — water will rise and colour; weighted patterns become key.`)
   else if (precip > 0.5) parts.push(`Light rain (${precip.toFixed(1)} mm) — little effect.`)
   return parts.join(' ')
 }

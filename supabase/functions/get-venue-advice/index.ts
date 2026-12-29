@@ -5,7 +5,7 @@ import { requireUser } from "../_shared/user_auth.ts";
 import { pickUsableVenue } from "../_shared/venue_visibility.ts";
 import { buildReadText, buildTacticalPlan, filterFliesForMonth, planTextFiller, resolveArchetype, seasonBucket, waterKindFor } from "../_shared/advice_templates.ts";
 import { dayPlan } from "../_shared/plan_engine.ts";
-import { buildPlanDoc, closedUntilText, hasMeta, parseFacts, seasonStatus, type PlanDbRow, type SeasonStatus } from "../_shared/plan_venue.ts";
+import { buildPlanDoc, closedUntilText, dayStatus, parseClosedDays, hasMeta, parseFacts, seasonStatus, type PlanDbRow, type SeasonStatus } from "../_shared/plan_venue.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
 import { callAnthropic } from "../_shared/anthropic.ts";
 import { buildDiaryDetail, buildPersonalRecord, diaryFactsLine } from "./diary_detail.ts";
@@ -522,7 +522,7 @@ Deno.serve(async (req) => {
               'apikey': requireEnv('SUPABASE_ANON_KEY'),
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ venue_name: venue.name, lat: venue.latitude, lon: venue.longitude, date }),
+            body: JSON.stringify({ venue_name: venue.name, venue_id: venue.venue_id, lat: venue.latitude, lon: venue.longitude, date }),
             signal: AbortSignal.timeout(20000),
           }).then((r) => {
             if (!r.ok) console.error('river fetch failed: HTTP', r.status)
@@ -619,7 +619,7 @@ Deno.serve(async (req) => {
     let confidenceTier: string
     if (seasonalFlies.length >= 3 && confidence) {
       confidenceTier = 'venue-specific'
-    } else if (wtFlies.length >= 3) {
+    } else if (wtFlies.length >= 3 && (sliceResult?.data?.advice?.n ?? 0) >= 1) {
       confidenceTier = 'venue-blended'
     } else {
       confidenceTier = 'generic'
@@ -684,7 +684,7 @@ Deno.serve(async (req) => {
     }
 
     /* ── filter relevant weather effects ── */
-    let relevantEffects = weatherEffects
+    let relevantEffects = weather ? weatherEffects : []
     if (MATCH_V2 && ruleBands) {
       // 261: by variable and value; interaction rows only for temp_wind
       relevantEffects = weatherEffects.filter((e) =>
@@ -704,7 +704,7 @@ Deno.serve(async (req) => {
     }
 
     /* ── condition advice matching ── */
-    let relevantCondAdvice = condAdvice
+    let relevantCondAdvice = weather ? condAdvice : []
     if (MATCH_V2 && ruleBands) {
       // 261: by condition type and value, then by how far the rule moves the odds
       const rb = ruleBands
@@ -749,9 +749,10 @@ Deno.serve(async (req) => {
       const facts = parseFacts(PLAN_ENGINE_V6 ? factsResult?.data : null, venue)
       const rulesLine: string | null = PLAN_ENGINE_V6 ? (factsResult?.data?.rules_line ?? null) : null
       const gate: SeasonStatus = PLAN_ENGINE_V6 ? seasonStatus(facts.seasons, date) : { open: true, reopens: null }
-      seasonClosed = !gate.open
+      const day = PLAN_ENGINE_V6 ? dayStatus(parseClosedDays(factsResult?.data?.closed_days), date) : { open: true, text: null }
+      seasonClosed = !gate.open || !day.open
       let enginePlan: ReturnType<typeof dayPlan> | null = null
-      let planMessage: string | null = seasonClosed ? closedUntilText(gate.reopens) : null
+      let planMessage: string | null = !gate.open ? closedUntilText(gate.reopens) : !day.open ? (day.text ?? 'Closed') : null
       if (PLAN_ENGINE_V6) {
         if (factsResult?.error) console.error('venue_plan_facts read failed', factsResult.error)
         const kind = facts.kind ?? waterKindFor(archetype)
@@ -836,8 +837,10 @@ Deno.serve(async (req) => {
       weather_credit: (WEATHER_METNO_V8 && weather && date >= londonDate(new Date().toISOString())) ? METNO_CREDIT : null,
       forecast_note: weather ? null
         : 'No live forecast for this date (more than about 14 days ahead, or the weather service failed). Showing typical guidance for the month.',
-      read_text: !daily ? null : PLAN_ENGINE_V6
-        ? buildReadText(daily, readMonth, { eight: true, grayling: facts.species?.includes('grayling') ?? false })
+      read_text: (!daily || seasonClosed) ? null : PLAN_ENGINE_V6
+        ? buildReadText(daily, readMonth, { eight: true, grayling: facts.species?.includes('grayling') ?? false,
+            water: facts.kind?.startsWith('river') ? 'river' : facts.kind?.startsWith('stillwater') ? 'stillwater' : undefined,
+            boats: facts.boats == null ? null : Number(facts.boats) })
         : buildReadText(daily, month),
       tactical_plan: tacticalPlan,
       venue_flies: (advice?.f && !seasonClosed)
@@ -848,13 +851,13 @@ Deno.serve(async (req) => {
         plan_kind: enginePlan?.kind ?? null,
         plan_season: enginePlan?.season ?? null,
         fishable: enginePlan?.fishable ?? null,
-        season_status: gate,
+        season_status: (gate.open && !day.open) ? { open: false, reopens: null } : gate,
         rules_line: rulesLine,
       } : {}),
-      monthly_hatches: (monthData?.h ?? []).map((h: Record<string, string>) => ({
+      monthly_hatches: (seasonClosed ? [] : (monthData?.h ?? [])).map((h: Record<string, string>) => ({
         species: h.sp, family: h.fa || null, time_of_day: h.tod || null, notes: h.no || null })),
-      monthly_narrative: monthData?.wn || null,
-      top_spots: (advice?.sp ?? []).map(([name, mentions]: [string, number]) => ({ name, mentions })),
+      monthly_narrative: seasonClosed ? null : (monthData?.wn || null),
+      top_spots: (seasonClosed ? [] : (advice?.sp ?? [])).map(([name, mentions]: [string, number]) => ({ name, mentions })),
       ...(DIARY_ON ? { diary_detail: diaryDetail } : {}), // 284
       venue_tips: (advice?.t ?? []).map(([title, content]: [string, string]) => ({ title, content })),
       n_reports: advice?.n ?? null,
@@ -888,7 +891,7 @@ Deno.serve(async (req) => {
       confidence_tier: confidenceTier,
       confidence_score: confidence?.confidence_score ?? null,
       fly_recommendations: seasonClosed ? [] : flyRecs.slice(0, 12), // 309: none on a closed day
-      weather_effects: relevantEffects.slice(0, 6).map((e) => ({
+      weather_effects: (seasonClosed ? [] : relevantEffects).slice(0, 6).map((e) => ({
         variable: e.variable,
         condition: e.condition_value,
         effect_size: e.effect_size,
@@ -897,14 +900,14 @@ Deno.serve(async (req) => {
         confidence: e.confidence,
         n_sessions: e.n_sessions,
       })),
-      condition_advice: relevantCondAdvice.slice(0, 4).map((a) => ({
+      condition_advice: (seasonClosed ? [] : relevantCondAdvice).slice(0, 4).map((a) => ({
         condition_type: a.condition_type,
         condition_value: a.condition_value,
         fly_adjustments: a.fly_adjustments,
         method_adjustments: a.method_adjustments,
         catch_modifier: a.catch_modifier,
       })),
-      hatches: hatches.map((h) => ({
+      hatches: (seasonClosed ? [] : hatches).map((h) => ({
         species: h.species_name,
         intensity: h.hatch_intensity,
         confidence: h.confidence,
@@ -1036,9 +1039,9 @@ function buildProsePrompt(data: Record<string, unknown>): string {
   if (ADVICE_V3) {
     // 262: the read of the day, the first two plan rows and the venue's own flies
     if (data.read_text) prompt += `Read of the day: ${data.read_text}\n`
-    const plan = ((data.tactical_plan ?? []) as Array<{ label: string; rig: string; flies: string; where: string; why: string }>).slice(0, 2)
+    const plan = ((data.tactical_plan ?? []) as Array<{ label: string; rig: string; flies: string; where: string; why: string; notes?: string[] }>).slice(0, 2)
     if (plan.length) {
-      prompt += `Tactical plan: ${plan.map((r) => `${r.label}: rig ${r.rig}; flies ${r.flies}; where ${r.where}; why ${r.why}`).join(' | ')}\n`
+      prompt += `Tactical plan: ${plan.map((r) => `${r.label}: rig ${r.rig}; flies ${r.flies}; where ${r.where}; why ${r.why}${r.notes?.length ? `; notes ${r.notes.join('; ')}` : ''}`).join(' | ')}\n`
     }
     const venueFlies = ((data.venue_flies ?? []) as Array<{ n: string }>).slice(0, 6).map((f) => f.n).join(', ')
     if (venueFlies) prompt += `Venue's own flies this month: ${venueFlies}\n`

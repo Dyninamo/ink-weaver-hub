@@ -21,6 +21,7 @@ export const KIND_DEFAULTS: Record<string, { assume_open: string | null; assume_
 };
 
 export interface FactsRow {
+  closed_days?: unknown;
   kind?: string | null; latitude?: number | null; longitude?: number | null; altitude_ft?: number | null;
   opens?: string | null; closes?: string | null; species?: string | null; seasons?: string | null;
   method_bans?: string | null; single_fly?: number | null; boats?: number | null; rules_line?: string | null;
@@ -86,4 +87,31 @@ export function closedUntilText(reopens: string | null): string {
   if (!reopens) return "Closed";
   const [m, d] = reopens.split("-").map(Number);
   return MONTHS[m - 1] ? `Closed until ${d} ${MONTHS[m - 1]}` : "Closed";
+}
+
+export interface ClosedDayRule { days?: number[]; months?: number[]; dates?: string[] }
+export function parseClosedDays(v: unknown): ClosedDayRule[] {
+  const a = typeof v === "string" ? jsonText<ClosedDayRule[]>(v) : v;
+  return Array.isArray(a) ? a as ClosedDayRule[] : [];
+}
+const DAY_PLURAL = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
+function monthsText(months: number[]): string {
+  const run = months.every((m, i) => i === 0 || m === (months[i - 1] % 12) + 1);
+  if (run && months.length > 1) return `from ${MONTHS[months[0] - 1]} to ${MONTHS[months[months.length - 1] - 1]}`;
+  const names = months.map((m) => MONTHS[m - 1]);
+  return "in " + (names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+}
+/** The day gate, after the season gate. */
+export function dayStatus(closedDays: ClosedDayRule[] | null | undefined, date: string): { open: boolean; text: string | null } {
+  const [y, m, d] = date.split("-").map(Number);
+  const iso = ((new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7) + 1;
+  for (const rule of closedDays ?? []) {
+    if ((rule.dates ?? []).includes(date.slice(5))) return { open: false, text: `Closed on ${d} ${MONTHS[m - 1]}` };
+    const months = rule.months;
+    if ((rule.days ?? []).includes(iso) && (!months || !months.length || months.includes(m))) {
+      const tail = months && months.length && months.length < 12 ? " " + monthsText(months) : "";
+      return { open: false, text: `Closed on ${DAY_PLURAL[iso - 1]}${tail}` };
+    }
+  }
+  return { open: true, text: null };
 }

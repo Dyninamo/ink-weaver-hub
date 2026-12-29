@@ -12,6 +12,8 @@ import { forecastDays, londonDate } from "../_shared/metno.ts";
 import { getMet } from "../_shared/metno_fetch.ts";
 import { isAutoMatch, keepMappedRow, mayPersistMapping, VENUE_NAME_MAX, type NamedVenue } from "./mapping.ts";
 
+import { gaugeBand, adviceBandOf, GAUGE_BAND_TEXT, type GaugeBand } from "./bands.ts";
+
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_CANDIDATES = 3;
 const MAX_DISTANCE_KM = 30;
@@ -427,6 +429,7 @@ function stateLabel(
   projected: Trend | "spate risk",
   recent: number | null,
   daysSinceRain: number | null,
+  gauge: GaugeBand | null,
 ): string {
   const motion = projected === "spate risk"
     ? "heavy rain forecast — spate likely"
@@ -435,7 +438,7 @@ function stateLabel(
       : projected === "falling"
         ? "continued recession"
         : "holding steady";
-  let s = `${BAND_TEXT[bandOf(recent)]}, ${motion}`;
+  let s = `${gauge ? GAUGE_BAND_TEXT[gauge] : BAND_TEXT[bandOf(recent)]}, ${motion}`;
   if (projected === "falling" && daysSinceRain !== null && daysSinceRain >= 5) {
     s += " (no significant rain in 5+ days)";
   }
@@ -443,10 +446,10 @@ function stateLabel(
 }
 
 // Keyed on the band AND the projected motion together.
-function adviceFor(projected: Trend | "spate risk", recent: number | null): string {
-  const band = bandOf(recent);
+function adviceFor(projected: Trend | "spate risk", recent: number | null, gauge: GaugeBand | null): string {
+  const band: Band = gauge ? adviceBandOf(gauge) : bandOf(recent);
   if (projected === "spate risk") {
-    return "Expect rising, coloured water. Fish heavier/weighted nymphs and bright streamers tight to the margins and slacker water; hold off the main flow until it drops and clears. Watch a gauge before travelling.";
+    return "Expect rising, coloured water. Fish heavier/weighted nymphs tight to the margins and slacker water; hold off the main flow until it drops and clears. Watch a gauge before travelling.";
   }
   if (projected === "rising") {
     if (band === "low") {
@@ -493,6 +496,7 @@ serve(async (req) => {
 
   try {
     const body = await req.json().catch(() => ({}));
+    const venue_id = body.venue_id == null ? "" : String(body.venue_id).trim().slice(0, 64);
     const venue_name = String(body.venue_name ?? "").trim();
     const lat = Number(body.lat);
     const lon = Number(body.lon);
@@ -713,6 +717,17 @@ serve(async (req) => {
       if (upErr) console.warn("venue_station_map upsert failed", upErr.message);
     }
 
+    let chalk = false;
+    if (venue_id) {
+      const { data: f, error: fErr } = await supabase.from("venue_plan_facts").select("kind").eq("venue_id", venue_id).maybeSingle();
+      if (fErr) console.warn("venue_plan_facts read failed", fErr.message);
+      chalk = f?.kind === "river_chalk";
+    }
+    const { data: gbRow, error: gbErr } = await supabase.from("gauge_bands")
+      .select("parameter, p25, p75, p90, p97").eq("station_id", chosen.reg.station_id).maybeSingle();
+    if (gbErr) console.warn("gauge_bands read failed", gbErr.message);
+    const gauge = gaugeBand(gbRow, chosen.level?.latest_value, chosen.flow?.latest_value, chalk);
+
     // 3. Precip
     const precip = await fetchPrecip(supabase, lat, lon, date);
 
@@ -726,9 +741,10 @@ serve(async (req) => {
     const horizonDays = date > todayIso
       ? Math.round((Date.parse(date) - Date.parse(todayIso)) / 86_400_000)
       : 0;
-    const projected = project(current, precip.forecast_rain_mm_ahead, precip.recent_rain_mm_7d, horizonDays);
-    const label = stateLabel(projected, precip.recent_rain_mm_7d, precip.days_since_rain);
-    const advice = adviceFor(projected, precip.recent_rain_mm_7d);
+    const projectedRaw = project(current, precip.forecast_rain_mm_ahead, precip.recent_rain_mm_7d, horizonDays);
+    const projected = chalk && projectedRaw === "spate risk" ? "rising" : projectedRaw;
+    const label = stateLabel(projected, precip.recent_rain_mm_7d, precip.days_since_rain, gauge);
+    const advice = adviceFor(projected, precip.recent_rain_mm_7d, gauge);
 
     const out: Json = {
       station: {
@@ -765,7 +781,7 @@ serve(async (req) => {
     };
 
     return new Response(
-      JSON.stringify({ river_conditions: out }),
+      JSON.stringify({ river_conditions: { ...out, band: gauge ?? bandOf(precip.recent_rain_mm_7d), band_source: gauge ? "gauge" : "rain" } }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {

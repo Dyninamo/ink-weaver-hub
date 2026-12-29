@@ -1657,6 +1657,49 @@ export type Database = {
           },
         ]
       }
+      gauge_bands: {
+        Row: {
+          built_at: string | null
+          days: number | null
+          from_date: string | null
+          half_life_days: number | null
+          p25: number | null
+          p75: number | null
+          p90: number | null
+          p97: number | null
+          parameter: string
+          station_id: string
+          to_date: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          built_at?: string | null
+          days?: number | null
+          from_date?: string | null
+          half_life_days?: number | null
+          p25?: number | null
+          p75?: number | null
+          p90?: number | null
+          p97?: number | null
+          parameter: string
+          station_id: string
+          to_date?: string | null
+        }
+        Update: {
+          built_at?: string | null
+          days?: number | null
+          from_date?: string | null
+          half_life_days?: number | null
+          p25?: number | null
+          p75?: number | null
+          p90?: number | null
+          p97?: number | null
+          parameter?: string
+          station_id?: string
+          to_date?: string | null
+        }
+        Relationships: []
+      }
       group_memberships: {
         Row: {
           group_id: string
@@ -6404,6 +6447,7 @@ export type Database = {
           altitude_ft: number | null
           boats: number | null
           built_at: string | null
+          closed_days: Json | null
           closes: string | null
           flags: string | null
           kind: string | null
@@ -6422,6 +6466,7 @@ export type Database = {
           altitude_ft?: number | null
           boats?: number | null
           built_at?: string | null
+          closed_days?: Json | null
           closes?: string | null
           flags?: string | null
           kind?: string | null
@@ -6439,6 +6484,7 @@ export type Database = {
           altitude_ft?: number | null
           boats?: number | null
           built_at?: string | null
+          closed_days?: Json | null
           closes?: string | null
           flags?: string | null
           kind?: string | null

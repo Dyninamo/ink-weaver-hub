@@ -102,3 +102,6 @@
 - [x] 313 applied 2026-12-11: `AdviceCard` restyled as one card in the house look (spec section 6); venue in a question found by the phone's `venueQueryCore.ts`. Vitest 274/274. Not opened in a browser; Claude probes. Preview only until published.
 - [x] 314 applied 2026-12-11 (0058): no answer cache in `get-venue-advice` or `ask-ghillie` (42 stale rows deleted, `query_cache` kept and unused); advice pressure is sea level; the Ghillie is given dates written out. Vitest 281/281, Deno 4/4. Nothing called live, as asked.
 - [ ] 314 open: Claude's live probes; `query_cache` is now unused and can be dropped in a later prompt.
+
+- [x] 315: water-specific read text, gauge bands (0059), closed weekdays/dates, closed/thin answers and fly bans applied; both services deployed; 299 app tests, 36 Deno tests (including 81 plan cases) pass; no live tests as requested.
+- [ ] 315 external checks: master publishes gauge_bands and closed_days, registers venue_slices for deletes and probes the live services; card changes remain in 317.

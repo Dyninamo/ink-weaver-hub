@@ -45,9 +45,12 @@ function banSet(bans: string[] | null | undefined): Set<string> {
   return s;
 }
 
+// Third audit row 13 (Nick, 2026-12-11): a snake is a single-hook fly with its own ban class,
+// not a tandem; a FAB is not a booby. Kept byte-identical with the hub's _shared/fly_lists.ts.
 const NAME_BANS: Array<[string, RegExp]> = [
-  ['buoyant_lure', /boob|\bfabs?\b|popper/i],
-  ['tandem_lure', /\bsnakes?\b|tandem/i],
+  ['buoyant_lure', /boob|popper/i],
+  ['tandem_lure', /tandem|double[- ]hook/i],
+  ['snakes', /\bsnakes?\b/i],
 ];
 
 /** normalised name or alias -> catalogue name, from the catalogue's flies (name + aliases). */
