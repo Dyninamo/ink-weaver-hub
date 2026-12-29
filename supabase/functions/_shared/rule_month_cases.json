@@ -1,0 +1,65 @@
+{
+ "_about": "Weather rule months (Database/rule_months.py applies): stored text 'a,b,c' ascending, NULL/empty = all year. Pins the phone (src/lib/tips/ruleMonths.ts) and the hub (_shared/rule_months.ts).",
+ "cases": [
+  {
+   "months": null,
+   "month": 1,
+   "applies": true,
+   "note": "NULL = all year"
+  },
+  {
+   "months": "",
+   "month": 7,
+   "applies": true,
+   "note": "empty = all year"
+  },
+  {
+   "months": "4,5,6,7,8,9",
+   "month": 4,
+   "applies": true
+  },
+  {
+   "months": "4,5,6,7,8,9",
+   "month": 9,
+   "applies": true
+  },
+  {
+   "months": "4,5,6,7,8,9",
+   "month": 3,
+   "applies": false
+  },
+  {
+   "months": "4,5,6,7,8,9",
+   "month": 10,
+   "applies": false
+  },
+  {
+   "months": "1,2,3,10,11,12",
+   "month": 12,
+   "applies": true,
+   "note": "winter wraps the year"
+  },
+  {
+   "months": "1,2,3,10,11,12",
+   "month": 1,
+   "applies": true
+  },
+  {
+   "months": "1,2,3,10,11,12",
+   "month": 6,
+   "applies": false
+  },
+  {
+   "months": "11",
+   "month": 11,
+   "applies": true,
+   "note": "one month"
+  },
+  {
+   "months": "11",
+   "month": 1,
+   "applies": false,
+   "note": "11 is not 1"
+  }
+ ]
+}
