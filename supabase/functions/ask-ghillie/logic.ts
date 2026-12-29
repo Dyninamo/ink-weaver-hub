@@ -66,7 +66,7 @@ const mins = (v: unknown): number | null => {
   return /^\d{2}:\d{2}$/.test(s) ? Number(s.slice(0, 2)) * 60 + Number(s.slice(3)) : null;
 };
 /** 327: "Fishing hours (from the plan): 07:30 to 16:38; fishing ends 42 minutes after sunset (15:56)." */
-export function fishingHoursLine(plan: any[], sunset: unknown): string {
+export function fishingHoursLine(plan: any[], sunset: unknown, boats = false): string {
   const rows = plan.filter((r) => mins(r?.from) != null && mins(r?.to) != null);
   if (!rows.length) return "";
   const start = hhmm(rows[0].from), end = hhmm(rows[rows.length - 1].to);
@@ -78,6 +78,7 @@ export function fishingHoursLine(plan: any[], sunset: unknown): string {
     line += d === 0 ? `; fishing ends at sunset (${hhmm(sunset)})`
       : `; fishing ends ${amount} ${d > 0 ? "after" : "before"} sunset (${hhmm(sunset)})`;
   }
+  if (boats) line += "; boat times are set by the fishery for the day";
   return `${line}.`;
 }
 
@@ -134,7 +135,7 @@ export function adviceBlock(a: Advice, date: string, today?: string, access?: "b
 
   const plan = list(a.tactical_plan);
   if (plan.length) {
-    const hours = !closed ? fishingHoursLine(plan, a.weather?.sunset ?? a.sunset) : "";
+    const hours = !closed ? fishingHoursLine(plan, a.weather?.sunset ?? a.sunset, a.boats === true && access !== "bank") : "";
     if (hours) out.push(hours);
     out.push("Tactical plan:");
     for (const r of plan.slice(0, 8)) {
@@ -208,6 +209,7 @@ RULES
 - The angler is fishing from the bank: answer for the bank only.` : g.advice.boats === true ? `
 - Boats are available here and the angler has not said whether they will fish from a boat or the bank. When the answer depends on it (when to fish, where to fish, or how: line, depth, retrieve, drift or method), give both in the narrative, the bank first: "From the bank: ..." then "From a boat: ...". For the boat, use the plan's depths, lines and flies and turn its bank places into drifts over the same water; boat times are set by the fishery for the day, so for hours say to check the boat times and never invent them. Up to 6 sentences when giving both. Questions only about flies, knots, rules, the season or the weather are answered once, as usual.` : ""}
 - Never contradict the plan, the fishery rules or the season.
+- Never invent boat details: skippers or boatmen, boat times, numbers of boats, engines or prices, unless the advice gives them. If the angler asks when to fish or about opening hours on a water with boats, give the bank hours from the "Fishing hours" line and say that boat times are set by the fishery for the day.
 - Do not state depths, lines, times or flies that are not in the advice; say "the plan says ..." where it helps.
 - Chips must also come from the advice.${closedRule}
 - If the question is not about this water or day (knots, casting), answer it plainly without adding tactics.

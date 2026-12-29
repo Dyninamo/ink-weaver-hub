@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] 329: fishery-set boat times added to the fishing-hours line; invented boat details forbidden; 89 server / 423 app tests pass, typecheck/review clean; ask-ghillie deployed and response written.
+- [ ] 329 external: Claude probes live answers; no live calls or test-login checks by Lovable, as requested.
+
 - [x] 328: bank and boat narrative together, clarification disabled with compatibility retained; 86 server / 423 app tests pass, typecheck/review clean; ask-ghillie deployed and response written.
 - [ ] 328 external: Claude probes combined bank/boat answers live; no live calls or test-login checks by Lovable, as requested.
 

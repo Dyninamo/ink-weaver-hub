@@ -7,6 +7,39 @@ const fixture = JSON.parse(
 );
 const NOW = new Date("2026-12-11T15:00:00Z");
 
+Deno.test("329: known boats append fishery-set boat times to calculated fishing hours", () => {
+  const plan = [{ from: "07:30", to: "11:04" }, { from: "15:11", to: "16:38" }];
+  const sunset = "2026-12-31T15:56";
+  const original = "Fishing hours (from the plan): 07:30 to 16:38; fishing ends 42 minutes after sunset (15:56).";
+  assertEquals(fishingHoursLine(plan, sunset, true),
+    "Fishing hours (from the plan): 07:30 to 16:38; fishing ends 42 minutes after sunset (15:56); boat times are set by the fishery for the day.");
+  assertEquals(fishingHoursLine(plan, sunset, false), original);
+  assertEquals(fishingHoursLine(plan, sunset), original);
+});
+
+Deno.test("329: boat-times line applies only to known boats without a bank-only choice", () => {
+  const caveat = "boat times are set by the fishery for the day";
+  for (const access of [undefined, "boat"] as const) {
+    assert(adviceBlock({ ...fixture, boats: true }, "2026-12-31", undefined, access).includes(caveat));
+  }
+  assert(!adviceBlock({ ...fixture, boats: true }, "2026-12-31", undefined, "bank").includes(caveat));
+  for (const boats of [false, null, undefined]) {
+    assert(!adviceBlock({ ...fixture, boats }, "2026-12-31").includes(caveat));
+  }
+});
+
+Deno.test("329: every advice prompt forbids invented boat details and states the hours rule", () => {
+  const rule = '- Never invent boat details: skippers or boatmen, boat times, numbers of boats, engines or prices, unless the advice gives them. If the angler asks when to fish or about opening hours on a water with boats, give the bank hours from the "Fishing hours" line and say that boat times are set by the fishery for the day.';
+  for (const boats of [true, false, null, undefined]) {
+    for (const access of [undefined, "boat", "bank"] as const) {
+      for (const open of [true, false]) {
+        const prompt = buildSystemPrompt({ kind: "advice", advice: { ...fixture, boats, season_status: { open } }, date: "2026-12-31", access });
+        assert(prompt.includes(`- Never contradict the plan, the fishery rules or the season.\n${rule}`));
+      }
+    }
+  }
+});
+
 Deno.test("327: fishing ends 42 minutes after sunset, not before", () => {
   assertEquals(fishingHoursLine([{ from: "07:30", to: "11:04" }, { from: "15:11", to: "16:38" }], "2026-12-31T15:56"),
     "Fishing hours (from the plan): 07:30 to 16:38; fishing ends 42 minutes after sunset (15:56).");
