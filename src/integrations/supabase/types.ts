@@ -6422,6 +6422,46 @@ export type Database = {
           },
         ]
       }
+      venue_gauge: {
+        Row: {
+          catchment: string | null
+          decided_at: string
+          decided_by: string
+          params: string | null
+          reason: string | null
+          river: string | null
+          river_km: number | null
+          station_id: string | null
+          status: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          catchment?: string | null
+          decided_at: string
+          decided_by: string
+          params?: string | null
+          reason?: string | null
+          river?: string | null
+          river_km?: number | null
+          station_id?: string | null
+          status: string
+          venue_id: string
+        }
+        Update: {
+          catchment?: string | null
+          decided_at?: string
+          decided_by?: string
+          params?: string | null
+          reason?: string | null
+          river?: string | null
+          river_km?: number | null
+          station_id?: string | null
+          status?: string
+          venue_id?: string
+        }
+        Relationships: []
+      }
       venue_merge_log: {
         Row: {
           action: string

@@ -456,6 +456,13 @@
       "when": 1798563289394,
       "tag": "0064_320_web_privacy_and_parity",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1798563755422,
+      "tag": "0065_321_venue_gauge",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-// 306 S6 — when the shared venue→gauge map may be read or written.
+// 306 S6 / 321 — legacy mapping validity and master-owned gauge decisions.
 // No Deno or network use: the tests import this file.
 import { isListed } from "../_shared/venue_visibility.ts";
 
@@ -27,14 +27,36 @@ export function keepMappedRow(matchType: string | null | undefined, gaugeKm: num
 
 export interface NamedVenue { lifecycle?: string | null; latitude?: number | null; longitude?: number | null }
 
-/**
- * A discovered mapping is stored only for a listed venue of exactly this name, when the request's
- * position is within 2 km of it and the caller sent no river_hint.
- */
-export function mayPersistMapping(venues: NamedVenue[] | null | undefined, lat: number, lon: number, hintSent: boolean): boolean {
-  if (hintSent) return false;
-  return (venues ?? []).some((v) =>
-    isListed(v.lifecycle) &&
+/** 321: master's decision for a venue, a row of venue_gauge. */
+export interface GaugeDecision { status?: string | null; station_id?: string | null }
+export type GaugePlan =
+  | { kind: "only"; station_id: string }  // mapped: this gauge and no other
+  | { kind: "none" }                      // explicit none: no_gauge, no fallbacks
+  | { kind: "legacy" };                   // no row, 'review' or a bad row: the path used today
+
+export function gaugePlan(d: GaugeDecision | null | undefined): GaugePlan {
+  if (d?.status === "none") return { kind: "none" };
+  if (d?.status === "mapped" && d.station_id) return { kind: "only", station_id: d.station_id };
+  return { kind: "legacy" };
+}
+
+/** The unavailable_reason when no candidate gave a reading. A mapped gauge that is silent is
+ *  "gauge_unreachable", never "no_gauge": the river has a gauge, it did not answer. */
+export function noReadingReason(plan: GaugePlan, anyErrored: boolean): "gauge_unreachable" | "no_gauge" {
+  if (plan.kind === "only") return "gauge_unreachable";
+  return anyErrored ? "gauge_unreachable" : "no_gauge";
+}
+
+export interface NamedVenueRow extends NamedVenue { venue_id: string }
+
+/** 321: the venue a request that sent only a name means: the listed venue of exactly that name
+ *  within 2 km of the request; else the only listed venue of that name; else none. */
+export function resolveVenueByName(rows: NamedVenueRow[] | null | undefined, lat: number, lon: number): NamedVenueRow | null {
+  const listed = (rows ?? []).filter((v) => isListed(v.lifecycle));
+  const near = listed.filter((v) =>
     typeof v.latitude === "number" && typeof v.longitude === "number" &&
     distanceKm(lat, lon, v.latitude, v.longitude) <= PERSIST_MAX_KM);
+  if (near.length === 1) return near[0];
+  if (near.length === 0 && listed.length === 1) return listed[0];
+  return null;
 }

@@ -119,3 +119,6 @@
 
 - [x] 320: privacy agreements and objection migration 0064, full exports, exact report preview, local fonts/icons, catch outcome parity and restored Results applied; 380 app tests, 2 report tests and typecheck pass; review clean; three services deployed; response written.
 - [ ] 320 external: publish web changes, Claude probes live agreement/sign-up, objection, downloads and report preview/send. No browser/live-send checks or production dist scan run by Lovable, as requested for unit-only verification.
+
+- [x] 321: empty master gauge map (0065), mapped/none/legacy routing, exact-name resolution and removal of mapping writes applied; 402 unit tests, typecheck and review pass; river service deployed; response written.
+- [ ] 321 external: master publishes venue_gauge; Claude probes mapped, explicit none, review and name-only requests live. No live calls were run by Lovable.

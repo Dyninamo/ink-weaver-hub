@@ -8,7 +8,7 @@ import {
   dateInWindow, ANTHROPIC_MAX_CHARS, GHILLIE_PROMPT_MAX,
 } from "../../supabase/functions/_shared/ai_input";
 import { cleanRecipient, globalDailyLimit } from "../../supabase/functions/share-via-email/recipient";
-import { keepMappedRow, mayPersistMapping } from "../../supabase/functions/get-river-conditions/mapping";
+import { keepMappedRow } from "../../supabase/functions/get-river-conditions/mapping";
 import { readJsonBody, badBodyResponse, isUuid, BadBodyError } from "../../supabase/functions/_shared/body";
 
 const fn = (p: string) => readFileSync(resolve(__dirname, "../../supabase/functions", p), "utf8");
@@ -111,14 +111,6 @@ describe("306 S7: share email recipient", () => {
 });
 
 describe("306 S6: the shared gauge map", () => {
-  const listed = [{ lifecycle: "active", latitude: 51.06, longitude: -1.31 }];
-  it("stores only for a listed venue of that name, from within 2 km, with no hint", () => {
-    expect(mayPersistMapping(listed, 51.061, -1.311, false)).toBe(true);
-    expect(mayPersistMapping(listed, 51.061, -1.311, true)).toBe(false);
-    expect(mayPersistMapping(listed, 51.2, -1.31, false)).toBe(false);
-    expect(mayPersistMapping([{ ...listed[0], lifecycle: "provisional" }], 51.061, -1.311, false)).toBe(false);
-    expect(mayPersistMapping([], 51.061, -1.311, false)).toBe(false);
-  });
   it("ignores a discovered row whose gauge is far from the request", () => {
     expect(keepMappedRow("nearest_auto", 12, 30)).toBe(true);
     expect(keepMappedRow("same_river_auto", 31, 30)).toBe(false);

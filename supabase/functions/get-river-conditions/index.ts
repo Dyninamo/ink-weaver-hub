@@ -1,16 +1,16 @@
 // Prompt 212 — server-side port of the master Wensum river-advice engine.
-// Resolves a gauge from station_registry (discover-then-store into
-// venue_station_map), fetches EA/NRW level+flow series + Open-Meteo precip,
+// Uses master venue_gauge decisions, otherwise legacy registry selection;
+// fetches EA/NRW level+flow series + Open-Meteo precip,
 // and returns a river_conditions projection for the PWA advice card.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { corsHeaders } from "../_shared/cors.ts";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { requireUser } from "../_shared/user_auth.ts";
 import { RIVER_USER_AGENT } from "../_shared/site.ts";
 import { forecastDays, londonDate } from "../_shared/metno.ts";
 import { getMet } from "../_shared/metno_fetch.ts";
-import { isAutoMatch, keepMappedRow, mayPersistMapping, VENUE_NAME_MAX, type NamedVenue } from "./mapping.ts";
+import { isAutoMatch, keepMappedRow, gaugePlan, noReadingReason, resolveVenueByName, VENUE_NAME_MAX, type GaugeDecision, type NamedVenueRow } from "./mapping.ts";
 
 import { gaugeBand, adviceBandOf, GAUGE_BAND_TEXT, type GaugeBand } from "./bands.ts";
 
@@ -502,8 +502,6 @@ serve(async (req) => {
     const lon = Number(body.lon);
     const date = String(body.date ?? isoDate(new Date()));
     const river_hint = String(body.river_hint ?? venue_name.replace(/^River\s+/i, "")).trim();
-    // 306 S6: a caller-chosen hint steers the gauge, so its result is never stored.
-    const hintSent = body.river_hint != null && String(body.river_hint).trim() !== "";
 
     if (venue_name.length > VENUE_NAME_MAX || river_hint.length > VENUE_NAME_MAX) {
       return new Response(
@@ -524,14 +522,44 @@ serve(async (req) => {
       requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
     );
 
+    // Catalogue lookups keep the caller's venue visibility (including hidden test waters).
+    const venueReader = createClient(
+      requireEnv("SUPABASE_URL"),
+      requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
+      { global: { headers: { Authorization: req.headers.get("Authorization")! } }, auth: { persistSession: false, autoRefreshToken: false } },
+    );
+    // 321: master's gauge decision (venue_gauge), by venue_id when the caller sends it, else by name.
+    let venueId = venue_id;
+    if (!venueId) {
+      const { data: named, error: namedErr } = await venueReader
+        .from("venues_new").select("venue_id, lifecycle, latitude, longitude").eq("name", venue_name).limit(20);
+      if (namedErr) console.warn("venues_new lookup failed", namedErr.message);
+      venueId = resolveVenueByName(named as NamedVenueRow[] | null, lat, lon)?.venue_id ?? "";
+    }
+    let decision: GaugeDecision | null = null;
+    if (venueId) {
+      const { data: vg, error: vgErr } = await venueReader
+        .from("venue_gauge").select("status, station_id").eq("venue_id", venueId).maybeSingle();
+      if (vgErr) console.warn("venue_gauge read failed", vgErr.message);
+      decision = (vg as GaugeDecision | null) ?? null;
+    }
+    const plan = gaugePlan(decision);
+    if (plan.kind === "none") {
+      return new Response(
+        JSON.stringify({ river_conditions: null, unavailable_reason: "no_gauge", gauge_source: "venue_gauge" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+
     // 1a. Existing mapping
     const candidates: Array<{ station_id: string; distance_km: number; match_type: string; persist: boolean }> = [];
-    const { data: mapped } = await supabase
+    const { data: mapped } = plan.kind === "legacy" ? await supabase
       .from("venue_station_map")
       .select("station_id, distance_km, match_type")
       .eq("venue_name", venue_name)
       .eq("data_type", "level_flow")
-      .maybeSingle();
+      .maybeSingle() : { data: null };
 
 
     // 1b. If nothing (or to add fallbacks), pull nearest from registry.
@@ -578,65 +606,78 @@ serve(async (req) => {
       return true;
     });
 
-    // 306 S6: a row a request discovered (*_auto) is used only when its gauge is within
-    // MAX_DISTANCE_KM of this request's position; master's rows are used as they are.
-    if (mapped?.station_id) {
-      const near = (registry ?? []).find((x: Json) => x.station_id === mapped.station_id);
-      const gaugeKm = near ? dKm(lat, lon, near.latitude as number, near.longitude as number) : null;
-      if (keepMappedRow(mapped.match_type, gaugeKm, MAX_DISTANCE_KM)) {
-        candidates.push({
-          station_id: mapped.station_id,
-          distance_km: isAutoMatch(mapped.match_type) && gaugeKm != null ? gaugeKm : (mapped.distance_km ?? 0),
-          match_type: mapped.match_type ?? "mapped",
-          persist: false,
-        });
-      }
+    if (plan.kind === "only") {
+      const r = (registry ?? []).find((x: Json) => x.station_id === plan.station_id);
+      candidates.push({
+        station_id: plan.station_id,
+        distance_km: r ? dKm(lat, lon, r.latitude as number, r.longitude as number) : 0,
+        match_type: "venue_gauge",
+        persist: false,
+      });
     }
 
-    if (candidates.length === 0) {
-      if (rankedUnique.length === 0) {
-        return new Response(
-          JSON.stringify({ river_conditions: null, unavailable_reason: "no_gauge" }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    if (plan.kind === "legacy") {
+      // 306 S6: a row a request discovered (*_auto) is used only when its gauge is within
+      // MAX_DISTANCE_KM of this request's position; master's rows are used as they are.
+      if (mapped?.station_id) {
+        const near = (registry ?? []).find((x: Json) => x.station_id === mapped.station_id);
+        const gaugeKm = near ? dKm(lat, lon, near.latitude as number, near.longitude as number) : null;
+        if (keepMappedRow(mapped.match_type, gaugeKm, MAX_DISTANCE_KM)) {
+          candidates.push({
+            station_id: mapped.station_id,
+            distance_km: isAutoMatch(mapped.match_type) && gaugeKm != null ? gaugeKm : (mapped.distance_km ?? 0),
+            match_type: mapped.match_type ?? "mapped",
+            persist: false,
+          });
+        }
+      }
+
+      if (candidates.length === 0) {
+        if (rankedUnique.length === 0) {
+          return new Response(
+            JSON.stringify({ river_conditions: null, unavailable_reason: "no_gauge", gauge_source: "legacy" }),
+            { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+          );
+        }
+        const top = rankedUnique[0];
+        const sameRiver = river_hint && top.river_name &&
+          String(top.river_name).toLowerCase().includes(river_hint.toLowerCase());
+        candidates.push({
+          station_id: top.station_id as string,
+          distance_km: top._dist,
+          match_type: sameRiver ? "same_river_auto" : "nearest_auto",
+          persist: true,
+        });
+        // append fallbacks
+        for (const s of rankedUnique.slice(1, MAX_CANDIDATES)) {
+          candidates.push({
+            station_id: s.station_id as string,
+            distance_km: s._dist,
+            match_type: "fallback",
+            persist: false,
+          });
+        }
+      } else {
+        // mapped + add up to 2 nearby fallbacks (skip already-included id)
+        const usedGauges = new Set(
+          candidates.map((c) => {
+            const r = (registry ?? []).find((x: Json) => x.station_id === c.station_id);
+            return r ? gaugeKey(r) : `id:${c.station_id}`;
+          }),
         );
+        for (const s of rankedUnique) {
+          if (candidates.length >= MAX_CANDIDATES) break;
+          if (candidates.some((c) => c.station_id === s.station_id) || usedGauges.has(gaugeKey(s))) continue;
+          usedGauges.add(gaugeKey(s));
+          candidates.push({
+            station_id: s.station_id as string,
+            distance_km: s._dist,
+            match_type: "fallback",
+            persist: false,
+          });
+        }
       }
-      const top = rankedUnique[0];
-      const sameRiver = river_hint && top.river_name &&
-        String(top.river_name).toLowerCase().includes(river_hint.toLowerCase());
-      candidates.push({
-        station_id: top.station_id as string,
-        distance_km: top._dist,
-        match_type: sameRiver ? "same_river_auto" : "nearest_auto",
-        persist: true,
-      });
-      // append fallbacks
-      for (const s of rankedUnique.slice(1, MAX_CANDIDATES)) {
-        candidates.push({
-          station_id: s.station_id as string,
-          distance_km: s._dist,
-          match_type: "fallback",
-          persist: false,
-        });
-      }
-    } else {
-      // mapped + add up to 2 nearby fallbacks (skip already-included id)
-      const usedGauges = new Set(
-        candidates.map((c) => {
-          const r = (registry ?? []).find((x: Json) => x.station_id === c.station_id);
-          return r ? gaugeKey(r) : `id:${c.station_id}`;
-        }),
-      );
-      for (const s of rankedUnique) {
-        if (candidates.length >= MAX_CANDIDATES) break;
-        if (candidates.some((c) => c.station_id === s.station_id) || usedGauges.has(gaugeKey(s))) continue;
-        usedGauges.add(gaugeKey(s));
-        candidates.push({
-          station_id: s.station_id as string,
-          distance_km: s._dist,
-          match_type: "fallback",
-          persist: false,
-        });
-      }
+
     }
 
     // 1c. Try candidates in order
@@ -688,38 +729,16 @@ serve(async (req) => {
     }
 
     if (!chosen) {
+      if (plan.kind === "only") console.warn("venue_gauge: mapped gauge gave no reading", plan.station_id);
       return new Response(
-        JSON.stringify({ river_conditions: null, unavailable_reason: anyErrored ? "gauge_unreachable" : "no_gauge" }),
+        JSON.stringify({ river_conditions: null, unavailable_reason: noReadingReason(plan, anyErrored), gauge_source: plan.kind === "only" ? "venue_gauge" : "legacy" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    // Persist the discover-then-store mapping
-    // 306 S6: only for a listed venue of exactly this name, asked for from within 2 km of it,
-    // with no river_hint. Anything else is answered but not stored.
-    let persistOk = false;
-    if (chosen.persist && !hintSent) {
-      const { data: named, error: namedErr } = await supabase
-        .from("venues_new").select("lifecycle, latitude, longitude").eq("name", venue_name).limit(20);
-      if (namedErr) console.warn("venues_new lookup failed", namedErr.message);
-      persistOk = mayPersistMapping(named as NamedVenue[] | null, lat, lon, hintSent);
-    }
-    if (chosen.persist && persistOk) {
-      const { error: upErr } = await supabase
-        .from("venue_station_map")
-        .upsert({
-          venue_name,
-          data_type: "level_flow",
-          station_id: chosen.reg.station_id,
-          distance_km: chosen.dist,
-          match_type: chosen.match,
-        }, { onConflict: "venue_name,data_type" });
-      if (upErr) console.warn("venue_station_map upsert failed", upErr.message);
-    }
-
     let chalk = false;
-    if (venue_id) {
-      const { data: f, error: fErr } = await supabase.from("venue_plan_facts").select("kind").eq("venue_id", venue_id).maybeSingle();
+    if (venueId) {
+      const { data: f, error: fErr } = await supabase.from("venue_plan_facts").select("kind").eq("venue_id", venueId).maybeSingle();
       if (fErr) console.warn("venue_plan_facts read failed", fErr.message);
       chalk = f?.kind === "river_chalk";
     }
@@ -781,7 +800,7 @@ serve(async (req) => {
     };
 
     return new Response(
-      JSON.stringify({ river_conditions: { ...out, band: gauge ?? bandOf(precip.recent_rain_mm_7d), band_source: gauge ? "gauge" : "rain" } }),
+      JSON.stringify({ river_conditions: { ...out, band: gauge ?? bandOf(precip.recent_rain_mm_7d), band_source: gauge ? "gauge" : "rain", gauge_source: plan.kind === "only" ? "venue_gauge" : "legacy" } }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
