@@ -4,7 +4,7 @@ import { callAnthropic } from "../_shared/anthropic.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
 import { capString, cleanWeatherSnapshot, GHILLIE_PROMPT_MAX, GHILLIE_SURFACES, VENUE_NAME_MAX } from "../_shared/ai_input.ts";
-import { buildSystemPrompt, checkDate, dateLine, londonToday, flyBlock, isClosed, type Grounding, type RankedFly } from "./logic.ts";
+import { buildSystemPrompt, checkDate, dateLine, londonToday, flyBlock, isClosed, isHoursQuestion, ACCESS_HOURS_QUESTION, type Grounding, type RankedFly } from "./logic.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 interface AskBody {
@@ -206,6 +206,20 @@ Deno.serve(async (req) => {
     const userPrompt = `${ctxLines.join("\n")}\n\nQuestion: ${question}`;
     if (userPrompt.length > GHILLIE_PROMPT_MAX) {
       return jsonResponse({ error: "Question is too long" }, 400);
+    }
+
+    // 326: hours on a water with boats depend on boat or bank: ask, without a paid call or a quota use.
+    if (advice?.boats === true && !access && !isClosed(advice) && isHoursQuestion(question)) {
+      return jsonResponse({
+        query_id: null,
+        narrative: ACCESS_HOURS_QUESTION,
+        chips: [],
+        confidence: "high",
+        needs_access: true,
+        model: "rule",
+        created_at: new Date().toISOString(),
+        date,
+      });
     }
 
     // Quota (prompt 247): consumed immediately before the paid call.

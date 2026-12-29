@@ -1,11 +1,48 @@
 // 312. Run: deno test --allow-read supabase/functions/ask-ghillie/logic.test.ts
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { adviceBlock, buildSystemPrompt, checkDate, dateLine, londonToday } from "./logic.ts";
+import { adviceBlock, buildSystemPrompt, checkDate, dateLine, londonToday, isHoursQuestion, ACCESS_HOURS_QUESTION, isClosed } from "./logic.ts";
 
 const fixture = JSON.parse(
   await Deno.readTextFile(new URL("../../../src/lib/shared/fixtures/get_venue_advice_grafham_20261213.json", import.meta.url)),
 );
 const NOW = new Date("2026-12-11T15:00:00Z");
+
+for (const question of ["is grafham open on thursday and until what time", "what are the hours tomorrow", "how late can I fish", "what time does it close"]) {
+  Deno.test(`326: hours question detected: ${question}`, () => assertEquals(isHoursQuestion(question), true));
+}
+for (const question of ["what flies for thursday", "where should I fish", "best line for the morning"]) {
+  Deno.test(`326: not an hours question: ${question}`, () => assertEquals(isHoursQuestion(question), false));
+}
+
+Deno.test("326: deployed hours rule returns the exact clarification before quota or AI", async () => {
+  const code = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  const start = code.indexOf("    // 326: hours on a water");
+  const end = code.indexOf("    // Quota (prompt 247)", start);
+  assert(start >= 0 && end > start);
+  assert(end < code.indexOf("await consumeAiQuota("));
+  assert(end < code.indexOf("await callAnthropic("));
+  const run = new Function("advice", "access", "question", "date", "isClosed", "isHoursQuestion", "ACCESS_HOURS_QUESTION", "jsonResponse", `${code.slice(start, end)} return null;`);
+  const result = run({ boats: true }, null, "is grafham open on thursday and until what time", "2026-12-31", isClosed, isHoursQuestion, ACCESS_HOURS_QUESTION, (value: unknown) => value);
+  assertEquals(result.narrative, "Will you be fishing from a boat or from the bank? Bank fishing follows the plan's hours, but boat times are set by the fishery for the day.");
+  assertEquals(result.query_id, null);
+  assertEquals(result.needs_access, true);
+  assertEquals(result.chips, []);
+  assertEquals(result.model, "rule");
+  assertEquals(result.confidence, "high");
+  assertEquals(result.date, "2026-12-31");
+  assert(!Number.isNaN(Date.parse(result.created_at)));
+  for (const [advice, access, question] of [
+    [{ boats: true, season_status: { open: false } }, null, "what time does it close"],
+    [{ boats: true }, "boat", "what time does it close"],
+    [{ boats: true }, "bank", "what time does it close"],
+    [{ boats: false }, null, "what time does it close"],
+    [{ boats: null }, null, "what time does it close"],
+    [null, null, "what time does it close"],
+    [{ boats: true }, null, "what flies for thursday"],
+  ]) {
+    assertEquals(run(advice, access, question, "2026-12-31", isClosed, isHoursQuestion, ACCESS_HOURS_QUESTION, (value: unknown) => value), null);
+  }
+});
 
 Deno.test("a dated question's prompt holds the plan windows and the rules line, and no old fly table", () => {
   const advice = { ...fixture, rules_line: "Fly only. Barbless hooks. Two-fish limit." };

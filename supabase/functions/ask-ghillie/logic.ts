@@ -23,6 +23,14 @@ export function checkDate(raw: unknown, now: Date): DateCheck {
 
 export const normQuestion = (q: unknown): string => String(q ?? "").trim().toLowerCase();
 
+/** 326: a question about opening hours or fishing times (boat and bank hours differ on waters with boats). */
+const HOURS_RE = /\b(open|opens|opening|close|closes|closing|closed|hours?|what time|times?|until when|how late|how early|start|finish|first light|last light|dusk|dawn)\b/i;
+export const isHoursQuestion = (q: string): boolean => HOURS_RE.test(q);
+
+/** 326: what the Ghillie says when it must know boat or bank before giving hours. */
+export const ACCESS_HOURS_QUESTION =
+  "Will you be fishing from a boat or from the bank? Bank fishing follows the plan's hours, but boat times are set by the fishery for the day.";
+
 /** 314: a date as an angler writes it: "Sunday 20 December 2026". Never the ISO form. */
 export function longDate(date: string): string {
   const d = new Date(`${date}T12:00:00Z`);
