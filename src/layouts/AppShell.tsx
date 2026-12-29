@@ -1,6 +1,5 @@
 import { ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
 import { useActiveSession } from "@/contexts/ActiveSessionContext";
 import { Icon, type IconName } from "@/components/Icon";
 
@@ -10,10 +9,9 @@ interface AppShellProps {
 
 interface AppShellHeaderProps {
   hasActiveSession: boolean;
-  anglerInitial: string | null;
 }
 
-export function AppShellHeader({ hasActiveSession, anglerInitial }: AppShellHeaderProps) {
+export function AppShellHeader({ hasActiveSession }: AppShellHeaderProps) {
   const navigate = useNavigate();
   return (
     <header className="app-shell-header">
@@ -33,16 +31,6 @@ export function AppShellHeader({ hasActiveSession, anglerInitial }: AppShellHead
           </span>
         )}
       </div>
-      {anglerInitial && (
-        <button
-          type="button"
-          className="app-shell-profile-dot"
-          onClick={() => navigate("/settings")}
-          aria-label="Settings"
-        >
-          {anglerInitial}
-        </button>
-      )}
     </header>
   );
 }
@@ -78,11 +66,11 @@ const TABS: TabDef[] = [
     isActive: (p) => p === "/queries" || p.startsWith("/queries/"),
   },
   {
-    key: "settings",
-    label: "Settings",
+    key: "more",
+    label: "More",
     icon: "fly",
-    to: "/settings",
-    isActive: (p) => p === "/settings" || p.startsWith("/settings/"),
+    to: "/more",
+    isActive: (p) => p === "/more" || p === "/settings" || p.startsWith("/settings/"),
   },
 ];
 
@@ -122,23 +110,12 @@ export function AppShellTabBar() {
 }
 
 export default function AppShell({ children }: AppShellProps) {
-  const { user, profile } = useAuth();
   const { active } = useActiveSession();
-
-  const initialSource =
-    profile?.display_name?.trim() ||
-    user?.email ||
-    "";
-  const anglerInitial = initialSource ? initialSource.slice(0, 1).toUpperCase() : "A";
-
-  // Don't flicker: only render the dot once auth has resolved a user.
-  const showProfileDot = !!user;
 
   return (
     <div className="app-shell">
       <AppShellHeader
         hasActiveSession={active}
-        anglerInitial={showProfileDot ? anglerInitial : null}
       />
       <main className="app-shell-main">{children}</main>
       <AppShellTabBar />

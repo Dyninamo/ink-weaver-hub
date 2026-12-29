@@ -108,3 +108,5 @@
 
 - [x] 316: private follows and push devices, incident claims/forwarding/photos, uncounted session tips applied (0060–0061); six services deployed; 322 app tests and 39 Deno tests pass; response written.
 - [ ] 316 pending: Firebase connection not configured (sender returns 503); master publishes incident_email, and Claude probes registrations, 30-follow cap/merges, quota/concurrency, real sends and account cleanup. No live testing performed as requested.
+
+- [x] 317: More feature list/tab/page, simpler Timeline and phone-matched advice wording applied; 342 app tests pass, typecheck clean, response written. No browser or live tests as requested; Claude checks screens after publishing.

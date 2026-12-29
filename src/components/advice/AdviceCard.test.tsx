@@ -7,13 +7,13 @@ import type { VenueAdviceResponse } from "@/services/adviceService";
 
 const grafham = fixture as unknown as VenueAdviceResponse;
 const headings = (html: string): string[] =>
-  [...html.matchAll(/<h2 data-advice-heading[^>]*>(.*?)<\/h2>/g)].map((m) => m[1]);
+  [...html.matchAll(/<h2 data-advice-heading[^>]*>(.*?)<\/h2>/g)].map((m) => m[1].replace(/&#x27;/g, "'"));
 const text = (html: string): string => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 
 const FULL_ORDER = [
   "Ghillie says", "Fishery rules", "Conditions", "River conditions", "Read of the day", "Tactical plan",
   "Top flies for December", "Where to fish today", "Hatches in December", "December on this water type",
-  "Venue notes", "Your catches here",
+  "Venue notes", "Anglers' diaries here",
 ];
 
 describe("AdviceCard", () => {
@@ -24,7 +24,7 @@ describe("AdviceCard", () => {
     // The recording has no rules line, river readings or month narrative.
     expect(headings(html)).toEqual([
       "Ghillie says", "Conditions", "Read of the day", "Tactical plan", "Top flies for December",
-      "Where to fish today", "Hatches in December", "Venue notes", "Your catches here",
+      "Where to fish today", "Hatches in December", "Venue notes", "Anglers' diaries here",
     ]);
     const t = text(html);
     expect(t).toContain("Grafham Water");
@@ -79,6 +79,45 @@ describe("AdviceCard", () => {
     const html = renderToStaticMarkup(<AdviceCard advice={closed} />);
     expect(headings(html)).toEqual(["Fishery rules"]);
     expect(text(html)).toContain("Closed until 22 March.");
+  });
+
+  it("shows only rules and venue notes on a closed card even with full content", () => {
+    const closed = { ...grafham, season_status: { open: false, reopens: "2027-03-22" }, rules_line: "Dry fly only.", plan_message: "Closed until 22 March.", forecast_available: false, forecast_note: "No forecast today.", river_conditions: { state_label: "Normal" } } as VenueAdviceResponse;
+    const html = renderToStaticMarkup(<AdviceCard advice={closed} ghillie={{ status: "ok", narrative: "Fish deep." }} forecast={<p>Forecast list</p>} />);
+    expect(headings(html)).toEqual(["Fishery rules", "Venue notes"]);
+    expect(text(html)).toContain("Closed until 22 March.");
+    expect(text(html)).not.toContain("No forecast today.");
+    expect(text(html)).not.toContain("Forecast list");
+    expect(text(html)).not.toContain("438 reports");
+    expect(html).not.toContain("data-advice-fly");
+  });
+
+  it("does not print zero reports", () => {
+    expect(text(renderToStaticMarkup(<AdviceCard advice={{ ...grafham, n_reports: 0 }} />))).not.toContain("0 reports");
+  });
+
+  it("shows the rain estimate note for a known rain band", () => {
+    const html = renderToStaticMarkup(<AdviceCard advice={{ ...grafham, river_conditions: { band_source: "rain", band: "high", state_label: "High" } }} />);
+    expect(text(html)).toContain("Estimated from rain; no gauge record here.");
+  });
+
+  it.each(["unknown", "gauge"])("does not show the estimate note for %s", (value) => {
+    const river = value === "unknown" ? { band_source: "rain" as const, band: "unknown" } : { band_source: "gauge" as const, band: "high" };
+    expect(text(renderToStaticMarkup(<AdviceCard advice={{ ...grafham, river_conditions: river }} />))).not.toContain("Estimated from rain; no gauge record here.");
+  });
+
+  it("shows the diary section even with null detail", () => {
+    const html = renderToStaticMarkup(<AdviceCard advice={{ ...grafham, diary_detail: null }} />);
+    expect(headings(html)).toContain("Anglers' diaries here");
+    expect(text(html)).toContain("Not enough diaries here yet: no angler has shared a catch at this water.");
+  });
+
+  it("shows fly scores and singular/plural venue atoms only when supplied", () => {
+    const advice = { ...grafham, venue_flies: [{ n: "Fly A", s: 210.8, o: 43 }, { n: "Fly B", s: 2, o: 1 }, { n: "Fly C", o: 9 }] };
+    const t = text(renderToStaticMarkup(<AdviceCard advice={advice} />));
+    expect(t).toContain("score 210.8 · 43 venue atoms");
+    expect(t).toContain("score 2.0 · 1 venue atom");
+    expect(t).not.toContain("9 venue atoms");
   });
 
   // 313: the house look (spec section 6).

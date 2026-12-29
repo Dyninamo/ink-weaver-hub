@@ -314,7 +314,7 @@ export interface VenueAdviceResponse {
   plan_message?: string | null
   season_status?: { open: boolean; reopens: string | null }
   rules_line?: string | null
-  venue_flies?: { n: string; r?: string }[]
+  venue_flies?: { n: string; r?: string; s?: number; o?: number }[]
   top_spots?: { name: string; mentions?: number }[]
   monthly_hatches?: { species: string; family?: string | null; time_of_day?: string | null; notes?: string | null }[]
   monthly_narrative?: string | null
@@ -326,6 +326,8 @@ export interface VenueAdviceResponse {
     forecast_rain_mm_ahead?: number | null
     projected_trend?: string
     state_label?: string
+    band?: string
+    band_source?: "gauge" | "rain"
     advice?: string
   } | null
   river_note?: string | null

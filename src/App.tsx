@@ -17,6 +17,7 @@ import DiaryNew from "./pages/DiaryNew";
 import DiaryEntry from "./pages/DiaryEntry";
 import DiarySetups from "./pages/DiarySetups";
 import Settings from "./pages/Settings";
+import More from "./pages/More";
 import Queries from "./pages/Queries";
 import MapPage from "./pages/MapPage";
 import VenueDetail from "./pages/VenueDetail";
@@ -113,6 +114,7 @@ const App = () => (
               path="/diary/settings/setups" 
               element={<Shelled><DiarySetups /></Shelled>} 
             />
+            <Route path="/more" element={<Shelled><More /></Shelled>} />
             <Route 
               path="/settings" 
               element={<Shelled><Settings /></Shelled>} 

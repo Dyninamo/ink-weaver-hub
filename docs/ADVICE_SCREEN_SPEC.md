@@ -59,17 +59,21 @@ Each section appears only when it has content. Same headings, same order, both a
 | 1 | **Notices:** offline / saved copy / forecast unavailable / weather credit | `forecast_note`, `weather_credit` |
 | 2 | **Ghillie says:** the answer to the question; then **Try this** chips; confidence | `ask-ghillie` |
 | 3 | **Season and rules:** "Closed until 22 March" and **Fishery rules** line | `plan_message`, `season_status`, `rules_line` |
-| 4 | **Conditions:** temperature range and mean, wind (mph, from), cloud, pressure, rain, sun | `weather` |
-| 5 | **River conditions:** level, flow, rain 7 days, rain ahead, state, gauge | `river_conditions`, `river_note` |
+| 4 | **Conditions:** temperature range and mean, wind (mph, from), cloud, pressure, Precip, sun | `weather` |
+| 5 | **River conditions:** level, flow, Rain (7d), rain ahead, state, gauge; rain-estimate note when band_source is rain and band is not unknown | `river_conditions`, `river_note` |
 | 6 | **Read of the day** | `read_text` |
 | 7 | **Tactical plan:** per row: time window and name; Rig; Flies; Where; Why; Note | `tactical_plan` |
-| 8 | **Top flies for MONTH:** up to 12, rating pill | `venue_flies` |
+| 8 | **Top flies for MONTH:** up to 12, rating pill; numeric score to one decimal and positive venue-atom count | `venue_flies` |
 | 9 | **Where to fish today:** up to 10 named spots | `top_spots` |
 | 10 | **Hatches in MONTH** | `monthly_hatches` |
 | 11 | **MONTH on this water type** | `monthly_narrative` |
 | 12 | **Venue notes** | `venue_tips` (up to 6) |
-| 13 | **Your catches here** (counts by month, flies, methods; map on wide screens only) | `diary_detail` |
-| 14 | **Footer:** confidence tier, reports, score, data date | `confidence_tier`, `n_reports`, `confidence_score`, `slice_built_at` |
+| 13 | **Anglers' diaries here** (shared counts by month, thin-session note, flies, methods, best timed hours; map on wide screens only; shown even for null detail) | `diary_detail` |
+| 14 | **Footer:** confidence tier, reports only when at least one, score, data date | `confidence_tier`, `n_reports`, `confidence_score`, `slice_built_at` |
+
+**Closed cards:** only header, closure notice, Fishery rules and Venue notes. No forecast notice, Ghillie, conditions, plan, flies, diaries or footer.
+
+**Diary wording:** `diaryLines.ts` supplies the phone's shared-diary summary, thin-data warning, fly counts, methods and timed-hours sentences.
 
 **Units and words:** wind in mph (stored m/s; `Database/wind_units.py` bands), temperatures in °C
 to one decimal, times 24-hour HH:MM local, no internal codes on screen.

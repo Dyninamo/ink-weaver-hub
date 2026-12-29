@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/select";
 import {
   Plus, Fish, Clock, Star, ArrowRight, Play,
-  Calendar, ChevronLeft, ChevronRight, Settings2, Mail, User, Sparkles, Map as MapIcon,
+  Calendar, ChevronLeft, ChevronRight, Mail, User,
   AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -55,7 +55,7 @@ function hasAtLeastOneFly(rod: { flies_on_cast: any } | undefined | null): boole
 }
 
 export default function Diary() {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const { refresh: refreshActiveSession } = useActiveSession();
   const navigate = useNavigate();
 
@@ -220,7 +220,7 @@ export default function Diary() {
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-[420px] mx-auto p-4 space-y-4">
-        {/* Header — title + small-caps stats + profile icon */}
+        {/* Header — title + small-caps stats */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight font-diary leading-tight">
@@ -235,45 +235,7 @@ export default function Diary() {
               </p>
             )}
           </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate("/map")}
-              title="Discover waters"
-              aria-label="Open map"
-            >
-              <MapIcon className="h-5 w-5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate("/queries")}
-              title="Ask the Ghillie"
-              aria-label="Ask the Ghillie"
-            >
-              <Sparkles className="h-5 w-5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate("/diary/settings/setups")}
-              title="Rod setups"
-              aria-label="Saved rod setups"
-            >
-              <Settings2 className="h-5 w-5" />
-            </Button>
-            {/* Profile icon (top-right) → Settings */}
-            <button
-              type="button"
-              onClick={() => navigate("/settings")}
-              aria-label="Settings"
-              title="Settings"
-              className="ml-1 inline-flex items-center justify-center h-9 w-9 rounded-full bg-foreground text-background text-xs font-bold tracking-wide hover:opacity-90 transition-opacity"
-            >
-              {(profile?.display_name || user?.email || "A").slice(0, 1).toUpperCase()}
-            </button>
-          </div>
+
         </div>
 
         {/* Active session banner — gated on rod-has-flies + venue */}

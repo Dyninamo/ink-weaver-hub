@@ -8,6 +8,8 @@ import { MPH_PER_MS } from "@/services/adviceService";
 import { prettyDate } from "@/lib/shared/advice_date";
 import { clock, compassPoint, monthOf, oneDp, planKindLabel, shortDate, tierLabel } from "./adviceText";
 
+import { diaryLines } from "./diaryLines";
+
 const CatchMap = lazy(() => import("@/components/FishingMap"));
 
 export interface GhillieChip {
@@ -190,14 +192,13 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
 
   const footer = [
     tierLabel(a.confidence_tier),
-    a.n_reports != null ? `${a.n_reports} ${a.n_reports === 1 ? "report" : "reports"}` : "",
+    a.n_reports >= 1 ? `${a.n_reports} ${a.n_reports === 1 ? "report" : "reports"}` : "",
     a.confidence_score != null ? `score ${a.confidence_score}` : "",
     a.slice_built_at ? `data from ${shortDate(a.slice_built_at)}` : "",
   ].filter(Boolean);
 
   const catchPoints = dd?.points ?? [];
-  const hasCatches = !!dd && (dd.n_catches > 0 || catchPoints.length > 0 || (dd.month_flies?.length ?? 0) > 0);
-  const notRecorded = (v: string) => (v === "not_recorded" ? "not recorded" : v);
+  const diary = diaryLines(dd, month);
 
   return (
     <Shell testId="advice-card">
@@ -210,10 +211,10 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
       </header>
 
       {/* 1 Notices */}
-      {!hasWeather && a.forecast_note && <Notice>{a.forecast_note}</Notice>}
+      {!closed && !hasWeather && a.forecast_note && <Notice>{a.forecast_note}</Notice>}
 
       {/* 2 Ghillie says */}
-      {ghillie && <GhillieSection ghillie={ghillie} />}
+      {!closed && ghillie && <GhillieSection ghillie={ghillie} />}
 
       <div className="lg:grid lg:grid-cols-2 lg:gap-x-8 lg:items-start">
         <div>
@@ -226,7 +227,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
           )}
 
           {/* 4 Conditions */}
-          {(hasWeather || forecast) && (
+          {!closed && (hasWeather || forecast) && (
             <Section title="Conditions">
               {hasWeather && (
                 <Rows>
@@ -240,7 +241,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
                   {windText && <Row label="Wind">{windText}</Row>}
                   {w!.cloud_cover_pct != null && <Row label="Cloud">{Math.round(w!.cloud_cover_pct)}%</Row>}
                   {w!.pressure_hpa != null && <Row label="Pressure">{Math.round(w!.pressure_hpa)} hPa</Row>}
-                  {w!.precip_mm != null && <Row label="Rain">{w!.precip_mm} mm</Row>}
+                  {w!.precip_mm != null && <Row label="Precip">{w!.precip_mm} mm</Row>}
                   {rise && set && <Row label="Sun">{rise} to {set}</Row>}
                   {w!.water_temp_c != null && <Row label="Water">about {oneDp(w!.water_temp_c)} °C (estimate)</Row>}
                 </Rows>
@@ -251,7 +252,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
           )}
 
           {/* 5 River conditions */}
-          {(river || a.river_note) && (
+          {!closed && (river || a.river_note) && (
             <Section title="River conditions">
               {river ? (
                 <>
@@ -266,11 +267,13 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
                         {Number(river.flow.latest).toFixed(2)} {river.flow.unit ?? "m³/s"}{river.flow.trend ? ` · ${river.flow.trend}` : ""}
                       </Row>
                     )}
-                    {river.recent_rain_mm_7d != null && <Row label="Rain, 7 days">{river.recent_rain_mm_7d} mm</Row>}
+                    {river.recent_rain_mm_7d != null && <Row label="Rain (7d)">{river.recent_rain_mm_7d} mm</Row>}
                     {river.forecast_rain_mm_ahead != null && <Row label="Rain ahead">{river.forecast_rain_mm_ahead} mm</Row>}
-                    {river.projected_trend && <Row label="Day trend">{river.projected_trend}</Row>}
                   </Rows>
                   {river.state_label && <p className={`text-[13px] font-bold ${INK900}`}>{river.state_label}</p>}
+                  {river.band_source === "rain" && river.band !== "unknown" && (
+                    <p className={`text-[11px] ${INK500}`}>Estimated from rain; no gauge record here.</p>
+                  )}
                   {river.advice && <p className={PROSE}>{river.advice}</p>}
                   {(river.station?.label || riverReading?.latest_date) && (
                     <p className={`text-[11px] ${INK500}`}>
@@ -286,7 +289,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
           )}
 
           {/* 6 Read of the day */}
-          {a.read_text && (
+          {!closed && a.read_text && (
             <Section title="Read of the day">
               <p className={PROSE}>{a.read_text}</p>
             </Section>
@@ -295,7 +298,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
 
         <div>
           {/* 7 Tactical plan */}
-          {plan.length > 0 ? (
+          {!closed && plan.length > 0 ? (
             <Section title="Tactical plan">
               <div className="space-y-2">
                 {plan.map((row, i) => (
@@ -319,7 +322,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
           ) : null}
 
           {/* 8 Top flies */}
-          {flies.length > 0 && (
+          {!closed && flies.length > 0 && (
             <Section title={`Top flies for ${month}`}>
               <div className="space-y-2.5">
                 {flies.map((f, i) => (
@@ -338,6 +341,11 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
                           {ratingKey(f.r)}
                         </span>
                       )}
+                      {typeof f.s === "number" && (
+                        <p className={`text-[11px] ${INK500}`}>
+                          score {f.s.toFixed(1)}{f.o > 0 ? ` · ${f.o} venue ${f.o === 1 ? "atom" : "atoms"}` : ""}
+                        </p>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -352,7 +360,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
       </div>
 
       {/* 9 Where to fish today */}
-      {spots.length > 0 && (
+      {!closed && spots.length > 0 && (
         <Section title="Where to fish today">
           <div className="divide-y divide-[color:var(--paper-200)]">
             {spots.map((s, i) => (
@@ -367,7 +375,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
       )}
 
       {/* 10 Hatches */}
-      {hatches.length > 0 && (
+      {!closed && hatches.length > 0 && (
         <Section title={`Hatches in ${month}`}>
           <div className="space-y-2.5">
             {hatches.map((h, i) => (
@@ -385,7 +393,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
       )}
 
       {/* 11 Month on this water type */}
-      {a.monthly_narrative && (
+      {!closed && a.monthly_narrative && (
         <Section title={`${month} on this water type`}>
           <p className={PROSE}>{a.monthly_narrative}</p>
         </Section>
@@ -405,29 +413,14 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
         </Section>
       )}
 
-      {/* 13 Your catches here */}
-      {hasCatches && (
-        <Section title="Your catches here">
-          <p className={PROSE}>
-            {dd!.n_catches > 0
-              ? `${dd!.n_catches} fish from ${dd!.n_sessions} ${dd!.n_sessions === 1 ? "session" : "sessions"} logged here in ${month}.`
-              : `No catches logged here in ${month} yet; ${catchPoints.length} across the year.`}
-          </p>
-          {(dd!.month_flies?.length ?? 0) > 0 && (
-            <p className={PROSE}><span className={INK500}>Flies: </span>{dd!.month_flies.map((f) => `${f.fly} · ${f.n}`).join(", ")}</p>
-          )}
-          {(dd!.depth_retrieve?.length ?? 0) > 0 && (
-            <div className="space-y-1">
-              {dd!.depth_retrieve.slice(0, 3).map((r, i) => (
-                <p key={i} className={PROSE}>
-                  {[r.depth_zone, r.retrieve, r.line_type].map(notRecorded).join(" · ")}: {r.n_catches} fish
-                </p>
-              ))}
-            </div>
-          )}
-          {dd!.best_hours && (
-            <p className={PROSE}>Most fish {dd!.best_hours.from}:00 to {dd!.best_hours.to + 1}:00.</p>
-          )}
+      {/* 13 Shared diaries here */}
+      {!closed && a.diary_detail !== undefined && (
+        <Section title="Anglers' diaries here">
+          <p className={PROSE}>{diary.summary}</p>
+          {diary.thin && <p className={PROSE}>{diary.thin}</p>}
+          {diary.flies && <p className={PROSE}><span className={INK500}>Flies: </span>{diary.flies}</p>}
+          {diary.methods.map((method, i) => <p key={i} className={PROSE}>{method}</p>)}
+          {diary.bestHours && <p className={PROSE}>{diary.bestHours}</p>}
           {wide && catchPoints.length > 0 && (
             <Suspense fallback={null}>
               <CatchMap
@@ -446,7 +439,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
       )}
 
       {/* 14 Footer */}
-      {footer.length > 0 && (
+      {!closed && footer.length > 0 && (
         <p className={`mt-4 pt-[14px] border-t ${RULE} text-[11px] text-center ${INK500}`}>{footer.join(" · ")}</p>
       )}
     </Shell>
