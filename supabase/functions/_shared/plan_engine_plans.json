@@ -236,7 +236,7 @@
    [
     "Last of the light",
     "Intermediate line, single lure; 20 minutes of active retrieve",
-    "Cat's Whisker or Snake (a single-hook Snake where tandem hooks are banned).",
+    "Cat's Whisker or Snake.",
     "Cover the water that produced earlier.",
     "Stocked fish often switch on briefly before dark. Where the fishery shuts before dusk, use the last 20 minutes before closing.",
     {
@@ -250,7 +250,7 @@
      ],
      "optional": [
       {
-       "method": "tandem_lure",
+       "method": "snakes",
        "flies": [
         "Snake"
        ]
@@ -393,7 +393,7 @@
    [
     "Late afternoon",
     "Floating line, 12-15 ft leader",
-    "Diawl Bach or Damsel Nymph; Shipman's Buzzer if fish rise; Hawthorn Fly in the last week of April if blown onto the water.",
+    "Diawl Bach or Damsel Nymph; Shipman's Buzzer if fish rise; Hawthorn Fly when hawthorns are falling (from late April in the south, mid-May in the north).",
     "Downwind margins.",
     "Dries only if fish show; there is no regular evening rise before May.",
     {
@@ -622,21 +622,22 @@
     }
    ],
    [
-    "Heat of the day",
-    "Indicator or slow sink-tip; fish deep and slow",
-    "Buzzer or App's Bloodworm under an indicator; Damsel Nymph on a slow sink-tip; Hopper in a ripple if fish rise.",
-    "The deepest water and shaded margins.",
-    "Warm water sends fish down; expect the middle of the day to be slow.",
+    "Middle of the day",
+    "Floating line, buzzer or Diawl Bach team; in a hot, bright spell an indicator or slow sink-tip, deep and slow",
+    "Diawl Bach and Buzzer, Damsel Nymph on the point; Hopper in a ripple if fish rise. In a heatwave: Buzzer or App's Bloodworm under an indicator.",
+    "Margins and weed edges with a ripple; in a heatwave the deepest water and shaded margins.",
+    "On a normal summer day fish feed in the top few feet; only a hot, bright spell sends them down and slows the middle of the day.",
     {
      "window": {
       "from": "solar_noon-150",
       "to": "sunset-180"
      },
      "flies": [
+      "Diawl Bach",
       "Buzzer",
-      "App's Bloodworm",
       "Damsel Nymph",
-      "Hopper"
+      "Hopper",
+      "App's Bloodworm"
      ],
      "optional": [
       {
@@ -645,7 +646,8 @@
       }
      ],
      "sources": [
-      "data/advice/audit_20261210/results.json :: CRW-0032 month 8"
+      "data/advice/audit_20261210/results.json :: CRW-0032 month 8",
+      "docs/ADVICE_REAUDIT_2026-12-11.md row 11 (Craigluscar, Garnffrwd, Menteith, Loch Fad, Dywarchen)"
      ]
     }
    ],
@@ -819,14 +821,7 @@
       "Red Diawl Bach",
       "Cormorant"
      ],
-     "optional": [
-      {
-       "method": "buoyant_lure",
-       "flies": [
-        "FAB"
-       ]
-      }
-     ],
+     "optional": [],
      "team": true,
      "sources": [
       "data/advice/audit_20261210/results.json :: CRW-0018 month 10",
@@ -837,7 +832,7 @@
    [
     "Afternoon",
     "Intermediate line; Di3 in a cold snap",
-    "Cat's Whisker, Minkie or Snake (a single-hook Snake where tandem hooks are banned) for freshly stocked fish.",
+    "Cat's Whisker, Minkie or Snake for freshly stocked fish.",
     "Deeper water near the margins.",
     "Lures for freshly stocked fish.",
     {
@@ -852,7 +847,7 @@
      ],
      "optional": [
       {
-       "method": "tandem_lure",
+       "method": "snakes",
        "flies": [
         "Snake"
        ]
@@ -910,7 +905,7 @@
        ]
       },
       {
-       "method": "tandem_lure",
+       "method": "snakes",
        "flies": [
         "Snake"
        ]
@@ -941,7 +936,7 @@
      ],
      "optional": [
       {
-       "method": "tandem_lure",
+       "method": "snakes",
        "flies": [
         "Snake"
        ]
@@ -995,7 +990,7 @@
      ],
      "optional": [
       {
-       "method": "tandem_lure",
+       "method": "snakes",
        "flies": [
         "Snake"
        ]
@@ -1081,7 +1076,7 @@
      ],
      "optional": [
       {
-       "method": "tandem_lure",
+       "method": "snakes",
        "flies": [
         "Snake"
        ]
@@ -1150,7 +1145,7 @@
    [
     "Late afternoon",
     "Floating line, long leader",
-    "Buzzer; Shipman's Buzzer if fish rise; Hawthorn Fly in the last week of April.",
+    "Buzzer; Shipman's Buzzer if fish rise; Hawthorn Fly when hawthorns are falling (from late April in the south, mid-May in the north).",
     "Sheltered bays.",
     "Dries only to rising fish; no regular evening rise before May.",
     {
@@ -1379,17 +1374,20 @@
     }
    ],
    [
-    "Heat of the day",
-    "Di3 or Di5 over deep water",
-    "Damsel Nymph or Blob; Booby where buoyant flies are allowed on sinking lines.",
-    "Deep open water, 15-30 ft.",
-    "Fish drop to cooler water in heat.",
+    "Middle of the day",
+    "Floating line or midge-tip in a ripple; Di3 or Di5 over deep water in a hot, bright calm",
+    "Diawl Bach and Buzzer, Hopper in a ripple; in heat Damsel Nymph or Blob deep, Booby where buoyant flies are allowed on sinking lines.",
+    "Wind lanes and the shallower ends; deep open water (15-30 ft) in heat.",
+    "Fish stay near the top in a ripple on a normal day; they drop to cooler water only in heat.",
     {
      "window": {
       "from": "solar_noon-180",
       "to": "sunset-180"
      },
      "flies": [
+      "Diawl Bach",
+      "Buzzer",
+      "Hopper",
       "Damsel Nymph",
       "Blob",
       "Booby"
@@ -1404,7 +1402,8 @@
      ],
      "sources": [
       "docs/ADVICE_AUDIT_2026-12.md section 3 item 6",
-      "config/tactical_plans.json :: stillwater_large__summer (existing plan, reworked)"
+      "config/tactical_plans.json :: stillwater_large__summer (existing plan, reworked)",
+      "docs/ADVICE_REAUDIT_2026-12-11.md row 11 (Craigluscar, Garnffrwd, Menteith, Loch Fad, Dywarchen)"
      ],
      "source_note": "Carried over from the existing plan with the audit corrections applied; no venue or briefing source of its own."
     }
@@ -1608,7 +1607,7 @@
      ],
      "optional": [
       {
-       "method": "tandem_lure",
+       "method": "snakes",
        "flies": [
         "Snake"
        ]
@@ -2645,20 +2644,22 @@
    ],
    [
     "Midday",
-    "Di3 or Di5 (or fast intermediate) over deeper water",
-    "Damsel Nymph or Blob; Booby where buoyant flies are allowed on sinking lines; Montana Nymph on an intermediate.",
-    "The deepest water.",
-    "On hot summer days stocked fish go deep at midday; use a floating line only when fish show in a wind lane.",
+    "Floating line or midge-tip down the wind lanes; Di3 or Di5 (or fast intermediate) over deeper water on a hot, bright, calm day",
+    "Diawl Bach or Damsel Nymph, Hopper or Daddy Long Legs in the wave; in heat Damsel Nymph or Blob deep, Booby where buoyant flies are allowed on sinking lines.",
+    "Wind lanes and the shallower ends; the deepest water in heat.",
+    "Northern lochs are seldom hot: on a normal day fish feed near the top in a ripple, and go deep at midday only in a hot, bright calm.",
     {
      "window": {
       "from": "solar_noon-60",
       "to": "sunset-180"
      },
      "flies": [
+      "Diawl Bach",
       "Damsel Nymph",
+      "Hopper",
+      "Daddy Long Legs",
       "Blob",
-      "Booby",
-      "Montana Nymph"
+      "Booby"
      ],
      "optional": [
       {
@@ -2669,7 +2670,8 @@
       }
      ],
      "sources": [
-      "data/advice/audit_20261210/results.json :: CRW-0068 month 8"
+      "data/advice/audit_20261210/results.json :: CRW-0068 month 8",
+      "docs/ADVICE_REAUDIT_2026-12-11.md row 11 (Craigluscar, Garnffrwd, Menteith, Loch Fad, Dywarchen)"
      ]
     }
    ],
@@ -3388,16 +3390,18 @@
    ],
    [
     "Midday, grayling",
-    "A small dry to rising grayling; carry on with the nymphs when nothing shows",
-    "Red Tag, Sturdy's Fancy or Treacle Parkin to rising grayling.",
+    "Stay with the nymphs; change to a single small dry only if grayling are seen rising, which in winter needs a mild, still spell",
+    "Keep the Grayling Jig and Pink Czech Nymph on; Red Tag, Sturdy's Fancy or Treacle Parkin only to rising fish.",
     "Pool tails and slow glides.",
-    "Midday is the only time grayling may rise in winter.",
+    "A winter rise is short and comes only on the mildest, calmest days; most days the fish stay deep.",
     {
      "window": {
       "from": "solar_noon",
       "to": "solar_noon+150"
      },
      "flies": [
+      "Grayling Jig",
+      "Pink Czech Nymph",
       "Red Tag",
       "Sturdy's Fancy",
       "Treacle Parkin"
@@ -3409,12 +3413,20 @@
      "optional": [
       {
        "method": "nymph",
-       "flies": []
+       "flies": [
+        "Grayling Jig",
+        "Pink Czech Nymph"
+       ]
       }
      ],
      "sources": [
       "data/advice/audit_20261210/results.json :: CRW-0106 month 1",
       "data/advice/audit_20261210/results.json :: CRW-0108 month 10"
+     ],
+     "conditional_flies": [
+      "Red Tag",
+      "Sturdy's Fancy",
+      "Treacle Parkin"
      ]
     }
    ],
@@ -4249,10 +4261,10 @@
    ],
    [
     "Afternoon, grayling",
-    "Dry to rising grayling; otherwise, where nymphs are allowed, a heavier nymph",
-    "Red Tag or Treacle Parkin; Shrimp or Grayling Jig in the deepest glides.",
+    "A heavier nymph through the deepest glides where nymphs are allowed; a dry only if grayling are seen rising",
+    "Shrimp or Grayling Jig in the deepest glides; Red Tag or Treacle Parkin only to rising fish.",
     "Slow glides.",
-    "Short winter days; finish before dusk.",
+    "Short winter days; finish before dusk. Grayling rise in winter only on mild, still afternoons.",
     {
      "window": {
       "from": "solar_noon",
@@ -4279,6 +4291,10 @@
      ],
      "sources": [
       "data/advice/audit_20261210/results.json :: CS-DRIFFIELD month 11"
+     ],
+     "conditional_flies": [
+      "Red Tag",
+      "Treacle Parkin"
      ]
     }
    ]
@@ -4420,7 +4436,7 @@
    [
     "Main hatch",
     "Single dry, fine point, drag-free",
-    "Large Dark Olive; Grannom from mid-April; Iron Blue Dun on cold days; Hawthorn Fly in the last week of April.",
+    "Large Dark Olive; Grannom from mid-April; Iron Blue Dun on cold days; Hawthorn Fly when hawthorns are falling (from late April in the south, mid-May in the north).",
     "Rising fish near weed beds.",
     "The first serious dry-fly weeks of the chalk year.",
     {
@@ -5025,7 +5041,7 @@
    [
     "Midday, grayling",
     "7-8 ft rod (6-7 ft under a canopy), 2-4 weight, leader about the rod's length to a 0.12-0.14 mm (3-4 lb) point; single beaded nymph upstream",
-    "Gold Ribbed Hare's Ear (gold bead); Red Tag if grayling rise.",
+    "Gold Ribbed Hare's Ear (gold bead); Red Tag only if grayling are seen rising.",
     "The deeper pools.",
     "Most small streams hold no grayling and are closed in winter.",
     {
@@ -5044,6 +5060,9 @@
      "sources": [
       "data/advice/audit_20261210/results.json :: PP-R-EDEN month 1",
       "data/advice/audit_20261210/results.json :: PP-R-GRETA month 10"
+     ],
+     "conditional_flies": [
+      "Red Tag"
      ]
     }
    ]
@@ -5931,6 +5950,16 @@
    "sources": [
     "data/advice/audit_20261210/results.json :: SWF-0017 month 7"
    ]
+  },
+  {
+   "date": "2026-12-11",
+   "what": "re-audit row 11: summer midday rows default to the normal-day plan (deep only in heat); hawthorn by fall, not by date",
+   "source": "docs/ADVICE_REAUDIT_2026-12-11.md row 11 (Craigluscar, Garnffrwd, Menteith, Loch Fad, Dywarchen)"
+  },
+  {
+   "date": "2026-12-11",
+   "by": "Nick",
+   "what": "Winter grayling dries made conditional (spate midday, chalk afternoon, small stream): nymphs the default, a dry only to rising fish on mild, still days; conditional_flies do not lift a fly's month rank"
   }
  ],
  "engine_notes": {

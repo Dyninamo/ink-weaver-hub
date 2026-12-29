@@ -1,0 +1,44 @@
+{
+  "_about": "The push message contract (FEATURE_PLAN_2027 F3). scripts/alerts/send_alerts.py turns an alert_outbox row into `fcm` (Firebase Cloud Messaging HTTP v1 body); the phone's parsePushMessage (FishingDiary/src/lib/push/pushMessage.ts) turns the delivered `fcm.message` into `phone`. Both self-tests read this file, so neither side can drift. The Wave 1 send-notification edge function must send exactly `fcm`.",
+  "cases": [
+    {
+      "name": "level crossing on a river",
+      "outbox": {"id": 41, "user_key": "u-1", "venue_id": "PP-R-GARREN", "kind": "level_above",
+                 "title": "River Garren: level above 0.60 m", "body": "The gauge reads 0.64 m and is rising.",
+                 "for_date": "2026-12-17"},
+      "token": "tok-abc",
+      "fcm": {"message": {
+        "token": "tok-abc",
+        "notification": {"title": "River Garren: level above 0.60 m", "body": "The gauge reads 0.64 m and is rising."},
+        "data": {"alert_id": "41", "kind": "level_above", "venue_id": "PP-R-GARREN", "for_date": "2026-12-17"},
+        "android": {"collapse_key": "PP-R-GARREN", "priority": "normal",
+                    "notification": {"channel_id": "alerts", "tag": "PP-R-GARREN"}}
+      }},
+      "phone": {"id": "41", "kind": "level_above", "venueId": "PP-R-GARREN", "forDate": "2026-12-17",
+                "title": "River Garren: level above 0.60 m", "body": "The gauge reads 0.64 m and is rising."}
+    },
+    {
+      "name": "good day on a stillwater",
+      "outbox": {"id": 7, "user_key": "u-2", "venue_id": "AW-GRAFHAM", "kind": "good_day",
+                 "title": "Grafham Water tomorrow", "body": "Tomorrow looks good: mild, overcast.",
+                 "for_date": "2026-12-17"},
+      "token": "tok-xyz",
+      "fcm": {"message": {
+        "token": "tok-xyz",
+        "notification": {"title": "Grafham Water tomorrow", "body": "Tomorrow looks good: mild, overcast."},
+        "data": {"alert_id": "7", "kind": "good_day", "venue_id": "AW-GRAFHAM", "for_date": "2026-12-17"},
+        "android": {"collapse_key": "AW-GRAFHAM", "priority": "normal",
+                    "notification": {"channel_id": "alerts", "tag": "AW-GRAFHAM"}}
+      }},
+      "phone": {"id": "7", "kind": "good_day", "venueId": "AW-GRAFHAM", "forDate": "2026-12-17",
+                "title": "Grafham Water tomorrow", "body": "Tomorrow looks good: mild, overcast."}
+    }
+  ],
+  "phone_rejects": [
+    {"name": "no data block", "message": {"notification": {"title": "x", "body": "y"}}},
+    {"name": "unknown kind", "message": {"notification": {"title": "x", "body": "y"},
+      "data": {"alert_id": "1", "kind": "lottery", "venue_id": "A", "for_date": "2026-12-17"}}},
+    {"name": "no venue", "message": {"notification": {"title": "x", "body": "y"},
+      "data": {"alert_id": "1", "kind": "closed", "venue_id": "", "for_date": "2026-12-17"}}}
+  ]
+}

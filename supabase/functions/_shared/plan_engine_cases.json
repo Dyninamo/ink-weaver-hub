@@ -1,6 +1,6 @@
 {
  "about": "Expected day plans from scripts/advise/plan_engine.py (the reference engine) for the eight-season plans. Both ports must reproduce every case exactly. Regenerate with --write-cases after any change to the plan file or the engine.",
- "plan_file": "data/advice/fixes_20261210/plans/tactical_plans_proposed.json",
+ "plan_file": "config/tactical_plans.json",
  "cases": [
   {
    "name": "chalk_south 2027-01-16",
@@ -49,10 +49,10 @@
       "from": "12:15",
       "to": "15:57",
       "label": "12:15 - 15:57\nAfternoon, grayling",
-      "rig": "Dry to rising grayling; otherwise, where nymphs are allowed, a heavier nymph",
-      "flies_text": "Red Tag or Treacle Parkin; Shrimp or Grayling Jig in the deepest glides.",
+      "rig": "A heavier nymph through the deepest glides where nymphs are allowed; a dry only if grayling are seen rising",
+      "flies_text": "Shrimp or Grayling Jig in the deepest glides; Red Tag or Treacle Parkin only to rising fish.",
       "where": "Slow glides.",
-      "why": "Short winter days; finish before dusk.",
+      "why": "Short winter days; finish before dusk. Grayling rise in winter only on mild, still afternoons.",
       "flies": [
        "Red Tag",
        "Treacle Parkin"
@@ -173,7 +173,7 @@
       "to": "15:35",
       "label": "12:05 - 15:35\nMain hatch",
       "rig": "Single dry, fine point, drag-free",
-      "flies_text": "Large Dark Olive; Grannom from mid-April; Iron Blue Dun on cold days; Hawthorn Fly in the last week of April.",
+      "flies_text": "Large Dark Olive; Grannom from mid-April; Iron Blue Dun on cold days; Hawthorn Fly when hawthorns are falling (from late April in the south, mid-May in the north).",
       "where": "Rising fish near weed beds.",
       "why": "The first serious dry-fly weeks of the chalk year.",
       "flies": [
@@ -728,10 +728,10 @@
       "from": "11:52",
       "to": "15:44",
       "label": "11:52 - 15:44\nAfternoon, grayling",
-      "rig": "Dry to rising grayling; otherwise, where nymphs are allowed, a heavier nymph",
-      "flies_text": "Red Tag or Treacle Parkin; Shrimp or Grayling Jig in the deepest glides.",
+      "rig": "A heavier nymph through the deepest glides where nymphs are allowed; a dry only if grayling are seen rising",
+      "flies_text": "Shrimp or Grayling Jig in the deepest glides; Red Tag or Treacle Parkin only to rising fish.",
       "where": "Slow glides.",
-      "why": "Short winter days; finish before dusk.",
+      "why": "Short winter days; finish before dusk. Grayling rise in winter only on mild, still afternoons.",
       "flies": [
        "Red Tag",
        "Treacle Parkin"
@@ -909,7 +909,7 @@
       "to": "15:35",
       "label": "12:05 - 15:35\nMain hatch",
       "rig": "Single dry, fine point, drag-free",
-      "flies_text": "Large Dark Olive; Grannom from mid-April; Iron Blue Dun on cold days; Hawthorn Fly in the last week of April.",
+      "flies_text": "Large Dark Olive; Grannom from mid-April; Iron Blue Dun on cold days; Hawthorn Fly when hawthorns are falling (from late April in the south, mid-May in the north).",
       "where": "Rising fish near weed beds.",
       "why": "The first serious dry-fly weeks of the chalk year.",
       "flies": [
@@ -2157,15 +2157,14 @@
       "to": "16:22",
       "label": "15:37 - 16:22\nLast of the light",
       "rig": "Intermediate line, single lure; 20 minutes of active retrieve",
-      "flies_text": "Cat's Whisker or Snake (a single-hook Snake where tandem hooks are banned).",
+      "flies_text": "Cat's Whisker or Snake.",
       "where": "Cover the water that produced earlier.",
       "why": "Stocked fish often switch on briefly before dark. Where the fishery shuts before dusk, use the last 20 minutes before closing.",
       "flies": [
-       "Cat's Whisker"
+       "Cat's Whisker",
+       "Snake"
       ],
-      "notes": [
-       "Not allowed here: tandem or double-hook lures. Use the other option in this slot."
-      ]
+      "notes": []
      }
     ],
     "message": null
@@ -2340,7 +2339,7 @@
       "to": "17:00",
       "label": "15:34 - 17:00\nLate afternoon",
       "rig": "Floating line, 12-15 ft leader",
-      "flies_text": "Diawl Bach or Damsel Nymph; Shipman's Buzzer if fish rise; Hawthorn Fly in the last week of April if blown onto the water.",
+      "flies_text": "Diawl Bach or Damsel Nymph; Shipman's Buzzer if fish rise; Hawthorn Fly when hawthorns are falling (from late April in the south, mid-May in the north).",
       "where": "Downwind margins.",
       "why": "Dries only if fish show; there is no regular evening rise before May.",
       "flies": [
@@ -2586,16 +2585,17 @@
       "slot": 1,
       "from": "10:42",
       "to": "17:00",
-      "label": "10:42 - 17:00\nHeat of the day",
-      "rig": "Indicator or slow sink-tip; fish deep and slow",
-      "flies_text": "Buzzer or App's Bloodworm under an indicator; Damsel Nymph on a slow sink-tip; Hopper in a ripple if fish rise.",
-      "where": "The deepest water and shaded margins.",
-      "why": "Warm water sends fish down; expect the middle of the day to be slow.",
+      "label": "10:42 - 17:00\nMiddle of the day",
+      "rig": "Floating line, buzzer or Diawl Bach team; in a hot, bright spell an indicator or slow sink-tip, deep and slow",
+      "flies_text": "Diawl Bach and Buzzer, Damsel Nymph on the point; Hopper in a ripple if fish rise. In a heatwave: Buzzer or App's Bloodworm under an indicator.",
+      "where": "Margins and weed edges with a ripple; in a heatwave the deepest water and shaded margins.",
+      "why": "On a normal summer day fish feed in the top few feet; only a hot, bright spell sends them down and slows the middle of the day.",
       "flies": [
+       "Diawl Bach",
        "Buzzer",
-       "App's Bloodworm",
        "Damsel Nymph",
-       "Hopper"
+       "Hopper",
+       "App's Bloodworm"
       ],
       "notes": [
        "last 20 minutes before closing: Dusk"
@@ -2762,12 +2762,11 @@
       "where": "Open water and drop-off edges.",
       "why": "Fish chase well while the water is still above about 10 °C. Buoyant flies go on a floating line only: some fisheries ban them on sinking lines.",
       "flies": [
+       "FAB",
        "Red Diawl Bach",
        "Cormorant"
       ],
-      "notes": [
-       "Not allowed here: boobies. Use the other option in this slot."
-      ]
+      "notes": []
      },
      {
       "slot": 2,
@@ -2775,15 +2774,15 @@
       "to": "17:00",
       "label": "15:20 - 17:00\nAfternoon",
       "rig": "Intermediate line; Di3 in a cold snap",
-      "flies_text": "Cat's Whisker, Minkie or Snake (a single-hook Snake where tandem hooks are banned) for freshly stocked fish.",
+      "flies_text": "Cat's Whisker, Minkie or Snake for freshly stocked fish.",
       "where": "Deeper water near the margins.",
       "why": "Lures for freshly stocked fish.",
       "flies": [
        "Cat's Whisker",
+       "Snake",
        "Minkie"
       ],
       "notes": [
-       "Not allowed here: tandem or double-hook lures. Use the other option in this slot.",
        "last 20 minutes before closing: Last light"
       ]
      }
@@ -2882,15 +2881,14 @@
       "to": "16:09",
       "label": "15:24 - 16:09\nLast of the light",
       "rig": "Intermediate line, single lure; 20 minutes of active retrieve",
-      "flies_text": "Cat's Whisker or Snake (a single-hook Snake where tandem hooks are banned).",
+      "flies_text": "Cat's Whisker or Snake.",
       "where": "Cover the water that produced earlier.",
       "why": "Stocked fish often switch on briefly before dark. Where the fishery shuts before dusk, use the last 20 minutes before closing.",
       "flies": [
-       "Cat's Whisker"
+       "Cat's Whisker",
+       "Snake"
       ],
-      "notes": [
-       "Not allowed here: tandem or double-hook lures. Use the other option in this slot."
-      ]
+      "notes": []
      }
     ],
     "message": null
@@ -3166,7 +3164,7 @@
       "to": "20:45",
       "label": "16:02 - 20:45\nLate afternoon",
       "rig": "Floating line, long leader",
-      "flies_text": "Buzzer; Shipman's Buzzer if fish rise; Hawthorn Fly in the last week of April.",
+      "flies_text": "Buzzer; Shipman's Buzzer if fish rise; Hawthorn Fly when hawthorns are falling (from late April in the south, mid-May in the north).",
       "where": "Sheltered bays.",
       "why": "Dries only to rising fish; no regular evening rise before May.",
       "flies": [
@@ -3447,12 +3445,15 @@
       "slot": 1,
       "from": "10:09",
       "to": "18:04",
-      "label": "10:09 - 18:04\nHeat of the day",
-      "rig": "Di3 or Di5 over deep water",
-      "flies_text": "Damsel Nymph or Blob; Booby where buoyant flies are allowed on sinking lines.",
-      "where": "Deep open water, 15-30 ft.",
-      "why": "Fish drop to cooler water in heat.",
+      "label": "10:09 - 18:04\nMiddle of the day",
+      "rig": "Floating line or midge-tip in a ripple; Di3 or Di5 over deep water in a hot, bright calm",
+      "flies_text": "Diawl Bach and Buzzer, Hopper in a ripple; in heat Damsel Nymph or Blob deep, Booby where buoyant flies are allowed on sinking lines.",
+      "where": "Wind lanes and the shallower ends; deep open water (15-30 ft) in heat.",
+      "why": "Fish stay near the top in a ripple on a normal day; they drop to cooler water only in heat.",
       "flies": [
+       "Diawl Bach",
+       "Buzzer",
+       "Hopper",
        "Damsel Nymph",
        "Blob",
        "Booby"
@@ -4874,15 +4875,17 @@
       "from": "12:24",
       "to": "18:36",
       "label": "12:24 - 18:36\nMidday",
-      "rig": "Di3 or Di5 (or fast intermediate) over deeper water",
-      "flies_text": "Damsel Nymph or Blob; Booby where buoyant flies are allowed on sinking lines; Montana Nymph on an intermediate.",
-      "where": "The deepest water.",
-      "why": "On hot summer days stocked fish go deep at midday; use a floating line only when fish show in a wind lane.",
+      "rig": "Floating line or midge-tip down the wind lanes; Di3 or Di5 (or fast intermediate) over deeper water on a hot, bright, calm day",
+      "flies_text": "Diawl Bach or Damsel Nymph, Hopper or Daddy Long Legs in the wave; in heat Damsel Nymph or Blob deep, Booby where buoyant flies are allowed on sinking lines.",
+      "where": "Wind lanes and the shallower ends; the deepest water in heat.",
+      "why": "Northern lochs are seldom hot: on a normal day fish feed near the top in a ripple, and go deep at midday only in a hot, bright calm.",
       "flies": [
+       "Diawl Bach",
        "Damsel Nymph",
+       "Hopper",
+       "Daddy Long Legs",
        "Blob",
-       "Booby",
-       "Montana Nymph"
+       "Booby"
       ],
       "notes": []
      },

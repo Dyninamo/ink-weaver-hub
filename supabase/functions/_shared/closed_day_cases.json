@@ -1,0 +1,18 @@
+{
+  "note": "Closed weekdays and dates (fourth audit L3). venue_plan_facts.closed_days rules -> the day gate. Pinned in scripts/advise/plan_engine.py (day_status), FishingDiary/src/lib/adviceTemplates.ts (dayStatus) and the hub's _shared/plan_venue.ts (January batch). Master's file: never edit a copy.",
+  "cases": [
+    {"name": "no rules", "closed_days": null, "date": "2026-12-22", "expect": {"open": true, "text": null}},
+    {"name": "known: none", "closed_days": [], "date": "2026-12-22", "expect": {"open": true, "text": null}},
+    {"name": "every Tuesday, a Tuesday", "closed_days": [{"days": [2]}], "date": "2026-12-22", "expect": {"open": false, "text": "Closed on Tuesdays"}},
+    {"name": "every Tuesday, a Wednesday", "closed_days": [{"days": [2]}], "date": "2026-12-23", "expect": {"open": true, "text": null}},
+    {"name": "Sunday is 7", "closed_days": [{"days": [7]}], "date": "2026-12-20", "expect": {"open": false, "text": "Closed on Sundays"}},
+    {"name": "Mondays in winter, a January Monday", "closed_days": [{"days": [1], "months": [11, 12, 1, 2, 3]}], "date": "2027-01-04", "expect": {"open": false, "text": "Closed on Mondays from November to March"}},
+    {"name": "Mondays in winter, a May Monday", "closed_days": [{"days": [1], "months": [11, 12, 1, 2, 3]}], "date": "2027-05-03", "expect": {"open": true, "text": null}},
+    {"name": "Tuesdays in summer", "closed_days": [{"days": [2], "months": [6, 7, 8]}], "date": "2027-07-06", "expect": {"open": false, "text": "Closed on Tuesdays from June to August"}},
+    {"name": "not one run of months", "closed_days": [{"days": [3], "months": [6, 8]}], "date": "2027-08-04", "expect": {"open": false, "text": "Closed on Wednesdays in June and August"}},
+    {"name": "Christmas Day", "closed_days": [{"dates": ["12-25"]}], "date": "2026-12-25", "expect": {"open": false, "text": "Closed on 25 December"}},
+    {"name": "New Year's Day", "closed_days": [{"days": [7]}, {"dates": ["01-01", "12-24", "12-25", "12-26"]}], "date": "2027-01-01", "expect": {"open": false, "text": "Closed on 1 January"}},
+    {"name": "a date rule on another day", "closed_days": [{"dates": ["12-25"]}], "date": "2026-12-24", "expect": {"open": true, "text": null}},
+    {"name": "several days in one rule", "closed_days": [{"days": [1, 2, 4, 5]}], "date": "2026-12-24", "expect": {"open": false, "text": "Closed on Thursdays"}}
+  ]
+}

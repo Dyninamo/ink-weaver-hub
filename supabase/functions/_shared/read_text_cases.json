@@ -1,0 +1,29 @@
+{
+  "note": "Read of the day (fourth audit L1): a river is told it is a river, a stillwater a stillwater, bank-only waters get no boat text, rain colours rivers not lakes. buildReadText(daily, month, opts) with opts.eight = true (the live path). Pinned in FishingDiary/src/lib/adviceTemplates.ts and the hub's _shared/advice_templates.ts (January batch). Master's file: never edit a copy.",
+  "cases": [
+    {"name": "river with grayling, December", "daily": {"temp_avg_c": 4, "cloud_pct": 90, "wind_max_mph": 8}, "month": 12,
+     "opts": {"eight": true, "grayling": true, "water": "river"},
+     "expect": "Cold-water conditions. Grayling feed best around the middle of the day; fish slow and deep in the steadier pools. Heavy cloud cover will keep fish active throughout the day — classic buzzer / subsurface conditions. Light wind (8 mph) — delicate presentation matters, fish can see you easily."},
+    {"name": "river without grayling, January gale and rain", "daily": {"temp_avg_c": 5, "wind_max_mph": 18, "precip_mm": 7}, "month": 1,
+     "opts": {"eight": true, "grayling": false, "water": "river"},
+     "expect": "Cold-water conditions. Fish slow and deep in the steadier pools. Strong wind up to 18 mph — fish the sheltered bank and the lower runs; heavier flies turn over better. Significant rain expected (7.0 mm) — water will rise and colour; weighted patterns become key."},
+    {"name": "river, June breeze", "daily": {"temp_max_c": 19, "wind_max_mph": 12}, "month": 6,
+     "opts": {"eight": true, "water": "river"},
+     "expect": "Early summer, 19.0°C afternoon high. Moderate wind up to 12 mph — a ripple on the pools helps hide you; keep casts short and accurate."},
+    {"name": "bank-only stillwater, December gale and rain", "daily": {"temp_avg_c": 5, "wind_max_mph": 18, "precip_mm": 7}, "month": 12,
+     "opts": {"eight": true, "water": "stillwater", "boats": 0},
+     "expect": "Cold-water conditions. Slow retrieves, fished deep. Strong wind up to 18 mph — fish the downwind shore where food concentrates. Significant rain expected (7.0 mm)."},
+    {"name": "stillwater, boats unknown: no boat text", "daily": {"wind_max_mph": 20}, "month": 5,
+     "opts": {"eight": true, "water": "stillwater", "boats": null},
+     "expect": "Peak dry-fly conditions, ?°C afternoon high. Strong wind up to 20 mph — fish the downwind shore where food concentrates."},
+    {"name": "stillwater with boats, gale", "daily": {"wind_max_mph": 20}, "month": 5,
+     "opts": {"eight": true, "water": "stillwater", "boats": 1},
+     "expect": "Peak dry-fly conditions, ?°C afternoon high. Strong wind up to 20 mph — drifts will be fast, boat control difficult; bank anglers should fish the downwind shore where food concentrates."},
+    {"name": "stillwater, June breeze and light rain", "daily": {"temp_max_c": 19, "wind_max_mph": 12, "precip_mm": 1}, "month": 6,
+     "opts": {"eight": true, "water": "stillwater", "boats": 1},
+     "expect": "Early summer, 19.0°C afternoon high. Moderate wind up to 12 mph — good for wind-lane tactics; fish the downwind end of drifts. Light rain (1.0 mm) — little effect."},
+    {"name": "water kind unknown keeps the mixed text", "daily": {}, "month": 12,
+     "opts": {"eight": true, "grayling": true},
+     "expect": "Cold-water conditions. Grayling focus on rivers, slow-retrieve tactics on stillwaters."}
+  ]
+}
