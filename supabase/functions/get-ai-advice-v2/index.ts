@@ -1,3 +1,4 @@
+import { mayUseDiarySummary } from "../_shared/advice_privacy.ts";
 // Deploy marker: prompt 209 — force redeploy 2026-05-14 to surface 207's
 // slice consumer (slice_used/slice_built_at/slice_top_flies response
 // fields). Behaviour unchanged; this comment exists solely to bust the
@@ -863,7 +864,7 @@ Use UK fly fishing terminology. Be conversational but concrete. Don't invent ven
       const [summariesRes, anglerStatsRes] = await Promise.all([
         supabase
           .from("session_summaries")
-          .select("user_id, session_date, total_fish, weather_periods")
+          .select("user_id, session_date, total_fish, weather_periods, fishing_sessions!inner(shared_for_advice)")
           .eq("venue_id", venueId),
         supabase
           .from("angler_venue_stats")
@@ -881,7 +882,7 @@ Use UK fly fishing terminology. Be conversational but concrete. Don't invent ven
       if (optedOutErr) console.error("user_preferences read failed; shared diary section limited to the caller:", optedOutErr);
       const optedOut = new Set((optedOutRows ?? []).map((r: any) => r.user_id));
       const summaries = (summariesRes.data ?? []).filter(
-        (s: any) => s.user_id === user.id || (!optedOutErr && !optedOut.has(s.user_id)),
+        (s: any) => mayUseDiarySummary(s, user.id, optedOut, !!optedOutErr),
       );
       const abilityMap = new Map(
         (anglerStatsRes.data ?? []).map((a: any) => [a.user_id, a.general_ability ?? 1.0])

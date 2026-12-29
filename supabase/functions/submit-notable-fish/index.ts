@@ -6,6 +6,8 @@ import { pickUsableVenue } from "../_shared/venue_visibility.ts";
 import { loadTestFixtures, isTestSession } from "../_shared/test_fixtures.ts";
 import { readJsonBody, badBodyResponse } from '../_shared/body.ts';
 
+import { stripPhoto, validPhotoPath, PhotoTypeError } from './strip.ts';
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -151,55 +153,31 @@ Deno.serve(async (req) => {
     let exifErrorReason: string | null = null
 
     if (photo_storage_path) {
-      const { data: urlData } = supabase.storage
-        .from('notable-fish')
-        .getPublicUrl(photo_storage_path)
-
-      photoUrl = urlData?.publicUrl || null
-
-      try {
-        const { data: fileData } = await supabase.storage
-          .from('notable-fish')
-          .download(photo_storage_path)
-
-        if (fileData) {
-          const exifr = await import('https://esm.sh/exifr@7.1.3')
-          const arrayBuffer = await fileData.arrayBuffer()
-          const parsed = await exifr.parse(arrayBuffer, {
-            gps: true,
-            pick: ['DateTimeOriginal', 'Make', 'Model', 'Software',
-                   'FocalLength', 'SubjectDistance',
-                   'latitude', 'longitude']
-          }).catch((e: any) => {
-            exifStatus = 'error'
-            exifErrorReason = e?.message ?? 'exifr parse threw'
-            return null
-          })
-
-          if (parsed) {
-            exifData = {
-              exif_latitude: parsed.latitude || null,
-              exif_longitude: parsed.longitude || null,
-              exif_taken_at: parsed.DateTimeOriginal ? new Date(parsed.DateTimeOriginal).toISOString() : null,
-              exif_device: parsed.Make && parsed.Model ? `${parsed.Make} ${parsed.Model}` : null,
-              exif_edited: parsed.Software ? !['', undefined].includes(parsed.Software) : false,
-              exif_subject_distance_m: parsed.SubjectDistance || null
-            }
-            const anyExifValue = Object.values(exifData).some(v => v !== null && v !== false)
-            exifStatus = anyExifValue ? 'ok' : 'no_metadata'
-          } else if (exifStatus !== 'error') {
-            exifStatus = 'no_metadata'
-          }
-        } else {
-          exifStatus = 'error'
-          exifErrorReason = 'storage.download returned no data'
-        }
-      } catch (e: any) {
-        exifStatus = 'error'
-        exifErrorReason = e?.message ?? String(e)
-        console.error('EXIF extraction error:', e)
-        // Continue without EXIF — photo still counts for the 15pt photo bonus
+      if (!validPhotoPath(photo_storage_path, user.id)) return new Response(JSON.stringify({ error: 'photo_path' }), { status: 400, headers });
+      const bucket = supabase.storage.from('notable-fish');
+      const { data: fileData, error: downloadError } = await bucket.download(photo_storage_path);
+      if (downloadError || !fileData) { console.error('photo download failed', downloadError?.message); return new Response(JSON.stringify({ error: 'photo_download' }), { status: 502, headers }); }
+      const bytes = new Uint8Array(await fileData.arrayBuffer());
+      let clean;
+      try { clean = stripPhoto(bytes); }
+      catch (error) {
+        if (!(error instanceof PhotoTypeError)) throw error;
+        const { error: removeError } = await bucket.remove([photo_storage_path]);
+        if (removeError) { console.error('invalid photo removal failed', removeError.message); return new Response(JSON.stringify({error:'photo_remove'}),{status:502,headers}); }
+        return new Response(JSON.stringify({ error: 'photo_type' }), { status: 415, headers });
       }
+      const { error: uploadError } = await bucket.upload(photo_storage_path, clean.data, { upsert: true, contentType: clean.contentType });
+      if (uploadError) { console.error('stripped photo upload failed', uploadError.message); return new Response(JSON.stringify({ error: 'photo_upload' }), { status: 502, headers }); }
+      photoUrl = photo_storage_path;
+      try {
+        const exifr = await import('https://esm.sh/exifr@7.1.3');
+        const parsed = await exifr.parse(bytes.buffer, { pick: ['DateTimeOriginal', 'Software', 'SubjectDistance'] });
+        if (parsed) {
+          exifData = { exif_taken_at: parsed.DateTimeOriginal ? new Date(parsed.DateTimeOriginal).toISOString() : null,
+            exif_edited: !!parsed.Software, exif_subject_distance_m: parsed.SubjectDistance ?? null };
+          exifStatus = Object.values(exifData).some(v => v !== null && v !== false) ? 'ok' : 'no_metadata';
+        } else exifStatus = 'no_metadata';
+      } catch (error) { console.error('photo metadata parse failed', (error as Error).message); exifStatus='error'; exifErrorReason='metadata parse failed'; }
     }
 
     // 6. Verification checks
@@ -207,39 +185,14 @@ Deno.serve(async (req) => {
     let checkTimePass: boolean | null = null
     let checkEditClean: boolean | null = null
 
-    // Location check: EXIF GPS within 500m of venue
-    if (exifData.exif_latitude && exifData.exif_longitude && venue_id) {
-      const { data: venueData } = await supabase
-        .from('venues_new')
-        .select('latitude, longitude')
-        .eq('venue_id', venue_id)
-        .single()
-
-      if (venueData?.latitude && venueData?.longitude) {
-        const R = 6371000
-        const dLat = (exifData.exif_latitude - venueData.latitude) * Math.PI / 180
-        const dLon = (exifData.exif_longitude - venueData.longitude) * Math.PI / 180
-        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                  Math.cos(venueData.latitude * Math.PI / 180) *
-                  Math.cos(exifData.exif_latitude * Math.PI / 180) *
-                  Math.sin(dLon / 2) * Math.sin(dLon / 2)
-        const distance = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-        checkLocationPass = distance <= 500
-      }
-    }
-
-    // Time check: EXIF timestamp within session window
-    if (exifData.exif_taken_at && session_id) {
-      const { data: sessionData } = await supabase
-        .from('fishing_sessions')
-        .select('session_date')
-        .eq('id', session_id)
-        .single()
-
-      if (sessionData?.session_date) {
-        const exifDate = exifData.exif_taken_at.split('T')[0]
-        checkTimePass = exifDate === sessionData.session_date
-      }
+    // Location and time checks trust only a session belonging to the caller.
+    if (session_id) {
+      const { data: sessionData, error: sessionError } = await supabase.from('fishing_sessions')
+        .select('session_date, venue_id, user_id').eq('id', session_id).maybeSingle();
+      if (sessionError) { console.error('photo session read failed', sessionError.message); return new Response(JSON.stringify({ error: 'Internal error' }), {status:500,headers}); }
+      checkLocationPass = !!sessionData && sessionData.user_id === user.id && sessionData.venue_id === venue_id;
+      if (!sessionData || sessionData.user_id !== user.id) return new Response(JSON.stringify({error:'not your session'}),{status:403,headers});
+      if (exifData.exif_taken_at) checkTimePass = exifData.exif_taken_at.split('T')[0] === sessionData.session_date;
     }
 
     // Edit check: no editing software detected

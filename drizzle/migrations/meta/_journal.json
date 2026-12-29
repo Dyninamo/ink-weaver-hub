@@ -435,6 +435,20 @@
       "when": 1798561559879,
       "tag": "0061_316_preserve_full_follow_lists_and_retry_payload",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798562582090,
+      "tag": "0062_319_ownerless_sessions_and_privacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798562905595,
+      "tag": "0063_319_clear_unpaired_altitude",
+      "breakpoints": true
     }
   ]
 }

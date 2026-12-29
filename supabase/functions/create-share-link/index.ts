@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { SITE_URL } from "../_shared/site.ts";
 import { buildSessionCard } from "./card.ts";
+import { linkExpiry } from "./expiry.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -65,7 +66,9 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { type, session_id, group_id, card_snapshot } = body;
+    const { type, session_id, group_id, card_snapshot, keep } = body;
+    if (keep !== undefined && typeof keep !== "boolean") return new Response(JSON.stringify({error:"Invalid keep"}),{status:400,headers:{...corsHeaders,"Content-Type":"application/json"}});
+    const expires_at = linkExpiry(keep === true);
 
     if (!type || !['session', 'group_invite'].includes(type)) {
       return new Response(
@@ -189,11 +192,21 @@ Deno.serve(async (req) => {
           session_id: type === 'session' ? session_id : null,
           group_id: type === 'group_invite' ? group_id : null,
           card_snapshot: snapshot,
+          expires_at,
         });
 
       if (!insertError) {
         inserted = true;
         break;
+      }
+
+      // Re-sharing the same group invite refreshes only that group's existing token.
+      if (type === 'group_invite' && insertError.code === '23505') {
+        const { data: renewed, error: renewError } = await supabase.from('share_links')
+          .update({ expires_at, card_snapshot: snapshot })
+          .eq('token', token).eq('type', 'group_invite').eq('group_id', group_id).select('token').maybeSingle();
+        if (!renewError && renewed) { inserted = true; break; }
+        if (renewError) console.error('Group invite renewal failed', renewError.message);
       }
 
       console.error('Insert error (attempt ' + attempt + '):', insertError);
@@ -220,7 +233,7 @@ Deno.serve(async (req) => {
     const url = `${SITE_URL}/${prefix}/${token}`;
 
     return new Response(
-      JSON.stringify({ url, token }),
+      JSON.stringify({ url, token, expires_at }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 

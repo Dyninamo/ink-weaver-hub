@@ -9,7 +9,7 @@ export function buildFcmMessage(a: PushAlert, token: string) {
   } };
 }
 export interface ServiceAccount { project_id: string; client_email: string; private_key: string; token_uri: string }
-/** Compatibility parser only: runtime credentials are held by the Firebase connection. */
+/** 319: service-account credentials for direct Google push delivery. */
 export function parseServiceAccount(raw: string | undefined): ServiceAccount | null {
   if (!raw) return null;
   try {

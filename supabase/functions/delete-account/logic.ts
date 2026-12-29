@@ -1,7 +1,7 @@
 // Prompt 310 Task 2.2 — the rules and the step order of delete-account.
 // No Deno or network use: the tests import this file, so tested code is deployed code.
 
-export const BUCKETS = ["notable-fish", "avatars", "session-transcripts", "diary-logs", "incident-photos"];
+export const BUCKETS = ["notable-fish", "avatars", "diary-logs", "incident-photos"];
 export const PAGE = 1000;
 
 export type Source = "app" | "web";
@@ -35,6 +35,11 @@ export interface BucketApi {
   list(bucket: string, prefix: string, limit: number, offset: number): Promise<BucketItem[]>;
   /** Throws on any error. */
   remove(bucket: string, paths: string[]): Promise<void>;
+}
+
+export function bucketNotFound(error: unknown): boolean {
+  const e = error as { status?: number | string; statusCode?: number | string; message?: string };
+  return Number(e?.status ?? e?.statusCode) === 404 || /bucket.*not found|bucket.*does not exist/i.test(e?.message ?? "");
 }
 
 async function listLevel(api: BucketApi, bucket: string, prefix: string): Promise<BucketItem[]> {
@@ -72,9 +77,11 @@ export async function emptyPrefix(api: BucketApi, bucket: string, prefix: string
 export async function sweepOrphans(api: BucketApi, buckets: string[], userIds: () => Promise<Set<string>>): Promise<Record<string, number>> {
   const tops: Array<[string, string]> = [];
   for (const bucket of buckets) {
-    for (const item of await listLevel(api, bucket, "")) if (item.isFolder) tops.push([bucket, item.name]);
+    try { for (const item of await listLevel(api, bucket, "")) if (item.isFolder) tops.push([bucket, item.name]); }
+    catch (error) { if (!bucketNotFound(error)) throw error; }
   }
   const removed: Record<string, number> = {};
+  for (const bucket of buckets) removed[bucket] = 0;
   if (!tops.length) return removed;
   const users = await userIds();
   for (const [bucket, name] of tops) {
@@ -108,7 +115,8 @@ async function emptyBuckets(deps: DeleteDeps, total: Record<string, number>): Pr
   for (const bucket of deps.buckets) {
     try {
       total[bucket] = (total[bucket] ?? 0) + await emptyPrefix(deps.storage, bucket, deps.userId);
-    } catch (_e) {
+    } catch (error) {
+      if (bucketNotFound(error)) { total[bucket] = total[bucket] ?? 0; continue; }
       return bucket;
     }
   }

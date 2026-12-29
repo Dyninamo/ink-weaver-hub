@@ -15,3 +15,5 @@
 - Advice pressure is sea level only, through `advicePressure` (`get-venue-advice/pressure.ts`). Why: the bands are sea-level thresholds and a venue-height figure reads "low" every day on high ground (314).
 
 - Wave 1 server modules use owner-only follows/devices, service-written incident claims and the shared push message contract; tips are filtered before the shared summary writer. Why: phone alerts and incident retries must not leak data or alter fishing figures (316).
+
+- Account deletion uses SQL anonymisation before profile removal; admin-retention-sweep has testable dry-run-first storage logic, and fcm_auth owns direct Google JWT signing. Why: retention and privacy must use the same tested paths as deployment (319).

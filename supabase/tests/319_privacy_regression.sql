@@ -15,6 +15,7 @@ BEGIN
    INSERT INTO fishing_sessions(id,user_id,venue_id,venue_name,session_date,is_active,notes,latitude,longitude)
     VALUES(s,u,v,'Lovable Test Stillwater',current_date,false,'private name',52.009,0),
           (s2,u,v,'Lovable Test Stillwater',current_date,false,'private note',52.18,0);
+   UPDATE fishing_sessions SET latitude=NULL,longitude=NULL,gps_altitude=200 WHERE id=s2;
    PERFORM set_sessions_unshared(u,ARRAY[s2]);
    INSERT INTO session_events(id,session_id,event_type,sort_order,species,notes,latitude,longitude,gps_latitude,gps_longitude)
     VALUES(near_id,s,'catch',0,'Rainbow trout','near note',52.009,0,52.009,0),
@@ -31,7 +32,7 @@ BEGIN
     IF EXISTS(SELECT 1 FROM fishing_sessions WHERE id IN(s,s2)) THEN RAISE EXCEPTION '319 full deletion retained sessions'; END IF;
    ELSE
     IF NOT EXISTS(SELECT 1 FROM fishing_sessions WHERE id=s AND user_id IS NULL AND notes IS NULL)
-      OR NOT EXISTS(SELECT 1 FROM fishing_sessions WHERE id=s2 AND user_id IS NULL AND NOT shared_for_advice AND notes IS NULL)
+      OR NOT EXISTS(SELECT 1 FROM fishing_sessions WHERE id=s2 AND user_id IS NULL AND NOT shared_for_advice AND notes IS NULL AND gps_altitude IS NULL)
       OR NOT EXISTS(SELECT 1 FROM session_events WHERE id=near_id AND latitude=52.009 AND gps_latitude=52.009 AND notes IS NULL)
       OR NOT EXISTS(SELECT 1 FROM session_events WHERE id=far_id AND latitude IS NULL AND longitude IS NULL AND gps_latitude IS NULL AND notes IS NULL)
       OR (SELECT count(*) FROM session_trails WHERE session_id=s)<>1

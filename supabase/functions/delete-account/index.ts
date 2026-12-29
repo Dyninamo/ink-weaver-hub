@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
     const storage: BucketApi = {
       async list(bucket, prefix, limit, offset) {
         const { data, error } = await admin.storage.from(bucket).list(prefix, { limit, offset });
-        if (error) throw new Error("list failed");
+        if (error) throw Object.assign(new Error(error.message), { statusCode: error.statusCode });
         // a folder has no id; the placeholder a folder is made with is not a file to count
         return (data ?? []).map((o) => ({ name: o.name, isFolder: o.id == null }));
       },

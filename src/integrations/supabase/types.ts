@@ -180,61 +180,6 @@ export type Database = {
           },
         ]
       }
-      angler_profiles: {
-        Row: {
-          angler_location: string | null
-          angler_name: string
-          avg_catch: number | null
-          catch_rate: number | null
-          created_at: string | null
-          first_session: string | null
-          id: string
-          last_session: string | null
-          source: string | null
-          total_fish: number | null
-          total_trips: number | null
-          updated_at: string | null
-          user_id: string | null
-          venues_fished: number | null
-          weight_calculated_at: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          angler_location?: string | null
-          angler_name: string
-          avg_catch?: number | null
-          catch_rate?: number | null
-          created_at?: string | null
-          first_session?: string | null
-          id: string
-          last_session?: string | null
-          source?: string | null
-          total_fish?: number | null
-          total_trips?: number | null
-          updated_at?: string | null
-          user_id?: string | null
-          venues_fished?: number | null
-          weight_calculated_at?: string | null
-        }
-        Update: {
-          angler_location?: string | null
-          angler_name?: string
-          avg_catch?: number | null
-          catch_rate?: number | null
-          created_at?: string | null
-          first_session?: string | null
-          id?: string
-          last_session?: string | null
-          source?: string | null
-          total_fish?: number | null
-          total_trips?: number | null
-          updated_at?: string | null
-          user_id?: string | null
-          venues_fished?: number | null
-          weight_calculated_at?: string | null
-        }
-        Relationships: []
-      }
       angler_rigs: {
         Row: {
           created_at: string
@@ -304,45 +249,6 @@ export type Database = {
             columns: ["line_id"]
             isOneToOne: false
             referencedRelation: "angler_lines"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      angler_type_weights: {
-        Row: {
-          angler_id: string
-          avg_catch: number | null
-          catch_rate: number | null
-          fishing_type: string
-          id: string
-          skill_weight: number | null
-          trips: number | null
-        }
-        ComputedFields: never
-        Insert: {
-          angler_id: string
-          avg_catch?: number | null
-          catch_rate?: number | null
-          fishing_type: string
-          id: string
-          skill_weight?: number | null
-          trips?: number | null
-        }
-        Update: {
-          angler_id?: string
-          avg_catch?: number | null
-          catch_rate?: number | null
-          fishing_type?: string
-          id?: string
-          skill_weight?: number | null
-          trips?: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "angler_type_weights_angler_id_fkey"
-            columns: ["angler_id"]
-            isOneToOne: false
-            referencedRelation: "angler_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -4257,7 +4163,7 @@ export type Database = {
           setup_change_log: NonNullable<Json>
           setup_changes_count: number
           total_fish: number
-          user_id: string
+          user_id: string | null
           venue_id: string
           weather_periods: NonNullable<Json>
         }
@@ -4276,7 +4182,7 @@ export type Database = {
           setup_change_log?: NonNullable<Json>
           setup_changes_count?: number
           total_fish?: number
-          user_id: string
+          user_id?: string | null
           venue_id: string
           weather_periods?: NonNullable<Json>
         }
@@ -4294,7 +4200,7 @@ export type Database = {
           setup_change_log?: NonNullable<Json>
           setup_changes_count?: number
           total_fish?: number
-          user_id?: string
+          user_id?: string | null
           venue_id?: string
           weather_periods?: NonNullable<Json>
         }
@@ -5713,7 +5619,6 @@ export type Database = {
       }
       user_profiles: {
         Row: {
-          angler_id: string | null
           avatar_url: string | null
           bio: string | null
           coach_banner_dismissed: boolean
@@ -5752,7 +5657,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          angler_id?: string | null
           avatar_url?: string | null
           bio?: string | null
           coach_banner_dismissed?: boolean
@@ -5790,7 +5694,6 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          angler_id?: string | null
           avatar_url?: string | null
           bio?: string | null
           coach_banner_dismissed?: boolean
@@ -5828,13 +5731,6 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "user_profiles_angler_id_fkey"
-            columns: ["angler_id"]
-            isOneToOne: false
-            referencedRelation: "angler_profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "user_profiles_home_venue_id_fkey"
             columns: ["home_venue_id"]
@@ -7821,6 +7717,10 @@ export type Database = {
     Functions: {
       _diary_upload_prepare: { Args: { p_rows: Json }; Returns: Json }
       _js_round: { Args: { x: number }; Returns: number }
+      _km: {
+        Args: { lat1: number; lat2: number; lon1: number; lon2: number }
+        Returns: number
+      }
       _venue_reinsert: {
         Args: { p_row: Json; p_tbl: string }
         Returns: boolean
@@ -7959,6 +7859,7 @@ export type Database = {
         Args: { p_dry_run?: boolean; p_reason: string; p_venue: string }
         Returns: Json
       }
+      retention_sweep: { Args: Record<PropertyKey, never>; Returns: Json }
       retire_venue: {
         Args: { p_dry_run?: boolean; p_venue: string }
         Returns: Json

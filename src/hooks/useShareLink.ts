@@ -18,11 +18,12 @@ interface SessionCardData {
 export function useShareLink() {
   const { toast } = useToast();
 
-  async function shareSession(sessionId: string, cardData: SessionCardData) {
+  async function shareSession(sessionId: string, cardData: SessionCardData, keep = false) {
     try {
       const { data, error } = await supabase.functions.invoke('create-share-link', {
         body: {
           type: 'session',
+          keep,
           session_id: sessionId,
           card_snapshot: {
             display_name: cardData.displayName,
@@ -81,10 +82,16 @@ export function useShareLink() {
     }
   }
 
-  async function shareGroupInvite(groupId: string, groupName: string) {
+  async function groupInviteLink(groupId: string, keep = false): Promise<string> {
+    const { data, error } = await supabase.functions.invoke('create-share-link', { body: { type: 'group_invite', group_id: groupId, keep } });
+    if (error) throw error;
+    return data.url;
+  }
+
+  async function shareGroupInvite(groupId: string, groupName: string, keep = false) {
     try {
       const { data, error } = await supabase.functions.invoke('create-share-link', {
-        body: { type: 'group_invite', group_id: groupId },
+        body: { type: 'group_invite', group_id: groupId, keep },
       });
 
       if (error) {
@@ -128,5 +135,5 @@ export function useShareLink() {
     }
   }
 
-  return { shareSession, shareGroupInvite };
+  return { shareSession, shareGroupInvite, groupInviteLink };
 }

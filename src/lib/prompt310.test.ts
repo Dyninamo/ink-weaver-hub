@@ -127,6 +127,14 @@ describe("310 delete-account: the step order", () => {
     expect(await runDelete(t.d, OK)).toEqual({ status: 502, body: { error: "storage", bucket: "notable-fish" } });
     expect(calls).toEqual([]);
   });
+  it("a missing bucket counts zero and does not fail account deletion", async () => {
+    const t = deps({ buckets: ["gone"], storage: { list: async () => { throw Object.assign(new Error("Bucket not found"), { statusCode: "404" }); }, remove: async () => { throw new Error("must not remove"); } } });
+    const r = await runDelete(t.d, OK);
+    expect(r.status).toBe(200); expect(r.body.files_removed).toEqual({ gone: 0 });
+  });
+  it("the orphan sweep skips a missing bucket", async () => {
+    expect(await sweepOrphans({ list: async () => { throw Object.assign(new Error("Bucket not found"), {status:404}); }, remove: async () => {} }, ["gone"], async () => new Set())).toEqual({gone:0});
+  });
   it("a database error is 500 and stops before the second storage pass and the login", async () => {
     const t = deps({ rpcDelete: async () => { t.calls.push("rpc"); throw new Error("x"); } });
     expect(await runDelete(t.d, OK)).toEqual({ status: 500, body: { error: "Internal error" } });

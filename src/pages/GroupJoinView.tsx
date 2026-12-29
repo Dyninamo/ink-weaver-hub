@@ -1,3 +1,4 @@
+import { groupInviteUsable } from "@/lib/groupInvite";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,6 +28,11 @@ export default function GroupJoinView() {
 
   const fetchGroup = async () => {
     setLoading(true);
+
+    const { data: links, error: linkError } = await supabase.rpc("get_share_link", { p_token: inviteCode! });
+    if (!groupInviteUsable(links, linkError)) {
+      setNotFound(true); setLoading(false); return;
+    }
 
     const { data: groupData, error } = await supabase
       .from("social_groups")
@@ -70,6 +76,8 @@ export default function GroupJoinView() {
   const handleJoin = async () => {
     if (!profile?.profile_id || !group) return;
     setJoining(true);
+    const { data: links, error: linkError } = await supabase.rpc("get_share_link", { p_token: inviteCode! });
+    if (!groupInviteUsable(links, linkError)) { setNotFound(true); setJoining(false); return; }
 
     const { error } = await supabase.from("group_memberships").insert({
       group_id: group.group_id,

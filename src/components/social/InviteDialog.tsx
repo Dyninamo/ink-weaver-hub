@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -28,6 +29,8 @@ const InviteDialog = ({
   open, onOpenChange, groupId, groupName, profileId, existingMemberIds, onInvited,
 }: InviteDialogProps) => {
   const { toast } = useToast();
+  const { groupInviteLink } = useShareLink();
+  const [keep, setKeep] = useState(false);
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -85,9 +88,11 @@ const InviteDialog = ({
   };
 
   const handleCopyLink = async () => {
-    const link = `${window.location.origin}/social/join/${groupId}`;
-    await navigator.clipboard.writeText(link);
-    toast({ title: "Link copied" });
+    try {
+      const link = await groupInviteLink(groupId, keep);
+      await navigator.clipboard.writeText(link);
+      toast({ title: "Link copied" });
+    } catch { toast({ title: "Invite link failed", variant: "destructive" }); }
   };
 
   return (
@@ -137,12 +142,14 @@ const InviteDialog = ({
           {/* Share links */}
           <div className="space-y-2">
             <Label>Or share invite link</Label>
+            <div className="flex items-center gap-2"><Checkbox id="keep-invite-link" checked={keep} onCheckedChange={(v) => setKeep(v === true)} /><Label htmlFor="keep-invite-link">Keep this link</Label></div>
+            <p className="text-xs text-muted-foreground">Links stop working after 30 days unless you keep them.</p>
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1 gap-2" onClick={handleCopyLink}>
                 <Copy className="h-4 w-4" />
                 Copy Link
               </Button>
-              <ShareInviteButton groupId={groupId} groupName={groupName} />
+              <ShareInviteButton groupId={groupId} groupName={groupName} keep={keep} />
             </div>
           </div>
         </div>
@@ -151,13 +158,13 @@ const InviteDialog = ({
   );
 };
 
-function ShareInviteButton({ groupId, groupName }: { groupId: string; groupName: string }) {
+function ShareInviteButton({ groupId, groupName, keep }: { groupId: string; groupName: string; keep: boolean }) {
   const { shareGroupInvite } = useShareLink();
   const [sharing, setSharing] = useState(false);
 
   const handleShare = async () => {
     setSharing(true);
-    await shareGroupInvite(groupId, groupName);
+    await shareGroupInvite(groupId, groupName, keep);
     setSharing(false);
   };
 

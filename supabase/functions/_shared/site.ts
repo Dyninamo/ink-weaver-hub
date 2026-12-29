@@ -3,7 +3,7 @@
 export const SITE_URL = Deno.env.get("PUBLIC_SHARE_URL") ?? "https://itscatching.uk"; // share links /s/ /g/
 export const APP_URL = Deno.env.get("PUBLIC_SITE_URL") ?? "https://app.itscatching.uk"; // the PWA
 export const MAIL_FROM = Deno.env.get("MAIL_FROM") ?? "It's Catching <hello@itscatching.uk>";
-export const CONTACT_EMAIL = Deno.env.get("CONTACT_EMAIL") ?? "hello@itscatching.uk";
+export const CONTACT_EMAIL = Deno.env.get("CONTACT_EMAIL") ?? "hello@itscatching.fish";
 // Sent to the Environment Agency and other gauge services so they can see who is calling.
 export const RIVER_USER_AGENT = `itscatching-river-conditions/1.0 (+${SITE_URL})`;
 

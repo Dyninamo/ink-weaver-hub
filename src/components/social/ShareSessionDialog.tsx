@@ -253,6 +253,7 @@ function ExternalShareSection({
 }: ExternalShareSectionProps) {
   const { shareSession } = useShareLink();
   const [sharingExternal, setSharingExternal] = useState(false);
+  const [keep, setKeep] = useState(false);
 
   const handleExternalShare = async () => {
     setSharingExternal(true);
@@ -268,7 +269,7 @@ function ExternalShareSection({
       tempC: weatherTemp ?? undefined,
       wind: weatherWind || undefined,
       weather: weatherConditions || undefined,
-    });
+    }, keep);
     setSharingExternal(false);
   };
 
@@ -283,6 +284,10 @@ function ExternalShareSection({
         </div>
       </div>
 
+      <div className="space-y-1">
+        <div className="flex items-center gap-2"><Checkbox id="keep-session-link" checked={keep} onCheckedChange={(v) => setKeep(v === true)} /><Label htmlFor="keep-session-link">Keep this link</Label></div>
+        <p className="text-xs text-muted-foreground">Links stop working after 30 days unless you keep them.</p>
+      </div>
       <Button
         variant="outline"
         className="w-full gap-2"

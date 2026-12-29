@@ -112,10 +112,7 @@
 
 - [x] 317: More feature list/tab/page, simpler Timeline and phone-matched advice wording applied; 342 app tests pass, typecheck clean, response written. No browser or live tests as requested; Claude checks screens after publishing.
 
-- [ ] 319: ownerless retained sessions and transactional regression migration.
-- [ ] 319: recursive admin transcript/diary-log sweep and missing-bucket deletion handling.
-- [ ] 319: stripped private catch photos, expiring links and share controls.
-- [ ] 319: retention schedule and approved passport-profile drops.
-- [ ] 319: direct Google push authentication; unit tests, deployment and response. Sender awaits Nick.
-
-- [ ] 319 sender: leave MAIL_FROM unchanged; ask Claude for the redacted sender in 319_response.md (Nick’s instruction).
+- [x] 319: all sessions retained ownerless unless delete_shared; privacy and retention migrations 0062/0063 applied, rollback regressions passed, drops completed.
+- [x] 319: dry-run-first recursive admin sweep, missing-bucket deletion handling, private stripped photos, expiring shares/controls and direct Google push deployed.
+- [x] 319: review's shared-advice exclusion finding fixed using preserved session sharing stamp; 360 app tests and 48 Deno tests pass; response written.
+- [ ] 319 external: Claude supplies the redacted sender (MAIL_FROM unchanged), Nick adds FCM_SERVICE_ACCOUNT, master calls transcript removal and nightly file sweeps, removes phone transcript purge code and probes live. Web screens await publishing.

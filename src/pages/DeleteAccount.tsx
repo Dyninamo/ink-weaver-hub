@@ -95,7 +95,6 @@ export default function DeleteAccount() {
   }
 
   const n = counts && counts !== "refused" ? counts.sessions_kept : 0;
-  const m = counts && counts !== "refused" ? counts.sessions_deleted : 0;
   const ready = word === "DELETE" && (!hasPassword || password.length > 0) && !!counts && counts !== "refused";
 
   return shell(
@@ -114,10 +113,9 @@ export default function DeleteAccount() {
             <p className="font-semibold">Deleted from our servers straight away</p>
             <ul className="list-disc pl-5 mt-1 space-y-1">
               <li>Your login, email address and name</li>
-              <li>Your diary: every session, note, photo, voice transcript and GPS trail</li>
+              <li>Your notes, photos and voice transcripts, and your GPS trail away from the water</li>
               <li>Your saved rods, lines and rigs</li>
               <li>Your questions to the Ghillie, favourites and share links</li>
-              {m > 0 && <li>{m} sessions you kept private</li>}
             </ul>
           </div>
 
@@ -126,10 +124,10 @@ export default function DeleteAccount() {
             <ul className="list-disc pl-5 mt-1 space-y-1">
               {n > 0 && (
                 <li>
-                  The fishing record of the {n} sessions you shared: the water, the date, how long you fished and
+                  The fishing record of all {n} sessions, kept without your name: the water, the date, how long you fished and
                   the weather; each catch's species, size, fly, depth, method and time, and where on the water it
                   was caught; your fly changes and the tackle set-up you logged. It stays in the figures and maps
-                  that help other anglers.
+                  that help other anglers. Sessions you kept out of the advice stay out of it.
                 </li>
               )}
               <li>Waters you asked us to add</li>
