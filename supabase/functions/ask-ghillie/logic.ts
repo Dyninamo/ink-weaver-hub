@@ -69,7 +69,7 @@ export function closureLine(a: Advice | null | undefined, date: string): string 
 }
 
 /** The advice the card shows, as compact prompt lines. */
-export function adviceBlock(a: Advice, date: string, today?: string): string {
+export function adviceBlock(a: Advice, date: string, today?: string, access?: "boat" | "bank" | null): string {
   const out: string[] = [];
   const closed = closureLine(a, date);
   if (closed) out.push(closed);
@@ -78,6 +78,11 @@ export function adviceBlock(a: Advice, date: string, today?: string): string {
   out.push(dateLine(date, today));
   if (!closed && cut(a.plan_message)) out.push(`Plan note: ${cut(a.plan_message)}`);
   if (cut(a.rules_line)) out.push(`Fishery rules: ${cut(a.rules_line, 500)}`);
+
+  if (a.boats === true) {
+    out.push("Boats: available on this water.");
+    out.push(`Fishing from: ${access === "boat" ? "a boat" : access === "bank" ? "the bank" : "not said"}`);
+  } else if (a.boats === false) out.push("Boats: none (bank only).");
 
   const w = a.weather;
   if (w && a.forecast_available !== false) {
@@ -143,12 +148,12 @@ For category "swap_in", you MUST also include a "fly_name" field with the fly's 
 Wind in mph, temperatures in °C. Write dates as an angler would ('Sunday 20 December'), never as 2026-12-20. The date line says which day the angler is asking about and how it stands to today. When the angler says "today", "tomorrow" or a weekday, it means the day on that line: never count from it.
 
 Output ONLY this exact JSON shape (no markdown):
-{"narrative": "...", "chips": [...], "confidence": "high"|"medium"|"low"}`;
+{"narrative": "...", "chips": [...], "confidence": "high"|"medium"|"low", "needs_access": true|false}`;
 
 const PERSONA = `You are "the Ghillie", a calm, plain-spoken UK fly-fishing guide.`;
 
 export type Grounding =
-  | { kind: "advice"; advice: Advice; date: string; today?: string }
+  | { kind: "advice"; advice: Advice; date: string; today?: string; access?: "boat" | "bank" | null }
   | { kind: "flies"; text: string }
   | { kind: "none" };
 
@@ -163,10 +168,13 @@ export function buildSystemPrompt(g: Grounding): string {
     return `${head}
 
 ADVICE (the angler sees this on the card beside your answer):
-${adviceBlock(g.advice, g.date, g.today)}
+${adviceBlock(g.advice, g.date, g.today, g.access)}
 
 RULES
 - Answer the question from the advice above.
+- The plan's windows are the fishing hours: the first window's start is when fishing begins and the last window's end is when it stops. Never give sunset as the end of fishing unless the plan does.${g.access ? `
+- The angler is fishing from ${g.access === "boat" ? "a boat" : "the bank"}: answer for that only.` : g.advice.boats === true ? `
+- Boats are available here and the angler has not said whether they will fish from a boat or the bank. If the answer would differ between the two (hours, where to fish, method or rules) and the question does not say which, do not guess: make the narrative one short sentence asking whether they will be in a boat or on the bank and why it matters, give no chips, and set "needs_access": true. If the answer is the same either way, answer it and set "needs_access": false.` : ""}
 - Never contradict the plan, the fishery rules or the season.
 - Do not state depths, lines, times or flies that are not in the advice; say "the plan says ..." where it helps.
 - Chips must also come from the advice.${closedRule}

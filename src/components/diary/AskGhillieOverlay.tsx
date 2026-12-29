@@ -2,6 +2,7 @@
 // Per prompt 148 §2 + prompt 187 (chip fly_name validation against catalogue).
 import { useGhillieConsent } from "@/hooks/useGhillieConsent";
 import GhillieConsentDialog from "@/components/advice/GhillieConsentDialog";
+import { getAccess, setAccess, type GhillieAccess } from "@/lib/ghillieAccess";
 import { GHILLIE_CONSENT } from "@/lib/legal";
 import { useState, useEffect, useMemo } from "react";
 import { ArrowLeft } from "lucide-react";
@@ -24,6 +25,7 @@ interface ChipAction {
 
 interface GhillieAnswer {
   narrative: string;
+  needs_access?: boolean;
   chips?: ChipAction[];
   confidence?: "high" | "medium" | "low";
 }
@@ -58,6 +60,7 @@ export default function AskGhillieOverlay({
   const [consentOpen, setConsentOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<GhillieAnswer | null>(null);
+  const [lastAsk, setLastAsk] = useState<{ question: string; date: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,7 +91,7 @@ export default function AskGhillieOverlay({
   // Validate swap_in chips against catalogue. Drop unmatched ones; older
   // payloads pre-187 lack fly_name and are kept (can't validate).
   const validatedChips = useMemo(() => {
-    if (!answer?.chips) return [];
+    if (answer?.needs_access || !answer?.chips) return [];
     if (!flyCatalogue) return answer.chips;
     const valid: ChipAction[] = [];
     for (const c of answer.chips) {
@@ -112,11 +115,11 @@ export default function AskGhillieOverlay({
       }
     }
     return valid;
-  }, [answer?.chips, flyCatalogue, session.id]);
+  }, [answer?.chips, answer?.needs_access, flyCatalogue, session.id]);
 
-  async function handleAsk(agreedNow = false) {
+  async function handleAsk(agreedNow = false, choice?: GhillieAccess) {
     if (!consent.agreed && !agreedNow) { setConsentOpen(true); return; }
-    const q = question.trim();
+    const q = choice && lastAsk ? lastAsk.question : question.trim();
     if (q.length < 3) {
       setError("Ask a slightly longer question.");
       return;
@@ -132,12 +135,19 @@ export default function AskGhillieOverlay({
     if (currentSetup.retrieve) ctxBits.push(`retrieve ${currentSetup.retrieve}`);
     ctxBits.push(`tally ${tally}`);
     ctxBits.push(`elapsed ${elapsed}`);
-    const enriched = `[mid-session: ${ctxBits.join(", ")}] ${q}`;
+    const date = choice && lastAsk ? lastAsk.date : new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const venueId = (session as any).venue_id ?? null;
+    const access = choice ?? getAccess(venueId, date);
+    const enriched = choice && lastAsk ? lastAsk.question : `[mid-session: ${ctxBits.join(", ")}] ${q}`;
+    if (choice && venueId) setAccess(venueId, date, choice);
+    setLastAsk({ question: enriched, date });
 
     try {
       const { data, error: invokeErr } = await supabase.functions.invoke("ask-ghillie", {
         body: {
           question: enriched,
+          date,
+          ...(access ? { access } : {}),
           surface: "mid_session",
           venue_name: session.venue_name,
           venue_id: (session as any).venue_id ?? null,
@@ -153,6 +163,7 @@ export default function AskGhillieOverlay({
         narrative: payload.narrative || "Sorry, I couldn't generate an answer right now.",
         chips: payload.chips,
         confidence: payload.confidence,
+        needs_access: payload.needs_access === true,
       });
       void logEvent(
         "ghillie.asked",
@@ -177,7 +188,7 @@ export default function AskGhillieOverlay({
     }
   }
 
-  const droppedCount = (answer?.chips?.length ?? 0) - validatedChips.length;
+  const droppedCount = answer?.needs_access ? 0 : (answer?.chips?.length ?? 0) - validatedChips.length;
 
   return (
     <>
@@ -229,6 +240,12 @@ export default function AskGhillieOverlay({
           <div className="rounded-md border bg-muted/30 p-3 whitespace-pre-wrap text-sm">
             {answer.narrative}
           </div>
+          {answer.needs_access && (session as any).venue_id && (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" disabled={loading} onClick={() => handleAsk(false, "boat")}>From a boat</Button>
+              <Button variant="outline" disabled={loading} onClick={() => handleAsk(false, "bank")}>From the bank</Button>
+            </div>
+          )}
           {validatedChips.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {validatedChips.map((c, i) => (

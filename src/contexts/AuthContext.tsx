@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { clearGhillieAccess } from "@/lib/ghillieAccess";
 import { useToast } from "@/hooks/use-toast";
 
 interface UserProfile {
@@ -246,6 +247,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           variant: "destructive",
         });
       } else {
+        clearGhillieAccess();
         currentUserIdRef.current = null;
         setSession(null);
         setUser(null);

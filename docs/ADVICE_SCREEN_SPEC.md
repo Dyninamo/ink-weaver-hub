@@ -128,3 +128,6 @@ section changed. A Lovable prompt that touches the advice screen says how the ph
 
 ## 320 Privacy and restored results
 The Ghillie requires recorded ai-1 agreement before a question is sent. Declining leaves the venue card unchanged. Objectors see the phone hidden-points line instead of shared catch points. Results restores rod average, methods, diary network, personal performance and Your record here beneath the common card when data exists.
+
+## 324 Boat or bank clarification
+When boats are known to be available and the answer differs by access, the Ghillie asks instead of guessing. Both apps show **From a boat** and **From the bank**, no chips, and repeat the same question with the choice. Remember up to 30 water/day choices on this device, clear them on sign-out or deletion, and never ask again for a chosen water/day. Unknown or bank-only waters do not ask. Fishing ends at the plan's last window, not automatically at sunset.

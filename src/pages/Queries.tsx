@@ -2,6 +2,7 @@
 // the card comes from get-venue-advice and the written answer from ask-ghillie, asked together.
 import { useGhillieConsent } from "@/hooks/useGhillieConsent";
 import GhillieConsentDialog from "@/components/advice/GhillieConsentDialog";
+import { getAccess, setAccess, type GhillieAccess } from "@/lib/ghillieAccess";
 import { GHILLIE_CONSENT } from "@/lib/legal";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -69,6 +70,7 @@ export default function Queries() {
   const [declined, setDeclined] = useState(false);
   const [draft, setDraft] = useState("");
   const [askNo, setAskNo] = useState(0);
+  const [chosenAccess, setChosenAccess] = useState<{ key: string; access: GhillieAccess } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [venueFilter, setVenueFilter] = useState("");
 
@@ -125,18 +127,19 @@ export default function Queries() {
 
   useEffect(() => { if (ready && consent.ready && !consent.agreed && !declined) setConsentOpen(true); }, [ready, consent.ready, consent.agreed, declined]);
 
+  const access = chosenAccess?.key === `${venueId}|${parsed.iso}` ? chosenAccess.access : getAccess(venueId, parsed.iso);
   const ghillieQ = useQuery({
-    queryKey: ["ask-ghillie", asked, venueId, parsed.iso, askNo],
+    queryKey: ["ask-ghillie", asked, venueId, parsed.iso, askNo, access],
     enabled: ready && consent.agreed,
     retry: false,
     staleTime: Infinity,
     queryFn: async () => {
       const { data, error } = await supabase.functions.invoke("ask-ghillie", {
-        body: { question: asked, surface: "queries_tab", venue_id: venueId, date: parsed.iso },
+        body: { question: asked, surface: "queries_tab", venue_id: venueId, date: parsed.iso, ...(access ? { access } : {}) },
       });
       if (error) throw new Error(await errorText(error, "The Ghillie could not be reached."));
       if (!data || data.model === "fallback" || typeof data.narrative !== "string") throw new Error("no answer");
-      return data as { narrative: string; chips?: GhillieAnswer["chips"]; confidence?: string };
+      return data as { narrative: string; chips?: GhillieAnswer["chips"]; confidence?: string; needs_access?: boolean };
     },
   });
 
@@ -165,8 +168,14 @@ export default function Queries() {
     : ghillieQ.isError
     ? { status: "failed" }
     : ghillieQ.data
-    ? { status: "ok", narrative: ghillieQ.data.narrative, chips: ghillieQ.data.chips ?? [], confidence: ghillieQ.data.confidence ?? null }
+    ? { status: "ok", narrative: ghillieQ.data.narrative, chips: ghillieQ.data.chips ?? [], confidence: ghillieQ.data.confidence ?? null, needs_access: ghillieQ.data.needs_access === true, onAccess: venueId ? chooseAccess : undefined }
     : { status: "loading" };
+
+  function chooseAccess(choice: GhillieAccess) {
+    if (!venueId) return;
+    setAccess(venueId, parsed.iso, choice);
+    setChosenAccess({ key: `${venueId}|${parsed.iso}`, access: choice });
+  }
 
   function ask(text: string, venue?: string | null) {
     const q = text.trim().slice(0, 500);

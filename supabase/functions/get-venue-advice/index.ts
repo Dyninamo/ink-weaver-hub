@@ -866,6 +866,8 @@ Deno.serve(async (req) => {
         fishable: enginePlan?.fishable ?? null,
         season_status: (gate.open && !day.open) ? { open: false, reopens: null } : gate,
         rules_line: rulesLine,
+        // 324: true / false / null (unknown), from master’s venue facts.
+        boats: facts.boats == null ? null : Number(facts.boats) === 1,
       } : {}),
       monthly_hatches: (seasonClosed ? [] : (monthData?.h ?? [])).map((h: Record<string, string>) => ({
         species: h.sp, family: h.fa || null, time_of_day: h.tod || null, notes: h.no || null })),

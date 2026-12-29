@@ -9,6 +9,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 interface AskBody {
   question: string;
+  access?: "boat" | "bank" | null;
   surface?: "queries_tab" | "pre_session" | "mid_session" | "venue_detail";
   venue_id?: string | null;
   venue_name?: string | null;
@@ -76,6 +77,7 @@ Deno.serve(async (req) => {
     const dateCheck = checkDate(body.date, new Date());
     if (dateCheck.ok === false) return jsonResponse({ error: dateCheck.error }, 400);
     const date = dateCheck.date;
+    const access = body.access === "boat" || body.access === "bank" ? body.access : null;
     const venueId: string | null = body.venue_id || null;
     // The client's name, cut to 120; replaced by the stored name when venue_id resolves.
     let venueName: string | null = capString(body.venue_name, VENUE_NAME_MAX);
@@ -192,7 +194,7 @@ Deno.serve(async (req) => {
     ctxLines.push(dateLine(date, today));
 
     const grounding: Grounding = advice
-      ? { kind: "advice", advice, date, today }
+      ? { kind: "advice", advice, date, today, access }
       : rankedFlies.length > 0
       ? { kind: "flies", text: flyBlock(rankedFlies, waterTypeLabel, month) }
       : { kind: "none" };
@@ -215,6 +217,7 @@ Deno.serve(async (req) => {
     let chips: ChipAction[] = [];
     let confidence: "high" | "medium" | "low" = "low";
     let model = "fallback";
+    let needsAccess = false;
 
     try {
       const result = await callAnthropic({
@@ -240,6 +243,8 @@ Deno.serve(async (req) => {
             }))
             .slice(0, 5);
         }
+        needsAccess = parsed.needs_access === true && advice?.boats === true && !access;
+        if (needsAccess) chips = [];
         if (parsed.confidence === "low" || groundingFailed) {
           confidence = "low";
         } else if (grounded) {
@@ -255,6 +260,7 @@ Deno.serve(async (req) => {
           raw_preview: cleaned.slice(0, 200),
           parse_error: String(parseErr),
         });
+        needsAccess = false;
         narrative = "I had a hiccup parsing the guide's reply — please try again.";
         chips = [];
         confidence = "low";
@@ -320,6 +326,7 @@ Deno.serve(async (req) => {
           narrative,
           chips,
           confidence,
+          needs_access: needsAccess,
           model,
           warning: "Answer not saved",
         },
@@ -332,6 +339,7 @@ Deno.serve(async (req) => {
       narrative,
       chips,
       confidence,
+      needs_access: needsAccess,
       model,
       created_at: saved.created_at,
       date,

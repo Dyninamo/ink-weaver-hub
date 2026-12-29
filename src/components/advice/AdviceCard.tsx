@@ -1,6 +1,8 @@
 // 312: the one advice card (313: in the house look, spec section 6), used by /queries and /results so the two cannot differ.
 // Sections, headings and order are those of docs/ADVICE_SCREEN_SPEC.md section 4; a section
 // with no content is left out. Screen size changes the layout only.
+import { Button } from "@/components/ui/button";
+import type { GhillieAccess } from "@/lib/ghillieAccess";
 import { OBJECTION } from "@/lib/legal";
 import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -20,6 +22,8 @@ export interface GhillieChip {
 }
 export interface GhillieAnswer {
   status: "loading" | "ok" | "failed";
+  needs_access?: boolean;
+  onAccess?: (choice: GhillieAccess) => void;
   narrative?: string | null;
   chips?: GhillieChip[] | null;
   confidence?: string | null;
@@ -94,7 +98,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 function GhillieSection({ ghillie, first }: { ghillie: GhillieAnswer; first?: boolean }) {
   const paragraphs = (ghillie.narrative ?? "").split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
-  const chips = ghillie.chips ?? [];
+  const chips = ghillie.needs_access ? [] : ghillie.chips ?? [];
   return (
     <Section
       title="Ghillie says"
@@ -114,6 +118,12 @@ function GhillieSection({ ghillie, first }: { ghillie: GhillieAnswer; first?: bo
       {ghillie.status === "ok" && (
         <>
           {paragraphs.map((t, i) => <p key={i} className={PROSE}>{t}</p>)}
+          {ghillie.needs_access && ghillie.onAccess && (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => ghillie.onAccess?.("boat")}>From a boat</Button>
+              <Button variant="outline" onClick={() => ghillie.onAccess?.("bank")}>From the bank</Button>
+            </div>
+          )}
           {chips.length > 0 && (
             <div className="pt-1">
               <p className={`${LABEL} mb-2`}>Try this</p>

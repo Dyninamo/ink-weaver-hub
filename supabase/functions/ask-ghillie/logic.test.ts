@@ -73,3 +73,45 @@ Deno.test("323: the system prompt includes today and forbids counting from the a
   assert(prompt.includes("(tomorrow; today is Tuesday 29 December 2026)"));
   assert(prompt.includes('The date line says which day the angler is asking about and how it stands to today. When the angler says "today", "tomorrow" or a weekday, it means the day on that line: never count from it.'));
 });
+
+Deno.test("324: known boats without access ask only if the answer differs", () => {
+  const advice = { ...fixture, boats: true };
+  const block = adviceBlock(advice, "2026-12-30");
+  assert(block.includes("Boats: available on this water."));
+  assert(block.includes("Fishing from: not said"));
+  const prompt = buildSystemPrompt({ kind: "advice", advice, date: "2026-12-30" });
+  assert(prompt.includes("do not guess"));
+  assert(prompt.includes('"needs_access": true'));
+  assert(prompt.includes("If the answer is the same either way, answer it"));
+});
+Deno.test("324: boat choice answers for that access only", () => {
+  const advice = { ...fixture, boats: true };
+  const prompt = buildSystemPrompt({ kind: "advice", advice, date: "2026-12-30", access: "boat" });
+  assert(adviceBlock(advice, "2026-12-30", undefined, "boat").includes("Fishing from: a boat"));
+  assert(prompt.includes("answer for that only"));
+  assert(!prompt.includes("do not guess"));
+});
+Deno.test("324: bank choice answers for that access only", () => {
+  const prompt = buildSystemPrompt({ kind: "advice", advice: { ...fixture, boats: true }, date: "2026-12-30", access: "bank" });
+  assert(prompt.includes("Fishing from: the bank"));
+  assert(prompt.includes("answer for that only"));
+  assert(!prompt.includes("do not guess"));
+});
+Deno.test("324: bank-only waters never ask", () => {
+  const advice = { ...fixture, boats: false };
+  assert(adviceBlock(advice, "2026-12-30").includes("Boats: none (bank only)."));
+  assert(!buildSystemPrompt({ kind: "advice", advice, date: "2026-12-30" }).includes("do not guess"));
+});
+Deno.test("324: unknown boat availability never asks", () => {
+  for (const boats of [undefined, null]) {
+    const advice = { ...fixture, boats };
+    assert(!adviceBlock(advice, "2026-12-30").includes("Boats:"));
+    assert(!buildSystemPrompt({ kind: "advice", advice, date: "2026-12-30" }).includes("do not guess"));
+  }
+});
+Deno.test("324: every advice prompt uses plan windows, not sunset, for fishing hours", () => {
+  for (const boats of [true, false, undefined]) {
+    const prompt = buildSystemPrompt({ kind: "advice", advice: { ...fixture, boats }, date: "2026-12-30" });
+    assert(prompt.includes("Never give sunset as the end of fishing unless the plan does."));
+  }
+});
