@@ -30,8 +30,14 @@ export function longDate(date: string): string {
   const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...o }).format(d);
   return `${part({ weekday: "long" })} ${d.getUTCDate()} ${part({ month: "long" })} ${d.getUTCFullYear()}`;
 }
-/** The date line Claude is given. */
-export const dateLine = (date: string): string => `Date: ${longDate(date)}`;
+/** 323: the day asked about, and how it stands to today (London), so "tomorrow" is read from today. */
+export function dateLine(date: string, today?: string): string {
+  if (!today) return `Date: ${longDate(date)}`;
+  const days = Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
+  const rel = days === 0 ? "today" : days === 1 ? "tomorrow" : days === -1 ? "yesterday"
+    : days > 1 ? `in ${days} days` : `${-days} days ago`;
+  return `Date: ${longDate(date)} (${rel}; today is ${longDate(today)})`;
+}
 
 const PLAN_KIND_WORDS: Record<string, string> = {
   stillwater_small: "small stillwater", stillwater_large: "large reservoir", stillwater_wild: "wild stillwater",
@@ -63,13 +69,13 @@ export function closureLine(a: Advice | null | undefined, date: string): string 
 }
 
 /** The advice the card shows, as compact prompt lines. */
-export function adviceBlock(a: Advice, date: string): string {
+export function adviceBlock(a: Advice, date: string, today?: string): string {
   const out: string[] = [];
   const closed = closureLine(a, date);
   if (closed) out.push(closed);
   const kind = PLAN_KIND_WORDS[a.plan_kind] ?? "";
   out.push(`Venue: ${cut(a.venue?.name, 120) || "unknown"}${kind ? ` (${kind})` : ""}`);
-  out.push(dateLine(date));
+  out.push(dateLine(date, today));
   if (!closed && cut(a.plan_message)) out.push(`Plan note: ${cut(a.plan_message)}`);
   if (cut(a.rules_line)) out.push(`Fishery rules: ${cut(a.rules_line, 500)}`);
 
@@ -134,7 +140,7 @@ const SHAPE = `Reply with two parts only:
 
 For category "swap_in", you MUST also include a "fly_name" field with the fly's name exactly as written in the advice. Skip the swap_in chip if it does not map to one named fly.
 
-Wind in mph, temperatures in °C. Write dates as an angler would ('Sunday 20 December'), never as 2026-12-20.
+Wind in mph, temperatures in °C. Write dates as an angler would ('Sunday 20 December'), never as 2026-12-20. The date line says which day the angler is asking about and how it stands to today. When the angler says "today", "tomorrow" or a weekday, it means the day on that line: never count from it.
 
 Output ONLY this exact JSON shape (no markdown):
 {"narrative": "...", "chips": [...], "confidence": "high"|"medium"|"low"}`;
@@ -142,7 +148,7 @@ Output ONLY this exact JSON shape (no markdown):
 const PERSONA = `You are "the Ghillie", a calm, plain-spoken UK fly-fishing guide.`;
 
 export type Grounding =
-  | { kind: "advice"; advice: Advice; date: string }
+  | { kind: "advice"; advice: Advice; date: string; today?: string }
   | { kind: "flies"; text: string }
   | { kind: "none" };
 
@@ -157,7 +163,7 @@ export function buildSystemPrompt(g: Grounding): string {
     return `${head}
 
 ADVICE (the angler sees this on the card beside your answer):
-${adviceBlock(g.advice, g.date)}
+${adviceBlock(g.advice, g.date, g.today)}
 
 RULES
 - Answer the question from the advice above.

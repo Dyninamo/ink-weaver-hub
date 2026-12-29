@@ -51,7 +51,8 @@ describe("314 the date the Ghillie is given", () => {
     expect(dateLine("2026-12-20")).toBe("Date: Sunday 20 December 2026");
   });
   it("is what ask-ghillie sends, with the rule against ISO dates", () => {
-    expect(code("ask-ghillie/index.ts")).toContain("ctxLines.push(dateLine(date))");
+    expect(code("ask-ghillie/index.ts")).toContain("const today = londonToday(new Date())");
+    expect(code("ask-ghillie/index.ts")).toContain("ctxLines.push(dateLine(date, today))");
     expect(fn("ask-ghillie/logic.ts")).toContain("never as 2026-12-20");
   });
 });

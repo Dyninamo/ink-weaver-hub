@@ -4,7 +4,7 @@ import { callAnthropic } from "../_shared/anthropic.ts";
 import { requireEnv, envErrorResponse } from "../_shared/env.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
 import { capString, cleanWeatherSnapshot, GHILLIE_PROMPT_MAX, GHILLIE_SURFACES, VENUE_NAME_MAX } from "../_shared/ai_input.ts";
-import { buildSystemPrompt, checkDate, dateLine, flyBlock, isClosed, type Grounding, type RankedFly } from "./logic.ts";
+import { buildSystemPrompt, checkDate, dateLine, londonToday, flyBlock, isClosed, type Grounding, type RankedFly } from "./logic.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 interface AskBody {
@@ -188,10 +188,11 @@ Deno.serve(async (req) => {
       if (w.cloud_pct != null) bits.push(`${w.cloud_pct}% cloud`);
       if (bits.length) ctxLines.push(`Weather: ${bits.join(", ")}`);
     }
-    ctxLines.push(dateLine(date));
+    const today = londonToday(new Date());
+    ctxLines.push(dateLine(date, today));
 
     const grounding: Grounding = advice
-      ? { kind: "advice", advice, date }
+      ? { kind: "advice", advice, date, today }
       : rankedFlies.length > 0
       ? { kind: "flies", text: flyBlock(rankedFlies, waterTypeLabel, month) }
       : { kind: "none" };

@@ -51,3 +51,25 @@ Deno.test("the date line given to Claude is written out, never ISO", () => {
   assertEquals(dateLine("2026-06-01"), "Date: Monday 1 June 2026");
   assert(buildSystemPrompt({ kind: "none" }).includes("never as 2026-12-20"));
 });
+
+Deno.test("323: tomorrow is relative to today, not the advice day", () => {
+  assertEquals(dateLine("2026-12-30", "2026-12-29"), "Date: Wednesday 30 December 2026 (tomorrow; today is Tuesday 29 December 2026)");
+});
+
+Deno.test("323: the advice day can be today", () => {
+  assert(dateLine("2026-12-29", "2026-12-29").includes("(today; today is Tuesday 29 December 2026)"));
+});
+
+Deno.test("323: the advice day can cross into next year", () => {
+  assert(dateLine("2027-01-03", "2026-12-29").includes("(in 5 days;"));
+});
+
+Deno.test("323: the advice day can be yesterday", () => {
+  assert(dateLine("2026-12-28", "2026-12-29").includes("(yesterday;"));
+});
+
+Deno.test("323: the system prompt includes today and forbids counting from the advice day", () => {
+  const prompt = buildSystemPrompt({ kind: "advice", advice: fixture, date: "2026-12-30", today: "2026-12-29" });
+  assert(prompt.includes("(tomorrow; today is Tuesday 29 December 2026)"));
+  assert(prompt.includes('The date line says which day the angler is asking about and how it stands to today. When the angler says "today", "tomorrow" or a weekday, it means the day on that line: never count from it.'));
+});

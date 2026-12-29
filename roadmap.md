@@ -125,3 +125,6 @@
 
 - [x] 322: seasonal weather-rule key (0066), target-month and venue hatch filtering applied; 47 shared server tests and 402 app tests pass, typecheck/review clean; advice service deployed and response written.
 - [ ] 322 external: master publishes seasonal rules; Claude runs live probes. No live calls made by Lovable, as requested.
+
+- [x] 323: Ghillie dates relative to today in London and sender default domain applied; 403 app / 64 server tests and typecheck pass, review clean; ask-ghillie deployed, response written.
+- [ ] 323 external: Claude probes the live Ghillie; no live/test-login calls or mail sends run by Lovable.
