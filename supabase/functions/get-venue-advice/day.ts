@@ -21,7 +21,8 @@ export interface DayWeather {
   past_air_mean_c?: number | null; precip_mm?: number | null; precip_series?: number[];
 }
 export function buildDay(date: string, today: string, weather: DayWeather | null, water: number | null, capped: boolean,
-  rc: RiverAnswer | null, waterTypeId: number, boats: number | null | undefined) {
+  rc: RiverAnswer | null, waterTypeId: number, boats: number | null | undefined,
+  response: 'groundwater' | 'rain_fed' | null = null) {
   const raw: DayRaw = {
     date, wind_ms: weather?.wind_mean_ms ?? null, gust_ms: weather?.wind_max_ms ?? null, wind_from: null,
     cloud_pct: weather?.cloud_cover_pct ?? null, air_mean_c: weather?.temp_avg_c ?? null,
@@ -31,7 +32,7 @@ export function buildDay(date: string, today: string, weather: DayWeather | null
     thunder: null, water_c: water, water_source: 'model', water_capped: capped,
     river: riverInput(rc, date, today),
   };
-  return dayState(raw, { water_type_id: waterTypeId, boats: boats == null ? null : !!boats, response: null }, ADVICE_BANDS);
+  return dayState(raw, { water_type_id: waterTypeId, boats: boats == null ? null : !!boats, response: response ?? null }, ADVICE_BANDS);
 }
 export function safetyLines(state: ReturnType<typeof dayState>, closed = false) {
   if (closed) return [];

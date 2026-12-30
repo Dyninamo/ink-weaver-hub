@@ -75,6 +75,16 @@ Deno.test('338 groundwater limestone: high water stops wading and removes mark-e
     const lines = safetyLines(state);
     assertEquals(state.river.wade,'no');
     assertEquals(lines[0], {id:'river_high',kind:'stop',title:'High water',text:'The river is high. Do not wade: fish from the bank, and keep back from soft and undercut edges.'});
-    assert(!lines.some(l=>l.id==='mark_edge'));
+    assert(!lines.some((l: { id: string })=>l.id==='mark_edge'));
+  }
+});
+
+Deno.test('339 adapter: venue response overrides limestone default; null preserves limestone and chalk defaults', () => {
+  const river = { band_source: 'test', band: 'high', projected_trend: 'rising' };
+  for (const [type, response, expected] of [[6, 'groundwater', 'river_high'], [6, null, 'river_rising'], [4, null, 'river_high']] as const) {
+    const state = buildDay('2027-06-01', '2027-06-01', null, null, false, river, type, null, response);
+    const ids = safetyLines(state).map((l: { id: string }) => l.id);
+    assert(ids.includes(expected), JSON.stringify(ids));
+    assert(!ids.includes(expected === 'river_high' ? 'river_rising' : 'river_high'), JSON.stringify(ids));
   }
 });

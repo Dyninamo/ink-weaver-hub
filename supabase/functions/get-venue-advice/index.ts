@@ -615,7 +615,7 @@ Deno.serve(async (req) => {
     }
     // 333: after both answers are in, classify once, before any rule or plan row.
     const day_state = buildDay(date, londonDate(new Date().toISOString()), weather, waterTempC,
-      waterCapped, riverResult?.river_conditions ?? null, waterTypeId, facts.boats)
+      waterCapped, riverResult?.river_conditions ?? null, waterTypeId, facts.boats, factsResult?.data?.response ?? null)
     const stopLine = SAFETY_FIRST_V9 ? day_state.lines.find((l: { id: string }) =>
       l.id === 'river_flood' || l.id === 'river_too_warm') : null
     const boatOff = SAFETY_FIRST_V9 && day_state.lines.some((l: { id: string }) => l.id === 'boats_off')

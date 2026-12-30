@@ -6614,6 +6614,7 @@ export type Database = {
           longitude: number | null
           method_bans: string | null
           opens: string | null
+          response: string | null
           rules_line: string | null
           seasons: string | null
           single_fly: number | null
@@ -6634,6 +6635,7 @@ export type Database = {
           longitude?: number | null
           method_bans?: string | null
           opens?: string | null
+          response?: string | null
           rules_line?: string | null
           seasons?: string | null
           single_fly?: number | null
@@ -6653,6 +6655,7 @@ export type Database = {
           longitude?: number | null
           method_bans?: string | null
           opens?: string | null
+          response?: string | null
           rules_line?: string | null
           seasons?: string | null
           single_fly?: number | null

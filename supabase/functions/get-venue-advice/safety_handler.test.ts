@@ -139,3 +139,12 @@ Deno.test('338 handler: high/rising chalk stops wading, not the plan', async()=>
     assertEquals(a.plan_message,null);
   }
 });
+
+Deno.test('339 handler: reads venue response from existing facts row', async()=>{
+  for (const [type,response,id] of [[6,'groundwater','river_high'],[6,null,'river_rising'],[4,null,'river_high']]) {
+    const a = await run({type,facts:{response},rc:{band_source:'test',band:'high',projected_trend:'rising'}});
+    assertEquals(a.safety_lines[0].id,id);
+    assert(!a.safety_lines.some((l:any)=>l.id===(id==='river_high'?'river_rising':'river_high')));
+    assertEquals(a.tactical_plan.length,2);
+  }
+});
