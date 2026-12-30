@@ -176,7 +176,8 @@ Deno.test('340 handler: one read line per topic, rules by class, versions; close
 const flyTables = {
   flies:[{name:'Pheasant Tail',aliases:['PTN'],category:'Nymph',sub_category:'Upwing',hook_size_min:10,hook_size_max:18,weights:['unweighted','brass','tungsten']},
     {name:'Plain Fly',aliases:[],category:'Dry',sub_category:null,hook_size_min:null,hook_size_max:null,weights:[]},
-    {name:'Booby',aliases:[],category:'Lure',sub_category:null,hook_size_min:8,hook_size_max:12,weights:[]}],
+    {name:'Booby',aliases:[],category:'Lure',sub_category:null,hook_size_min:8,hook_size_max:12,weights:[]},
+    {name:"Hare's Ear",aliases:['GRHE'],category:'Nymph',sub_category:null,hook_size_min:10,hook_size_max:16,weights:['unweighted','tungsten']}],
   fly_month_rank:[{pattern_name:'Plain Fly',rank:1},{pattern_name:'Pheasant Tail',rank:2},{pattern_name:'Booby',rank:3,ban_classes:['buoyant_lure']}],
 };
 Deno.test('341 handler: a fining-down river dresses the list; unknown sizes stay null; bans hold', async()=>{
@@ -188,10 +189,34 @@ Deno.test('341 handler: a fining-down river dresses the list; unknown sizes stay
   assertEquals(fly('Booby'),undefined);
   assert(a.changed_today.length>0 && a.changed_today.length<=3);
 });
-Deno.test('341 handler: plan rows with a variant are named after the fly reasons', async()=>{
-  const a = await run({master:true,date:'2027-05-20',weather:{wind_mean_ms:9,wind_max_ms:12},tables:flyTables});
+Deno.test('342 handler: plan rows with a variant follow the fly reasons, by name without their times', async()=>{
+  const a = await run({master:true,date:'2027-05-20',weather:{...mild,wind_mean_ms:1,wind_max_ms:2},tables:flyTables});
   const {dressFlies} = await import('../_shared/fly_dress.ts'); const {FLY_RULES} = await import('../_shared/fly_rules_data.ts');
-  const labels = a.tactical_plan.filter((r:any)=>r.variant).map((r:any)=>r.label);
-  assert(labels.length>0);
-  assertEquals(a.changed_today,[...dressFlies([],a.day_state,FLY_RULES).changes,...labels].slice(0,3));
+  const rows = a.tactical_plan.filter((r:any)=>r.variant);
+  assert(rows.length>0 && rows.every((r:any)=>/^\d\d:\d\d - \d\d:\d\d\n/.test(r.label)));
+  const reasons = dressFlies([],a.day_state,FLY_RULES).changes;
+  assert(reasons.length>0 && reasons.length<3);
+  assertEquals(a.changed_today,[...reasons,...rows.map((r:any)=>`${r.label.split('\n')[1]}: changed for today`)].slice(0,3));
+  assert(a.changed_today.every((c:string)=>!c.includes('\n') && !/\d\d:\d\d/.test(c)));
+});
+Deno.test('342 handler: the label "12:07 - 18:35\\nDay" reads "Day: changed for today"', async()=>{
+  // A light wind fires the variant; the row runs from 12:07 to 18:35.
+  const meta = {window:{from:'12:07',to:'18:35'},flies:['Buzzer'],variants:[{id:'test',when:{wind:['light']},why:'w'}]};
+  const a = await run({weather:mild,tables:{...flyTables,advice_tactical_plans:[{...planRow('Day'),meta:JSON.stringify(meta)}]}});
+  assertEquals(a.tactical_plan.map((r:any)=>[r.label,r.variant]),[['12:07 - 18:35\nDay','test']]);
+  assert(a.changed_today.includes('Day: changed for today'),JSON.stringify(a.changed_today));
+});
+Deno.test('342 handler: the card\'s own list is dressed; without one, the recommended list is', async()=>{
+  const fly_month_rank = [...flyTables.fly_month_rank,{pattern_name:"Hare's Ear",rank:4}];
+  const go = (f:any[])=>run({type:3,weather:{...mild,precip_series:[0,0,0,0,8,8,0,0]},facts:{method_bans:'["buoyant_lure"]'},
+    tables:{...flyTables,fly_month_rank,venue_slices:{advice:{f}}}});
+  const own = await go([{n:'Pheasant Tail'},{n:"Hare's Ear"},{n:'Booby'}]);
+  assertEquals(own.venue_flies.map((f:any)=>f.n),['Pheasant Tail',"Hare's Ear"]);
+  assertEquals(own.flies_today.map((f:any)=>f.name).sort(),["Hare's Ear",'Pheasant Tail']);
+  const pt = own.flies_today.find((f:any)=>f.name==='Pheasant Tail'), he = own.flies_today.find((f:any)=>f.name==="Hare's Ear");
+  assertEquals([pt.size,pt.weight],['10-12','tungsten']); assertEquals([he.size,he.weight],['10-12','tungsten']);
+  const none = await go([]);
+  assertEquals(none.venue_flies,[]);
+  assertEquals(none.flies_today.map((f:any)=>f.name).sort(),none.fly_recommendations.map((f:any)=>f.fly_name).sort());
+  assert(none.flies_today.some((f:any)=>f.name==='Plain Fly'));
 });

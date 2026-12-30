@@ -9,7 +9,7 @@ on the phone and in a Lovable prompt in the same piece of work.
 
 **340:** Read of the day is one sourced line per topic (river, rain, wind, light, air), chosen from the classified day and the family of water. No line is shown where the research supports none.
 
-**341:** Immediately above the Tactical plan, `changed_today` shows up to three small chips headed “Changed for today”. In Top flies, a fly named in `flies_today` also shows its hook size (“size 10-12”) and weight (“tungsten”) in small text; an absent value shows nothing. Neither shows on a closed water, a river stop or an older saved answer.
+**341:** Immediately above the Tactical plan, `changed_today` shows up to three small chips headed “Changed for today”. In Top flies, a fly named in `flies_today` also shows its hook size (“size 10-12”) and weight (“tungsten”) in small text; an absent value shows nothing. **342:** `flies_today` covers the water’s own list (`venue_flies`) when it has one, else the recommended flies; a plan row in `changed_today` reads “{row name}: changed for today”, with no times. Neither shows on a closed water, a river stop or an older saved answer.
 
 ## 1. Why this exists
 

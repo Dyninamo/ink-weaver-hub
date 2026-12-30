@@ -375,6 +375,11 @@ function catalogueFly(c: Catalogue, name: string): DressFly | undefined {
   return canon === undefined ? undefined : c.details.get(canon)
 }
 
+/** 342: "12:07 - 18:35\nDay" -> "Day": the plan label's last line without its time range. */
+function planRowName(label: string): string {
+  return (label.trim().split('\n').pop() ?? '').replace(/^\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}\s*/, '').trim()
+}
+
 /* ── Main handler ── */
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -906,17 +911,19 @@ Deno.serve(async (req) => {
         : buildTacticalPlan(daily ?? {}, planRows ?? [])
       // 340: one sourced line per topic
       const readLines = READ_V11 && !seasonClosed && !stopLine ? composeRead(day_state, READ_LINES, false) : []
-      // 341: the recommended flies dressed for the day, under the names the answer already uses
+      const venueFlies = (advice?.f && !seasonClosed)
+        ? filterFliesForMonth(useRank ? filterVenueFlies(advice.f, rankRows, catalogue, flyBans, 999) : advice.f, month, 12)
+        : []
+      // 341/342: the flies the card shows (the water's own list, else the recommended ones) dressed for the day, under their own names
       let fliesToday: ReturnType<typeof dressFlies>['flies'] = []
       let changedToday: string[] = []
       if (FLIES_BY_DAY_V12 && !seasonClosed && !stopLine) {
-        const dressed = dressFlies(flyRecs.slice(0, 12).map((r) => {
-          return { ...catalogueFly(catalogueResult, r.fly_name), name: r.fly_name }
-        }), day_state, FLY_RULES)
+        const shown = venueFlies.length ? venueFlies.map((f) => f.n) : flyRecs.map((r) => r.fly_name)
+        const dressed = dressFlies(shown.slice(0, 12).map((name) => ({ ...catalogueFly(catalogueResult, name), name })), day_state, FLY_RULES)
         fliesToday = useRank
           ? filterVenueFlies(dressed.flies.map((f) => ({ ...f, n: f.name })), rankRows, catalogue, flyBans, 12).map(({ n: _n, ...f }) => f)
           : dressed.flies
-        changedToday = [...dressed.changes, ...tacticalPlan.filter((r) => 'variant' in r && r.variant).map((r) => r.label)].slice(0, 3)
+        changedToday = [...dressed.changes, ...tacticalPlan.filter((r) => 'variant' in r && r.variant).map((r) => `${planRowName(r.label)}: changed for today`)].slice(0, 3)
       }
       const readMonth = enginePlan ? Number(enginePlan.effective_date.slice(5, 7)) : month
 
@@ -952,9 +959,7 @@ Deno.serve(async (req) => {
         : buildReadText(daily, month),
       tactical_plan: tacticalPlan,
       ...(PLAN_BY_DAY_V10 && PLAN_ENGINE_V6 ? { plan_dropped: enginePlan?.dropped ?? [] } : {}),
-      venue_flies: (advice?.f && !seasonClosed)
-        ? filterFliesForMonth(useRank ? filterVenueFlies(advice.f, rankRows, catalogue, flyBans, 999) : advice.f, month, 12)
-        : [],
+      venue_flies: venueFlies,
       ...(PLAN_ENGINE_V6 ? { // 309
         plan_message: planMessage,
         plan_kind: enginePlan?.kind ?? null,
