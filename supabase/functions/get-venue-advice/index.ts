@@ -50,6 +50,8 @@ const WEATHER_METNO_V8 = true
 const FLY_LISTS_V7 = true
 // 333: safety-first integration follows the existing rollback switches; master files stay unchanged.
 const SAFETY_FIRST_V9 = PLAN_ENGINE_V6 && ADVICE_V3 && MATCH_V2
+// 336: false calls the engine without a day state and omits v2 fields (the pre-336 answer).
+const PLAN_BY_DAY_V10 = true
 const BUILD_DAILY_CAP = 200
 // 284: what shared diaries show at the venue (`diary_detail`, the same for everyone) and
 // the caller's own record there (`personal_record`, per user). Needs ADVICE_V3.
@@ -829,7 +831,8 @@ Deno.serve(async (req) => {
           } else {
             try {
               enginePlan = dayPlan(buildPlanDoc(rows.filter((r) => r.water_kind === useKind)),
-                { ...facts, boats: boatOff ? 0 : facts.boats, lat: facts.lat, lon: facts.lon, kind: useKind }, date)
+                { ...facts, boats: boatOff ? 0 : facts.boats, lat: facts.lat, lon: facts.lon, kind: useKind }, date,
+                PLAN_BY_DAY_V10 ? day_state : null)
               planMessage = enginePlan.message
             } catch (e) {
               console.error('plan engine failed', e)
@@ -870,6 +873,7 @@ Deno.serve(async (req) => {
         : enginePlan ? enginePlan.rows.map((r) => ({
             label: fill(r.label), rig: fill(r.rig), flies: fill(r.flies_text), where: fill(r.where), why: fill(r.why),
             from: r.from, to: r.to, fly_names: r.flies, notes: r.notes,
+            ...(PLAN_BY_DAY_V10 ? { variant: r.variant ?? null, expect: r.expect ?? null } : {}),
           }))
         : buildTacticalPlan(daily ?? {}, planRows ?? [])
       const readMonth = enginePlan ? Number(enginePlan.effective_date.slice(5, 7)) : month
@@ -901,6 +905,7 @@ Deno.serve(async (req) => {
             boats: facts.boats == null ? null : Number(facts.boats) })
         : buildReadText(daily, month),
       tactical_plan: tacticalPlan,
+      ...(PLAN_BY_DAY_V10 && PLAN_ENGINE_V6 ? { plan_dropped: enginePlan?.dropped ?? [] } : {}),
       venue_flies: (advice?.f && !seasonClosed)
         ? filterFliesForMonth(useRank ? filterVenueFlies(advice.f, rankRows, catalogue, flyBans, 999) : advice.f, month, 12)
         : [],

@@ -309,7 +309,8 @@ export interface VenueAdviceResponse {
   prose?: string | null
   prose_note?: string | null
   read_text?: string | null
-  tactical_plan?: { label: string; rig: string; flies: string; where: string; why: string; from?: string; to?: string; fly_names?: string[]; notes?: string[] }[]
+  tactical_plan?: { label: string; rig: string; flies: string; where: string; why: string; from?: string; to?: string; fly_names?: string[]; notes?: string[]; variant?: string | null; expect?: string | null }[]
+  plan_dropped?: { slot: number; label: string; variant: string; reason: string }[]
   // 309
   plan_message?: string | null
   season_status?: { open: boolean; reopens: string | null; migratory?: string[]; migratory_open?: string[] } | 'closed' | 'migratory_only'

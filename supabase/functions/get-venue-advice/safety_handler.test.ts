@@ -21,7 +21,15 @@ src = src.replace(/^import type \{([^}]*)\} from ['"](\.[^'"]+)['"];?$/gm, (_m,n
 src = seen.map(n=>`const ${n}: any = ${stubs[n]};`).join('\n')+'\n'+src.replace('Deno.serve(', 'globalThis.__capture333(');
 g.__capture333 = (h: any) => { g.__handler333 = h; };
 await import(`data:application/typescript;base64,${btoa(unescape(encodeURIComponent(src)))}`);
+const enabledHandler = g.__handler333;
+await import(`data:application/typescript;base64,${btoa(unescape(encodeURIComponent(src.replace('const PLAN_BY_DAY_V10 = true', 'const PLAN_BY_DAY_V10 = false'))))}`);
+const legacyHandler = g.__handler333;
 const originalFetch = globalThis.fetch;
+const masterPlans = JSON.parse(await Deno.readTextFile(new URL('../_shared/plan_engine_plans.json', import.meta.url)));
+function masterRows(kind: string) {
+  return Object.entries(masterPlans.plans).filter(([key]) => key.startsWith(kind+'__')).flatMap(([key, rows]: any) =>
+    rows.map((r: any, slot: number) => ({water_kind:kind, season:key.split('__')[1],slot,label:r[0],rig:r[1],flies:r[2],where_text:r[3],why:r[4],meta:JSON.stringify(r[5])})));
+}
 const weather = { temp_max_c: 12, temp_min_c: 8, wind_mean_ms: 3, wind_max_ms: 4, precip_mm: 14, pressure_hpa: 1015,
   past_air_mean_c: 10, precip_series: [0,0,0,0,0,0,0,14], cloud_cover_pct: 50 };
 function planRow(label: string, boat = false) {
@@ -35,7 +43,7 @@ async function run(opts: any = {}) {
     test_fixtures: {id:'fixture'}, advice_test_inputs: null,
     venues_new: [{venue_id:'TEST',name:'Test Water',water_type_id:type,latitude:opts.noWeather?0:52,longitude:-1}],
     venue_plan_facts: facts,
-    advice_tactical_plans: [planRow('Bank'),planRow('Boat',true)].map(r=>({...r,water_kind:facts.kind})),
+    advice_tactical_plans: opts.master ? masterRows(facts.kind) : [planRow('Bank'),planRow('Boat',true)].map(r=>({...r,water_kind:facts.kind})),
     wt_condition_advice: [{condition_type:'rainfall',condition_value:'moderate rain',months:'',method_adjustments:'14mm moderate'}],
   };
   g.__table333 = (name: string) => {
@@ -48,7 +56,7 @@ async function run(opts: any = {}) {
   };
   globalThis.fetch = (async () => new Response(JSON.stringify(opts.rc ? {river_conditions:opts.rc} : {}))) as any;
   try {
-    const res = await g.__handler333(new Request('http://stub', {method:'POST',body:JSON.stringify({venue_id:'TEST',test_date:opts.date??'2027-07-15',
+    const res = await (opts.planByDay === false ? legacyHandler : enabledHandler)(new Request('http://stub', {method:'POST',body:JSON.stringify({venue_id:'TEST',test_date:opts.date??'2027-07-15',
       ...(opts.noWeather?{}:{test_weather:{...weather,...opts.weather}}), include_prose:true})}));
     const body = await res.json(); assertEquals(res.status,200,JSON.stringify(body)); return body;
   } finally { globalThis.fetch=originalFetch; }
@@ -85,4 +93,36 @@ Deno.test('333 handler: closure, closed day and migratory-only day suppress safe
 Deno.test('333 handler: no forecast still classifies once with no invented wind',async()=>{
   const a = await run({noWeather:true});
   assertEquals(a.weather,null); assertEquals(a.day_state.wind.mean_mph,null); assertEquals(a.safety_lines[0].id,'no_forecast');
+});
+
+Deno.test('336 handler: strong May wind uses master reservoir variants; rollback keeps seasonal rows and omits v2 fields', async()=>{
+  const opts = {master:true,date:'2027-05-20',weather:{wind_mean_ms:9,wind_max_ms:12}};
+  const on = await run(opts);
+  const off = await run({...opts,planByDay:false});
+  assert(on.tactical_plan.some((r:any)=>r.variant != null), JSON.stringify(on.tactical_plan));
+  assertEquals(on.tactical_plan.filter((r:any)=>r.variant != null).map((r:any)=>[r.variant,r.expect]), [['strong_wind',null],['big_wave',null]]);
+  assert(on.tactical_plan[0].rig.includes('Midge-tip or sink-tip'));
+  assert(!('plan_dropped' in off));
+  assert(off.tactical_plan.every((r:any)=>!('variant' in r) && !('expect' in r)));
+  const {dayPlan} = await import('../_shared/plan_engine.ts');
+  const {buildPlanDoc} = await import('../_shared/plan_venue.ts');
+  const {planTextFiller} = await import('../_shared/advice_templates.ts');
+  const fill = planTextFiller({}); // no direction in this scenario: legacy substitutes "prevailing"
+  const seasonal = dayPlan(buildPlanDoc(masterRows('stillwater_large')), {kind:'stillwater_large',lat:52,lon:-1,boats:1},opts.date);
+  assertEquals(off.tactical_plan.map((r:any)=>({label:r.label,rig:r.rig,flies:r.flies,where:r.where,why:r.why,from:r.from,to:r.to,fly_names:r.fly_names,notes:r.notes})),
+    seasonal.rows.map(r=>({label:fill(r.label),rig:fill(r.rig),flies:fill(r.flies_text),where:fill(r.where),why:fill(r.why),from:r.from,to:r.to,fly_names:r.flies,notes:r.notes})));
+});
+Deno.test('336 handler: calm July wild loch drops dapping with the master reason',async()=>{
+  const on = await run({master:true,date:'2027-07-15',facts:{kind:'stillwater_wild'},weather:{wind_mean_ms:1,wind_max_ms:2}});
+  assertEquals(on.plan_dropped, [{slot:2,label:'Day, from a boat in a big wave',variant:'no_wave',reason:'No dapping today: it needs a steady breeze to carry the floss. Fish a dry fly or small wets from the boat instead.'}]);
+  const drops = masterRows('stillwater_wild').flatMap((r:any)=>JSON.parse(r.meta).variants??[]).filter((v:any)=>v.drop).map((v:any)=>v.drop);
+  for (const r of on.plan_dropped) assert(drops.includes(r.reason));
+});
+Deno.test('336 handler: unknown weather retains identical seasonal content apart from additive fields',async()=>{
+  const opts = {master:true,noWeather:true,date:'2027-07-15',facts:{lat:52,lon:-1}};
+  const on = await run(opts), off = await run({...opts,planByDay:false});
+  assertEquals(on.plan_dropped,[]);
+  for(const r of on.tactical_plan) { assertEquals(r.variant,null); assertEquals(r.expect,null); delete r.variant; delete r.expect; }
+  delete on.plan_dropped; delete on.generated_at; delete off.generated_at;
+  assertEquals(on,off);
 });

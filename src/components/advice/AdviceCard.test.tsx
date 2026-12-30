@@ -188,3 +188,35 @@ describe("safety-first advice", () => {
     expect(text(html)).not.toContain("Do not boat");
   });
 });
+
+// 336: additive day-plan fields preserve older saved cards.
+describe("day-dependent tactical plan", () => {
+  it("shows every dropped reason and the hard/good notes, but none for fair/null", () => {
+    const base = grafham.tactical_plan![0];
+    const advice = { ...grafham, tactical_plan: ["hard", "good", "fair", null].map((expect, i) => ({...base, label:`Row ${i}`,expect})),
+      plan_dropped: [{slot:1,label:"Dapping",variant:"calm",reason:"There is not enough wind for dapping."},{slot:2,label:"Boat",variant:"gale",reason:"Stay on the bank today."}] };
+    const html = renderToStaticMarkup(<AdviceCard advice={advice} />);
+    const t = text(html);
+    expect(t).toContain("A hard day for this: keep at it or try the next row.");
+    expect(t).toContain("Conditions suit this today.");
+    expect(t).toContain("Not today: There is not enough wind for dapping.");
+    expect(t).toContain("Not today: Stay on the bank today.");
+    expect(html.indexOf("Row 0")).toBeLessThan(html.indexOf("A hard day for this"));
+    expect(html.indexOf("Row 3")).toBeLessThan(html.indexOf("Not today:"));
+    expect(t.match(/Conditions suit this today\./g)).toHaveLength(1);
+    expect(t.match(/A hard day for this:/g)).toHaveLength(1);
+  });
+  it("shows dropped reasons even with no remaining rows or plan message", () => {
+    const html = renderToStaticMarkup(<AdviceCard advice={{...grafham,tactical_plan:[],plan_message:null,plan_dropped:[{slot:0,label:"Dapping",variant:"calm",reason:"Too calm for dapping."}]}} />);
+    expect(headings(html)).toContain("Tactical plan");
+    expect(text(html)).toContain("Not today: Too calm for dapping.");
+  });
+  it("adds nothing to older answers and hides dropped reasons on closed waters", () => {
+    const t = text(renderToStaticMarkup(<AdviceCard advice={grafham} />));
+    expect(t).not.toContain("Not today:");
+    expect(t).not.toContain("Conditions suit this today.");
+    expect(t).not.toContain("A hard day for this:");
+    const html = renderToStaticMarkup(<AdviceCard advice={{...grafham,season_status:"closed",plan_dropped:[{slot:0,label:"Dapping",variant:"calm",reason:"Too calm for dapping."}]}} />);
+    expect(text(html)).not.toContain("Not today:");
+  });
+});

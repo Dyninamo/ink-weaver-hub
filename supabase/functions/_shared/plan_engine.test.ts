@@ -2,7 +2,7 @@
 // Run: deno test --allow-read supabase/functions/_shared/plan_engine.test.ts
 // plan_engine.ts, the cases file and the plan file are master's and are never edited here.
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { dayPlan, type PlanDoc, type PlanFacts } from "./plan_engine.ts";
+import { dayPlan, type PlanDoc, type PlanFacts, type PlanDay } from "./plan_engine.ts";
 import { KIND_DEFAULTS, SEASON_BUCKETS } from "./plan_venue.ts";
 
 const read = async (name: string) => JSON.parse(await Deno.readTextFile(new URL(name, import.meta.url)));
@@ -19,6 +19,13 @@ Deno.test("dayPlan matches every case from master", async () => {
   console.log(`plan engine: ${passed} / ${cases.length}`);
   if (passed !== cases.length) throw new Error(`${cases.length - passed} mismatches, first:\n${bad.join("\n")}`);
   if (cases.length !== 81) throw new Error(`expected 81 cases, file has ${cases.length}`);
+});
+
+Deno.test("dayPlan matches all 162 master day-state cases", async () => {
+  const plans = await read("./plan_engine_plans.json") as PlanDoc;
+  const cases = (await read("./plan_engine_day_cases.json")).cases as Array<{ name: string; facts: PlanFacts; date: string; day: PlanDay; expect: unknown }>;
+  assertEquals(cases.length, 162);
+  for (const c of cases) assertEquals(dayPlan(plans, c.facts, c.date, c.day), c.expect, c.name);
 });
 
 Deno.test("the buckets and default hours in plan_venue.ts are the plan file's", async () => {

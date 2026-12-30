@@ -349,6 +349,8 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
                 {plan.map((row, i) => (
                   <div key={i} className={`${BLOCK} p-3`}>
                     <p className={`text-[13px] font-bold whitespace-pre-line ${INK900}`}>{row.label}</p>
+                    {row.expect === "hard" && <p className={`mt-1 text-[12px] ${INK700}`}>A hard day for this: keep at it or try the next row.</p>}
+                    {row.expect === "good" && <p className={`mt-1 text-[12px] ${INK700}`}>Conditions suit this today.</p>}
                     <dl className={`mt-2 grid grid-cols-[3.25rem_1fr] gap-x-2 gap-y-1.5 text-[12px] ${INK900}`}>
                       <PlanField label="RIG">{row.rig}</PlanField>
                       <PlanField label="FLIES">{row.flies}</PlanField>
@@ -359,10 +361,12 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
                   </div>
                 ))}
               </div>
+              {(a.plan_dropped ?? []).map((row, i) => <p key={i} className={`mt-2 text-[12px] ${INK700}`}>Not today: {row.reason}</p>)}
             </Section>
-          ) : !closed && a.plan_message ? (
+          ) : !closed && (a.plan_message || a.plan_dropped?.length) ? (
             <Section title="Tactical plan">
-              <p className={PROSE}>{a.plan_message}</p>
+              {a.plan_message && <p className={PROSE}>{a.plan_message}</p>}
+              {(a.plan_dropped ?? []).map((row, i) => <p key={i} className={`mt-2 text-[12px] ${INK700}`}>Not today: {row.reason}</p>)}
             </Section>
           ) : null}
 

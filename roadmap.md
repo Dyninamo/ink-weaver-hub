@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] 336: master engine v2 copied unchanged; day-state plans and notes applied; 296 server / 462 app tests pass, including 81 seasonal and 162 day cases; typecheck/review clean; get-venue-advice deployed; Claude response written.
+- [ ] 336 external: Claude probes live and updates phone rendering; web changes await publishing.
+
 - [x] 335: both session pickers share the river/beat step; 459 app unit tests pass; typecheck clean; Claude response written.
 - [ ] 335 external: Claude probes live pickers; web changes await publishing.
 

@@ -5,6 +5,10 @@
  * supabase/functions/_shared/plan_engine.ts (Lovable 309): no imports, so it runs in
  * Deno and in Hermes unchanged. Change the Python first, regenerate the cases, then both copies.
  *
+ * Engine v2 (2026-12-30, Fable review): `dayPlan(doc, facts, date, day)` applies row variants from a day state
+ * (dayState.ts), pinned by config/plan_engine_day_cases.json. Until Lovable's plan-and-rules prompt copies this file
+ * into the hub, the hub's plan_engine.ts is the v1 file; without a day state the two give the same answer.
+ *
  * Parity rules: every rounding is floor(x + 0.5) (Math.round); times are whole minutes after
  * UK local midnight. The UK offset is computed from the clock-change rule (BST from the last
  * Sunday of March to the last Sunday of October), not from Intl, whose time zone support
@@ -39,6 +43,32 @@ export interface PlanMeta {
   };
   optional?: { method: string; flies?: string[] }[];
   team?: boolean;
+  /** Engine v2 (Fable review 2026-12-30): tried in order after the venue's rules; the first whose `when` matches
+   *  the day state replaces some fields, or drops the row with a reason. */
+  variants?: PlanVariant[];
+}
+export interface PlanVariant {
+  id: string;
+  when: Record<string, string[]>;
+  drop?: string;
+  label?: string; rig?: string; flies_text?: string; where?: string; why?: string;
+  flies?: string[];
+  window?: { from: string; to: string };
+  team?: boolean;
+  tags?: string[];
+  expect?: string;
+  sources?: string[];
+  agreement?: string;
+}
+/** The parts of a day state (dayState.ts) the plan engine reads; null = not known, which matches nothing. */
+export interface PlanDay {
+  wind?: { band?: string | null } | null;
+  light?: { band?: string | null } | null;
+  air?: { band?: string | null; flags?: string[] } | null;
+  rain?: { band?: string | null; flags?: string[] } | null;
+  water_temp?: { band?: string | null } | null;
+  river?: { phase?: string | null; wade?: string | null } | null;
+  boat?: string | null;
 }
 export type PlanRowTemplate = [string, string, string, string, string, PlanMeta?];
 export interface PlanDoc {
@@ -57,7 +87,11 @@ export interface DayPlanRow {
   why: string;
   flies: string[];
   notes: string[];
+  /** v2, only with a day state: the variant used (null = the seasonal row) and what to expect. */
+  variant?: string | null;
+  expect?: string | null;
 }
+export interface DayPlanDrop { slot: number; label: string; variant: string; reason: string }
 export interface DayPlan {
   kind: string;
   effective_date: string;
@@ -65,6 +99,8 @@ export interface DayPlan {
   fishable: [string, string];
   rows: DayPlanRow[];
   message: string | null;
+  /** v2, only with a day state: rows the day removed, each with its reason. */
+  dropped?: DayPlanDrop[];
 }
 
 const MIN_WINDOW = 45;
@@ -174,7 +210,40 @@ export function parseTime(s: string, anchors: Anchors): number {
 
 // ---------------------------------------------------------------- the plan
 
-type Work = { slot: number; start: number; end: number; r: PlanRowTemplate; notes: string[]; flies: string[] };
+type Work = { slot: number; start: number; end: number; r: PlanRowTemplate; notes: string[]; flies: string[];
+  variant: PlanVariant | null };
+
+function dayValue(day: PlanDay, key: string): string | string[] | null {
+  switch (key) {
+    case 'wind': return day.wind?.band ?? null;
+    case 'light': return day.light?.band ?? null;
+    case 'air': return day.air?.band ?? null;
+    case 'rain': return day.rain?.band ?? null;
+    case 'water_temp': return day.water_temp?.band ?? null;
+    case 'river': return day.river?.phase ?? null;
+    case 'wade': return day.river?.wade ?? null;
+    case 'boat': return day.boat ?? null;
+    case 'flags': return [...(day.air?.flags ?? []), ...(day.rain?.flags ?? [])];
+    default: return null;
+  }
+}
+/** Every key must hold (AND); a key's list is any-of; `not_<key>` excludes; an unknown value never matches. */
+export function whenMatches(when: Record<string, string[]>, day: PlanDay): boolean {
+  for (const [k, vals] of Object.entries(when)) {
+    const neg = k.startsWith('not_');
+    const v = dayValue(day, neg ? k.slice(4) : k);
+    let hit: boolean;
+    if (Array.isArray(v)) hit = v.some((x) => vals.includes(x));
+    else if (v == null) return false;
+    else hit = vals.includes(v);
+    if (hit === neg) return false;
+  }
+  return true;
+}
+function pickVariant(meta: PlanMeta, day: PlanDay | null): PlanVariant | null {
+  if (day == null) return null;
+  return (meta.variants ?? []).find((v) => whenMatches(v.when, day)) ?? null;
+}
 
 const QUARRIES: Record<string, string[]> = {
   trout: TROUT, brown_trout: ['brown_trout'], grayling: ['grayling'], any: [...TROUT, 'grayling'],
@@ -188,7 +257,7 @@ export const METHOD_WORDS: Record<string, string> = {
 };
 export const methodWords = (m: string): string => METHOD_WORDS[m] ?? m.replace(/_/g, ' ');
 
-export function dayPlan(doc: PlanDoc, facts: PlanFacts, date: string): DayPlan {
+export function dayPlan(doc: PlanDoc, facts: PlanFacts, date: string, day: PlanDay | null = null): DayPlan {
   const kind = facts.kind;
   const { lat, lon } = facts;
   const alt = facts.altitude_ft || 0;
@@ -217,13 +286,15 @@ export function dayPlan(doc: PlanDoc, facts: PlanFacts, date: string): DayPlan {
 
   const kept: Work[] = [];
   const droppedRule: Work[] = [];
-  template.forEach((r, slot) => {
+  const droppedDay: DayPlanDrop[] = [];
+  template.forEach((r0, slot) => {
+    let r = r0;
     const meta: PlanMeta = (r.length > 5 && r[5]) || ({ window: { from: '', to: '' } } as PlanMeta);
     const req = meta.requires ?? {};
     const notes: string[] = [];
     let flies = [...(meta.flies ?? [])];
-    const start = parseTime(meta.window.from, anchors);
-    const end = parseTime(meta.window.to, anchors);
+    let start = parseTime(meta.window.from, anchors);
+    let end = parseTime(meta.window.to, anchors);
     let ok = true;
     if (req.open_for) {
       const known = QUARRIES[req.open_for].filter((s) => seasons && seasons[s]).map((s) => seasons![s]);
@@ -246,8 +317,23 @@ export function dayPlan(doc: PlanDoc, facts: PlanFacts, date: string): DayPlan {
         notes.push(`Not allowed here: ${methodWords(o.method)}. Use the other option in this slot.`);
       }
     }
-    if (meta.team && facts.single_fly) notes.push('single fly here: fish the first fly named');
-    (ok ? kept : droppedRule).push({ slot, start, end, r, notes, flies });
+    const variant = ok ? pickVariant(meta, day) : null;
+    let team = meta.team;
+    if (variant && variant.drop !== undefined) {
+      droppedDay.push({ slot, label: r[0], variant: variant.id, reason: variant.drop });
+      ok = false;
+    } else if (variant) {
+      r = [variant.label ?? r[0], variant.rig ?? r[1], variant.flies_text ?? r[2], variant.where ?? r[3],
+        variant.why ?? r[4], ...r.slice(5)] as PlanRowTemplate;
+      if (variant.flies) flies = [...variant.flies];
+      if (variant.window) {
+        start = parseTime(variant.window.from, anchors);
+        end = parseTime(variant.window.to, anchors);
+      }
+      if (variant.team !== undefined) team = variant.team;
+    }
+    if (team && facts.single_fly) notes.push('single fly here: fish the first fly named');
+    (ok ? kept : droppedRule).push({ slot, start, end, r, notes, flies, variant });
   });
 
   // clip to the fishable day; a row under 45 minutes goes
@@ -291,8 +377,17 @@ export function dayPlan(doc: PlanDoc, facts: PlanFacts, date: string): DayPlan {
     label: `${hhmm(k.start)} - ${hhmm(k.end)}\n${k.r[0]}`, rig: k.r[1], flies_text: k.r[2],
     where: k.r[3], why: k.r[4], flies: k.flies, notes: k.notes,
   }));
-  return {
+  if (day != null) { // v2 keys only with a day state, so v1 answers stay the same
+    out.forEach((o, i) => {
+      const v = rows[i].variant;
+      o.variant = v ? v.id : null;
+      o.expect = v ? (v.expect ?? null) : null;
+    });
+  }
+  const res: DayPlan = {
     kind, effective_date: effStr, season, fishable: [hhmm(lo), hhmm(hi)], rows: out,
     message: out.length ? null : 'No plan for this date: closed, or nothing in season here',
   };
+  if (day != null) res.dropped = droppedDay;
+  return res;
 }
