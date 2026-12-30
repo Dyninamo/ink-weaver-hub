@@ -20,6 +20,7 @@ import { hhmm, sunAnchors } from '../_shared/plan_engine.ts';
 import { catalogueIndex, filterVenueFlies, rankedCatalogueFlies, type RankRow } from '../_shared/fly_lists.ts';
 import { isTestLogin, resolveTestInputs, TestInputError, type TestWeather } from '../_shared/test_inputs.ts';
 import { appliesInMonth } from '../_shared/rule_months.ts';
+import { buildDay, precipText, safetyLines, seasonPresentation } from './day.ts';
 
 // 261: match advice by condition type with the master's bands. false = the pre-261 behaviour,
 // exactly (the old queries, filters and cache keys). Flip this to roll 261 back.
@@ -47,6 +48,8 @@ const WEATHER_METNO_V8 = true
 // 311: catalogue flies in fly_month_rank order, and every fly list without flies the catalogue
 // does not grade for the month or the fishery bans. false = the 309 lists.
 const FLY_LISTS_V7 = true
+// 333: safety-first integration follows the existing rollback switches; master files stay unchanged.
+const SAFETY_FIRST_V9 = PLAN_ENGINE_V6 && ADVICE_V3 && MATCH_V2
 const BUILD_DAILY_CAP = 200
 // 284: what shared diaries show at the venue (`diary_detail`, the same for everyone) and
 // the caller's own record there (`personal_record`, per user). Needs ADVICE_V3.
@@ -73,6 +76,9 @@ function classifyWind(ms: number) {
 }
 const MPH_PER_MS = 2.23694
 function classifyPrecip(mm: number) {
+  return SAFETY_FIRST_V9 ? precipText(mm) : legacyClassifyPrecip(mm)
+}
+function legacyClassifyPrecip(mm: number) {
   if (mm === 0) return 'dry'
   if (mm <= 2) return 'light rain'
   if (mm <= 8) return 'moderate rain'
@@ -594,31 +600,39 @@ Deno.serve(async (req) => {
 
     const weather = weatherResult
 
-    // 261: the day's band for each condition the rules and the engine use.
-    let ruleBands: Record<string, string | null> | null = null
+    const facts = parseFacts(PLAN_ENGINE_V6 ? factsResult?.data : null, venue)
     let waterTempC: number | null = null
+    let waterCapped = false
     if (MATCH_V2 && weather) {
       const [w, lo, hi] = WATER_TEMP_MODEL[waterTypeId] ?? [0.45, 0, 25]
-      if (weather.past_air_mean_c != null) {
+      if (weather.past_air_mean_c != null && weather.target_air_mean_c != null) {
         const est = weather.past_air_mean_c * w + weather.target_air_mean_c * (1 - w)
+        waterCapped = est < lo || est > hi
         waterTempC = Math.round(Math.max(lo, Math.min(est, hi)) * 10) / 10
       }
-      ruleBands = {
+    }
+    // 333: after both answers are in, classify once, before any rule or plan row.
+    const day_state = buildDay(date, londonDate(new Date().toISOString()), weather, waterTempC,
+      waterCapped, riverResult?.river_conditions ?? null, waterTypeId, facts.boats)
+    const stopLine = SAFETY_FIRST_V9 ? day_state.lines.find((l: { id: string }) =>
+      l.id === 'river_flood' || l.id === 'river_too_warm') : null
+    const boatOff = SAFETY_FIRST_V9 && day_state.lines.some((l: { id: string }) => l.id === 'boats_off')
+    // 261: the day's band for each condition. Legacy helpers are only the documented rollback.
+    const ruleBands: Record<string, string | null> | null = SAFETY_FIRST_V9 ? day_state.rule_bands
+      : MATCH_V2 && weather ? {
         temperature: ruleTemp(weather.temp_avg_c),
         wind: weather.wind_mean_ms == null ? null : classifyWind(weather.wind_mean_ms),
-        rainfall: ruleRain(weather.precip_mm),
-        water_temp: ruleWaterTemp(waterTempC),
+        rainfall: ruleRain(weather.precip_mm), water_temp: ruleWaterTemp(waterTempC),
         light: ruleLight(weather.cloud_cover_pct),
         river_state: RIVER_TYPES.has(waterTypeId) ? riverState(weather.precip_series, month) : null,
-      }
-    }
+      } : null
 
     // 261: engine rows carry the variable name and capitalised bands (pattern_discovery.py).
     const engineBands: Record<string, string | null> = (MATCH_V2 && ruleBands) ? {
-      temp_band: cap(ruleBands.temperature!),
+      temp_band: ruleBands.temperature ? cap(ruleBands.temperature) : null,
       wind_band: ruleBands.wind ? cap(ruleBands.wind) : null,
-      rain_band: cap(ruleBands.rainfall!.replace(' rain', '')),
-      temp_wind: ruleBands.wind ? `${cap(ruleBands.temperature!)}+${cap(ruleBands.wind)}` : null,
+      rain_band: ruleBands.rainfall ? cap(ruleBands.rainfall.replace(' rain', '')) : null,
+      temp_wind: ruleBands.temperature && ruleBands.wind ? `${cap(ruleBands.temperature!)}+${cap(ruleBands.wind)}` : null,
       season: ['Winter', 'Winter', 'Spring', 'Spring', 'Spring', 'Summer', 'Summer', 'Summer',
                'Autumn', 'Autumn', 'Autumn', 'Winter'][month - 1],
       day_type: [0, 6].includes(new Date(date + 'T12:00:00Z').getUTCDay()) ? 'Weekend' : 'Weekday',
@@ -626,7 +640,7 @@ Deno.serve(async (req) => {
       // 263
       daylight_band: venue.latitude != null ? daylightBand(daylightHours(date, venue.latitude)) : null,
       wind_dir_sector: weather?.wind_direction_deg != null ? windDirSector(weather.wind_direction_deg) : null,
-      temp_rain: `${cap(ruleBands.temperature!)}+${cap(ruleBands.rainfall!.replace(' rain', ''))}`,
+      temp_rain: ruleBands.temperature && ruleBands.rainfall ? `${cap(ruleBands.temperature)}+${cap(ruleBands.rainfall.replace(' rain', ''))}` : null,
       } : {}),
     } : {}
     const engineMatch = (variable: string, value: string | null) =>
@@ -788,13 +802,14 @@ Deno.serve(async (req) => {
       // deno-lint-ignore no-explicit-any
       let planError: any = null
       // 309: the facts, the season gate, and (for rows that carry `meta`) the engine's day plan.
-      const facts = parseFacts(PLAN_ENGINE_V6 ? factsResult?.data : null, venue)
       const rulesLine: string | null = PLAN_ENGINE_V6 ? (factsResult?.data?.rules_line ?? null) : null
-      const gate: SeasonStatus = PLAN_ENGINE_V6 ? seasonStatus(facts.seasons, date) : { open: true, reopens: null }
+      const gate: SeasonStatus = PLAN_ENGINE_V6 ? seasonStatus(facts.seasons, date) : { open: true, reopens: null, migratory: [], migratory_open: [] }
       const day = PLAN_ENGINE_V6 ? dayStatus(parseClosedDays(factsResult?.data?.closed_days), date) : { open: true, text: null }
-      seasonClosed = !gate.open || !day.open
+      const presentation = seasonPresentation(gate, day, SAFETY_FIRST_V9 ? factsResult?.data?.closure : null)
+      seasonClosed = presentation.closed
       let enginePlan: ReturnType<typeof dayPlan> | null = null
-      let planMessage: string | null = !gate.open ? closedUntilText(gate.reopens) : !day.open ? (day.text ?? 'Closed') : null
+      let planMessage: string | null = presentation.message
+      if (!seasonClosed && stopLine) planMessage = safetyLines(day_state).find(l => l.id === stopLine.id)!.title
       if (PLAN_ENGINE_V6) {
         if (factsResult?.error) console.error('venue_plan_facts read failed', factsResult.error)
         const kind = facts.kind ?? waterKindFor(archetype)
@@ -807,14 +822,14 @@ Deno.serve(async (req) => {
         if (hasMeta(rows)) {
           // New format. Only a kind with no plans at all falls back, to its own family.
           const useKind = rows.some((r) => r.water_kind === kind) ? kind : familyKind
-          if (seasonClosed) {
-            // closed: no rows; the message already says until when
+          if (seasonClosed || stopLine) {
+            // closed or safety stop: no rows; the message already says until when
           } else if (facts.lat == null || facts.lon == null) {
             planMessage = 'No plan: this venue has no position to work out the day from.'
           } else {
             try {
               enginePlan = dayPlan(buildPlanDoc(rows.filter((r) => r.water_kind === useKind)),
-                { ...facts, lat: facts.lat, lon: facts.lon, kind: useKind }, date)
+                { ...facts, boats: boatOff ? 0 : facts.boats, lat: facts.lat, lon: facts.lon, kind: useKind }, date)
               planMessage = enginePlan.message
             } catch (e) {
               console.error('plan engine failed', e)
@@ -851,7 +866,7 @@ Deno.serve(async (req) => {
       // 309: the engine's rows keep the five fields the apps read (`flies` stays the text) and add
       // from / to / fly_names / notes; the read of the day uses the eight buckets on the shifted month.
       const fill = planTextFiller(daily ?? {})
-      const tacticalPlan = seasonClosed ? []
+      const tacticalPlan = seasonClosed || stopLine ? []
         : enginePlan ? enginePlan.rows.map((r) => ({
             label: fill(r.label), rig: fill(r.rig), flies: fill(r.flies_text), where: fill(r.where), why: fill(r.why),
             from: r.from, to: r.to, fly_names: r.flies, notes: r.notes,
@@ -870,6 +885,7 @@ Deno.serve(async (req) => {
       }
 
       v3 = {
+      ...(SAFETY_FIRST_V9 ? { day_state, safety_lines: safetyLines(day_state, seasonClosed), species_note: presentation.species_note } : {}),
       schema_version: 3,
       generated_at: new Date().toISOString(),
       valid_for_date: date,
@@ -879,7 +895,7 @@ Deno.serve(async (req) => {
       weather_credit: (WEATHER_METNO_V8 && weather && date >= londonDate(new Date().toISOString())) ? METNO_CREDIT : null,
       forecast_note: weather ? null
         : 'No live forecast for this date (more than about 14 days ahead, or the weather service failed). Showing typical guidance for the month.',
-      read_text: (!daily || seasonClosed) ? null : PLAN_ENGINE_V6
+      read_text: (!daily || seasonClosed || stopLine) ? null : PLAN_ENGINE_V6
         ? buildReadText(daily, readMonth, { eight: true, grayling: facts.species?.includes('grayling') ?? false,
             water: facts.kind?.startsWith('river') ? 'river' : facts.kind?.startsWith('stillwater') ? 'stillwater' : undefined,
             boats: facts.boats == null ? null : Number(facts.boats) })
@@ -893,7 +909,7 @@ Deno.serve(async (req) => {
         plan_kind: enginePlan?.kind ?? null,
         plan_season: enginePlan?.season ?? null,
         fishable: enginePlan?.fishable ?? null,
-        season_status: (gate.open && !day.open) ? { open: false, reopens: null } : gate,
+        season_status: presentation.status,
         rules_line: rulesLine,
         // 324: true / false / null (unknown), from master’s venue facts.
         boats: facts.boats == null ? null : Number(facts.boats) === 1,
@@ -965,8 +981,8 @@ Deno.serve(async (req) => {
     }
 
     /* ── optional prose generation via Lovable AI ── */
-    if (includeProse && ADVICE_V3 && seasonClosed) {
-      // 309: a closed water gets no paid advice text; the plan message says until when.
+    if (includeProse && ADVICE_V3 && (seasonClosed || stopLine)) {
+      // 333: closed waters and flood/hot-river stops get no paid fishing text; keep the plan message.
       structured.prose_note = (v3.plan_message as string | null) ?? 'Closed'
     } else if (includeProse && ADVICE_V3) {
       // 262: Claude, under the 247 quota. Quota is taken here, right before the paid call, so a

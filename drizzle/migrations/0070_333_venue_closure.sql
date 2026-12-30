@@ -1,0 +1,1 @@
+ALTER TABLE public.venue_plan_facts ADD COLUMN closure text;

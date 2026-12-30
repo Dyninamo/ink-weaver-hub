@@ -312,7 +312,10 @@ export interface VenueAdviceResponse {
   tactical_plan?: { label: string; rig: string; flies: string; where: string; why: string; from?: string; to?: string; fly_names?: string[]; notes?: string[] }[]
   // 309
   plan_message?: string | null
-  season_status?: { open: boolean; reopens: string | null }
+  season_status?: { open: boolean; reopens: string | null; migratory?: string[]; migratory_open?: string[] } | 'closed' | 'migratory_only'
+  day_state?: Record<string, unknown>
+  safety_lines?: { id: string; kind: 'stop' | 'warning' | 'safety' | 'note'; title: string; text: string }[]
+  species_note?: { id: string; text: string } | null
   rules_line?: string | null
   venue_flies?: { n: string; r?: string; s?: number; o?: number }[]
   top_spots?: { name: string; mentions?: number }[]
@@ -327,7 +330,7 @@ export interface VenueAdviceResponse {
     projected_trend?: string
     state_label?: string
     band?: string
-    band_source?: "gauge" | "rain"
+    band_source?: "gauge" | "rain" | "test"
     advice?: string
   } | null
   river_note?: string | null

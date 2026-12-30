@@ -6607,6 +6607,7 @@ export type Database = {
           built_at: string | null
           closed_days: Json | null
           closes: string | null
+          closure: string | null
           flags: string | null
           kind: string | null
           latitude: number | null
@@ -6626,6 +6627,7 @@ export type Database = {
           built_at?: string | null
           closed_days?: Json | null
           closes?: string | null
+          closure?: string | null
           flags?: string | null
           kind?: string | null
           latitude?: number | null
@@ -6644,6 +6646,7 @@ export type Database = {
           built_at?: string | null
           closed_days?: Json | null
           closes?: string | null
+          closure?: string | null
           flags?: string | null
           kind?: string | null
           latitude?: number | null

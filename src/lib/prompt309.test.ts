@@ -7,12 +7,12 @@ import { dayPlan } from "../../supabase/functions/_shared/plan_engine";
 describe("season gate (prompt 309)", () => {
   const seasons = { brown_trout: ["03-25", "09-30"], grayling: ["06-16", "03-14"] } as Record<string, [string, string]>;
   it("is open when the date is inside any trout or grayling season", () => {
-    expect(seasonStatus(seasons, "2027-03-10")).toEqual({ open: true, reopens: null }); // grayling
-    expect(seasonStatus(seasons, "2027-05-01")).toEqual({ open: true, reopens: null }); // trout
+    expect(seasonStatus(seasons, "2027-03-10")).toEqual({ open: true, reopens: null, migratory: [], migratory_open: [] }); // grayling
+    expect(seasonStatus(seasons, "2027-05-01")).toEqual({ open: true, reopens: null, migratory: [], migratory_open: [] }); // trout
   });
   it("is closed between seasons and names the earliest start after the date", () => {
-    expect(seasonStatus(seasons, "2027-03-20")).toEqual({ open: false, reopens: "03-25" });
-    expect(seasonStatus({ brown_trout: ["03-15", "10-06"] }, "2027-12-11")).toEqual({ open: false, reopens: "03-15" });
+    expect(seasonStatus(seasons, "2027-03-20")).toEqual({ open: false, reopens: "03-25", migratory: [], migratory_open: [] });
+    expect(seasonStatus({ brown_trout: ["03-15", "10-06"] }, "2027-12-11")).toEqual({ open: false, reopens: "03-15", migratory: [], migratory_open: [] });
     expect(closedUntilText("03-15")).toBe("Closed until 15 March");
   });
   it("is open when no season is known, and ignores salmon", () => {

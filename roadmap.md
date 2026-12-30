@@ -1,5 +1,10 @@
 # Roadmap
 
+- [x] 332: admin quota bypass applied (0069); rollback SQL checks pass with no test usage retained; response written.
+- [x] 333: classifier and safety-first card, migratory gate, closure (0070), 153 classifier cases, 292 server / 426 app tests pass; review safety finding fixed; server services deployed and response written.
+- [ ] 332/333 external: Claude probes live; master publishes closures; Claude updates phone display.
+
+
 - [x] 330: fixture-only scenario inputs and guarded admin writes applied (0067–0068); 126 server / 423 app tests pass, SQL access checks pass, typecheck clean, review 0 critical/high; three services deployed and Claude response written.
 - [ ] 330 external: Claude probes live scenarios and adds the master manifest entry after completion.
 

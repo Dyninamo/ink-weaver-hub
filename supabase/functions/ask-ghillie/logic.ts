@@ -87,7 +87,7 @@ type Advice = Record<string, any>;
 
 /** True when the answer says the water is closed on that date. */
 export function isClosed(a: Advice | null | undefined): boolean {
-  return !!a && a.season_status?.open === false;
+  return !!a && (a.season_status?.open === false || a.season_status === 'closed' || a.season_status === 'migratory_only');
 }
 
 /** "Closed on DATE. Closed until 22 March." for a closed water, else "". */
@@ -95,12 +95,15 @@ export function closureLine(a: Advice | null | undefined, date: string): string 
   if (!isClosed(a)) return "";
   const name = cut(a!.venue?.name, 120) || "This water";
   const msg = cut(a!.plan_message, 200) || (a!.season_status?.reopens ? `Closed until ${cut(a!.season_status.reopens, 40)}.` : "Closed.");
+  if (a!.season_status === 'migratory_only') return `TROUT PLAN UNAVAILABLE: ${msg}`;
   return `CLOSED: ${name} is closed to fishing on ${longDate(date)}. ${msg}`;
 }
 
 /** The advice the card shows, as compact prompt lines. */
 export function adviceBlock(a: Advice, date: string, today?: string, access?: "boat" | "bank" | null): string {
   const out: string[] = [];
+  for (const line of list(a.safety_lines)) out.push(`Safety — ${line.title}: ${line.text}`);
+  if (a.species_note?.text) out.push(a.species_note.text);
   const closed = closureLine(a, date);
   if (closed) out.push(closed);
   const kind = PLAN_KIND_WORDS[a.plan_kind] ?? "";

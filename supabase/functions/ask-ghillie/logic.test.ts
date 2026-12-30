@@ -212,3 +212,11 @@ Deno.test("324: every advice prompt uses plan windows, not sunset, for fishing h
     assert(prompt.includes("never give sunset as the end of fishing."));
   }
 });
+
+Deno.test("333 closure and migratory status preserve the card message", () => {
+  const base = { ...fixture, tactical_plan: [], plan_message: "Salmon season is open; trout advice unavailable." };
+  const prompt = adviceBlock({ ...base, season_status: "migratory_only" }, "2027-02-10");
+  assert(prompt.includes("TROUT PLAN UNAVAILABLE: Salmon season is open"));
+  assert(!prompt.includes("is closed to fishing"));
+  assert(adviceBlock({ ...base, season_status: "closed" }, "2027-02-10").includes("CLOSED:"));
+});

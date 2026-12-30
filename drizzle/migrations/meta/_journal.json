@@ -484,6 +484,20 @@
       "when": 1798634624919,
       "tag": "0068_330_test_input_access_regressions",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798658162790,
+      "tag": "0069_332_admin_quota_bypass",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1798658170662,
+      "tag": "0070_333_venue_closure",
+      "breakpoints": true
     }
   ]
 }

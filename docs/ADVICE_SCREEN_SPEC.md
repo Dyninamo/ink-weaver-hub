@@ -55,6 +55,7 @@ Each section appears only when it has content. Same headings, same order, both a
 
 | # | Section | From the service answer |
 |---|---|---|
+| Safety | **All safety lines, in service order**, then plain species note; never collapsed or truncated. Stop strongest warning, warning amber, safety/note plain; bold title then text. | `safety_lines`, `species_note` |
 | 0 | **Header:** venue name; date · county · water kind; date note | `venue`, `date`, `plan_kind` |
 | 1 | **Notices:** offline / saved copy / forecast unavailable / weather credit | `forecast_note`, `weather_credit` |
 | 2 | **Ghillie says:** the answer to the question; then **Try this** chips; confidence | `ask-ghillie` |
@@ -71,7 +72,9 @@ Each section appears only when it has content. Same headings, same order, both a
 | 13 | **Anglers' diaries here** (shared counts by month, thin-session note, flies, methods, best timed hours; map on wide screens only; shown even for null detail) | `diary_detail` |
 | 14 | **Footer:** confidence tier, reports only when at least one, score, data date | `confidence_tier`, `n_reports`, `confidence_score`, `slice_built_at` |
 
-**Closed cards:** only header, closure notice, Fishery rules and Venue notes. No forecast notice, Ghillie, conditions, plan, flies, diaries or footer.
+**333:** Safety and species lines precede the date/header. An empty tactical plan with a message shows that message. Migratory-only days explain the open salmon/sea-trout season without a trout plan or a plain “Closed” label. Phone display follows in Claude’s phone work.
+
+**Closed cards:** no safety lines; only header, closure notice, Fishery rules and Venue notes. No forecast notice, Ghillie, conditions, plan, flies, diaries or footer.
 
 **Diary wording:** `diaryLines.ts` supplies the phone's shared-diary summary, thin-data warning, fly counts, methods and timed-hours sentences.
 

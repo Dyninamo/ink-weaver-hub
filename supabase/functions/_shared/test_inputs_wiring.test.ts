@@ -1,6 +1,7 @@
 import { assertEquals, assert, assertMatch } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 import { resolveTestInputs, isTestLogin } from './test_inputs.ts';
 import { advicePressure, classifyPressure } from '../get-venue-advice/pressure.ts';
+import { precipText } from '../get-venue-advice/day.ts';
 import { hhmm, sunAnchors } from './plan_engine.ts';
 import { adviceBandOf, GAUGE_BAND_TEXT } from '../get-river-conditions/bands.ts';
 const venue = await Deno.readTextFile(new URL('../get-venue-advice/index.ts',import.meta.url));
@@ -40,7 +41,7 @@ Deno.test('330 deployed test weather uses real classifiers, sun times and docume
     .replace(/: number/g,'');
   const builder = venue.slice(venue.indexOf('function weatherFromTest'),venue.indexOf('/* ── 311:'))
     .replace('input: TestWeather, lat: number, lon: number, date: string): Weather','input, lat, lon, date)').replace('})!','})');
-  const build = new Function('sunAnchors','hhmm','advicePressure','ADVICE_V3',classifiers+builder+'\nreturn weatherFromTest;')(sunAnchors,hhmm,advicePressure,true);
+  const build = new Function('sunAnchors','hhmm','advicePressure','ADVICE_V3','precipText','SAFETY_FIRST_V9',classifiers+builder+'\nreturn weatherFromTest;')(sunAnchors,hhmm,advicePressure,true,precipText,true);
   const w = build(weather,52,-1,'2025-06-01');
   assertEquals(w.temp_avg_c,10); assertEquals(w.target_air_mean_c,10); assertEquals(w.past_air_mean_c,10);
   assertEquals(w.precip_series,[2]); assertEquals(w.cloud_cover_pct,null); assertEquals(w.wind_direction_deg,null);

@@ -179,7 +179,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
   const month = monthOf(a.date);
   const w = a.weather ?? null;
   const hasWeather = !!w && a.forecast_available !== false;
-  const closed = a.season_status?.open === false;
+  const closed = typeof a.season_status === "string" ? ["closed", "migratory_only"].includes(a.season_status) : a.season_status?.open === false;
   const plan = a.tactical_plan ?? [];
   const river = a.river_conditions ?? null;
   const riverReading = river?.level ?? river?.flow ?? null;
@@ -213,6 +213,16 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
 
   return (
     <Shell testId="advice-card">
+      {/* 333: all safety lines first, before the date, never folded or cut. */}
+      {!closed && (a.safety_lines ?? []).map(line => (
+        <div key={line.id} data-advice-safety={line.id} className="mb-3 rounded-[4px] px-3 py-3 text-[14px] leading-normal"
+          style={line.kind === "stop" ? { background: "var(--rose-700)", color: "var(--paper-50)", borderLeft: "4px solid var(--rose-500)" }
+            : line.kind === "warning" ? { background: "var(--paper-100)", color: "var(--event-lost)", borderLeft: "4px solid var(--event-lost)" }
+            : { color: "var(--ink-900)" }}>
+          <strong>{line.title}</strong><p>{line.text}</p>
+        </div>
+      ))}
+      {a.species_note && <p className={`${PROSE} mb-3`}>{a.species_note.text}</p>}
       {/* 0 Header */}
       <header>
         <h1 className={`text-[22px] font-bold leading-tight ${INK900}`}>{a.venue?.name ?? "Advice"}</h1>

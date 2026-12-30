@@ -150,3 +150,24 @@ it("objectors see the hidden-points explanation and no shared map", () => {
   const html = text(renderToStaticMarkup(<AdviceCard advice={a} />));
   expect(html).toContain("Other anglers' catch points are hidden while you object to sharing your catches.");
 });
+
+// 333: safety is never cut or hidden behind another section.
+describe("safety-first advice", () => {
+  it("keeps every safety line above the date and shows the species note", () => {
+    const safety_lines = Array.from({ length: 7 }, (_, i) => ({ id: `line${i}`, kind: "warning" as const, title: `Warning${i}`, text: `Safety${i}` }));
+    const html = renderToStaticMarkup(<AdviceCard advice={{ ...grafham, safety_lines, species_note: { id: "trout_only", text: "Trout-only advice" } }} />);
+    for (const line of safety_lines) expect(text(html)).toContain(line.text);
+    expect(html.indexOf("Safety6")).toBeLessThan(html.indexOf("<header>"));
+    expect(text(html)).toContain("Trout-only advice");
+  });
+  it("shows the stop message where an empty plan would be", () => {
+    const html = renderToStaticMarkup(<AdviceCard advice={{ ...grafham, tactical_plan: [], plan_message: "River in flood" }} />);
+    expect(text(html)).toContain("River in flood");
+  });
+  it("shows migratory-only wording without a plain closed label or safety lines", () => {
+    const html = renderToStaticMarkup(<AdviceCard advice={{ ...grafham, season_status: "migratory_only", tactical_plan: [], plan_message: "The salmon season is open; advice for it is on its way.", safety_lines: [{ id: "boats_off", kind: "stop", title: "Boats off", text: "Do not boat" }] }} />);
+    expect(text(html)).toContain("The salmon season is open");
+    expect(text(html)).not.toContain("Closed");
+    expect(text(html)).not.toContain("Do not boat");
+  });
+});

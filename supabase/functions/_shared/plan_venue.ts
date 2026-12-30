@@ -67,19 +67,24 @@ export function buildPlanDoc(rows: PlanDbRow[]): PlanDoc {
 }
 
 const GATE_QUARRY = ["brown_trout", "rainbow_trout", "grayling"];
-export interface SeasonStatus { open: boolean; reopens: string | null }
+export interface SeasonStatus { open: boolean; reopens: string | null; migratory: string[]; migratory_open: string[] }
 /**
  * The season gate, on the calendar date. Closed when the facts give at least one season for
  * brown trout, rainbow trout or grayling and the date is inside none; `reopens` is the earliest
  * season start after the date (MM-DD). No known season = open.
  */
 export function seasonStatus(seasons: Record<string, [string, string]> | null | undefined, date: string): SeasonStatus {
+  const migratory = ['salmon', 'sea_trout'].filter(s => {
+    const oc = seasons?.[s];
+    return Array.isArray(oc) && oc.length === 2 && !!oc[0] && !!oc[1];
+  });
+  const extra = { migratory, migratory_open: migratory.filter(s => inSeason(date, seasons![s])) };
   const known = GATE_QUARRY.map((s) => seasons?.[s])
     .filter((oc): oc is [string, string] => Array.isArray(oc) && oc.length === 2 && !!oc[0] && !!oc[1]);
-  if (!known.length || known.some((oc) => inSeason(date, oc))) return { open: true, reopens: null };
+  if (!known.length || known.some((oc) => inSeason(date, oc))) return { open: true, reopens: null, ...extra };
   const md = date.slice(5);
   const starts = known.map((oc) => oc[0]).sort();
-  return { open: false, reopens: starts.find((s) => s > md) ?? starts[0] };
+  return { open: false, reopens: starts.find((s) => s > md) ?? starts[0], ...extra };
 }
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** "Closed until 15 March" from an MM-DD. */
