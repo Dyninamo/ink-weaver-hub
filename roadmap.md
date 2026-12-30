@@ -149,3 +149,6 @@
 
 - [x] 325: exact question-kind boat/bank rules and tests applied; 70 server / 423 app tests pass, typecheck/review clean; ask-ghillie deployed and response written.
 - [ ] 325 external: Claude probes the live boat/bank questions; no browser, test-login or live AI checks run by Lovable, as requested.
+
+- [x] 331: test date and weather applied to the general forecast and full advice services, Home included; 136 server / 423 app tests pass, typecheck/review clean; both services deployed and response written.
+- [ ] 331 external: Claude runs live probes with a test login; river scenarios need a test river state as well.

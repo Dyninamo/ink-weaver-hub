@@ -18,4 +18,4 @@
 
 - Account deletion uses SQL anonymisation before profile removal; admin-retention-sweep has testable dry-run-first storage logic, and fcm_auth owns direct Google JWT signing. Why: retention and privacy must use the same tested paths as deployment (319).
 
-- Advice scenario inputs are resolved only by `_shared/test_inputs.ts` after user authentication; admin writes use `admin-upsert/test_inputs_guard.ts`. Why: fixture checks and validation must match across both advice services and stored scenarios (330).
+- Advice scenario inputs are resolved only by `_shared/test_inputs.ts` after user authentication; admin writes use `admin-upsert/test_inputs_guard.ts`. Forecasts from them are built only in `_shared/test_forecast.ts`, and any test input stops paid calls and saving. Why: fixture checks and validation must match across every forecast reader and stored scenario (330, 331).

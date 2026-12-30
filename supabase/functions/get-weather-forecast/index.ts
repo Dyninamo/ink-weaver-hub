@@ -9,6 +9,8 @@ import { requireEnv } from '../_shared/env.ts';
 import { getMet } from '../_shared/metno_fetch.ts';
 import { londonDate } from '../_shared/metno.ts';
 import { pickUsableVenue } from '../_shared/venue_visibility.ts';
+import { resolveTestInputs, TestInputError } from '../_shared/test_inputs.ts';
+import { testForecastAnswer, testInputsMarker } from '../_shared/test_forecast.ts';
 import { forecastRange } from './range.ts';
 import { forecastAnswer } from './answer.ts';
 
@@ -39,15 +41,21 @@ serve(async (req) => {
     // deno-lint-ignore no-explicit-any
     let parsed: any;
     try { parsed = await req.json(); } catch { parsed = null; }
-    const { venue, venue_id, lat: bodyLat, lon: bodyLon, date } = parsed ?? {};
+    const { venue, venue_id, lat: bodyLat, lon: bodyLon } = parsed ?? {};
 
-    if (date != null) {
+    const admin = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_SERVICE_ROLE_KEY'));
+    // 331: a test login's chosen date and weather; null for everyone else.
+    const testInputs = await resolveTestInputs(admin, auth.user.id, parsed && typeof parsed === 'object' ? parsed : {});
+    const testWeather = testInputs?.test_weather;
+    const date = testInputs?.test_date ?? parsed?.date;
+
+    // Test weather needs no forecast range, so its test date may be any day.
+    if (date != null && !(testWeather && testInputs?.test_date)) {
       const range = forecastRange(date, new Date());
       if (range.kind === 'invalid') return json({ error: 'Invalid date format. Use YYYY-MM-DD' }, 400);
       if (range.kind === 'past') return json({ error: 'Date cannot be in the past' }, 400);
     }
 
-    const admin = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_SERVICE_ROLE_KEY'));
     let lat: number, lon: number;
     if (typeof venue_id === 'string' && venue_id.length > 0 && venue_id.length <= 80) {
       const { data, error } = await admin.from('venues_new')
@@ -69,13 +77,20 @@ serve(async (req) => {
       return json({ error: 'Missing required parameters: venue_id, or lat and lon' }, 400);
     }
 
+    const today = londonDate(new Date().toISOString());
+    const asked = typeof date === 'string' ? date : null;
+    if (testInputs && testWeather) return json(testForecastAnswer(testWeather, asked, today, testInputs));
+
     const met = await getMet(admin, lat, lon);
     console.log(`get-weather-forecast MET source=${met?.source ?? 'none'}`);
     if (!met) return json({ error: 'Forecast unavailable', reason: 'weather service error' }, 503);
 
-    const today = londonDate(new Date().toISOString());
-    return json(forecastAnswer(met.raw, today, typeof date === 'string' ? date : null, met.source !== 'live'));
+    const answer = forecastAnswer(met.raw, today, asked, met.source !== 'live');
+    return json(testInputs?.test_date
+      ? { ...answer, test_inputs: testInputsMarker(testInputs, testInputs.test_date, false) }
+      : answer);
   } catch (error) {
+    if (error instanceof TestInputError) return json({ error: error.message }, 400);
     console.error('Unexpected error in get-weather-forecast:', error);
     return json({ error: 'Internal server error' }, 500);
   }

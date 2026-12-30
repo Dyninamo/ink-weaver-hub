@@ -13,6 +13,8 @@ import { requireUser, forbiddenResponse } from "../_shared/user_auth.ts";
 import { LISTED_LIFECYCLES, pickUsableVenue } from "../_shared/venue_visibility.ts";
 import { consumeAiQuota, AI_QUOTA_EXCEEDED_MESSAGE } from "../_shared/ai_quota.ts";
 import { checkVenueAndDate } from "../_shared/ai_input.ts";
+import { resolveTestInputs, TestInputError } from "../_shared/test_inputs.ts";
+import { testAdviceForecast, testInputsMarker } from "../_shared/test_forecast.ts";
 import { isAdminEmail } from "../_shared/admin_auth.ts";
 import { getMet, londonNoonMs, metStepAt, MS_TO_MPH } from "../_shared/metno_fetch.ts";
 
@@ -36,6 +38,7 @@ interface Forecast {
   humidity: number;
   conditions: string;
   is_historical: boolean;
+  source?: "test"; // 331: set only when built from a test login's weather
 }
 
 interface ReportRow {
@@ -312,15 +315,20 @@ serve(async (req) => {
     }
     const { user_id, debug, skip_ai, water_type_override, sections_only } = reqBody;
     // 264: sections_only = the computed sections with no Claude call, no quota and no saved query.
-    const sectionsOnly = sections_only === true;
+    // 331: a test login's chosen date and weather behave the same way; null for everyone else.
+    const testInputs = await resolveTestInputs(
+      createClient(requireEnv("SUPABASE_URL"), requireEnv("SUPABASE_SERVICE_ROLE_KEY")), user.id, reqBody,
+    );
+    const sectionsOnly = sections_only === true || !!testInputs;
+    const requestedDate = testInputs?.test_date ?? reqBody.target_date;
 
-    if (!reqBody.venue_name || !reqBody.target_date) {
+    if (!reqBody.venue_name || !requestedDate) {
       return new Response(
         JSON.stringify({ error: "Missing venue_name and target_date" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-    const checked = checkVenueAndDate(reqBody.venue_name, reqBody.target_date, "venue_name", "target_date");
+    const checked = checkVenueAndDate(reqBody.venue_name, requestedDate, "venue_name", "target_date");
     if (!checked.ok) {
       return new Response(
         JSON.stringify({ error: checked.error }),
@@ -333,6 +341,11 @@ serve(async (req) => {
     const forecast_override = reqBody.forecast_override && typeof reqBody.forecast_override === "object"
       && (await isAdminEmail(user.email ?? ""))
       ? reqBody.forecast_override : undefined;
+    // 331: the admin's override is the older tool and wins over test weather.
+    const testForecast: Forecast | null = testInputs?.test_weather && !forecast_override
+      ? testAdviceForecast(testInputs.test_weather) : null;
+    const testMarker = testInputs
+      ? { test_inputs: testInputsMarker(testInputs, target_date, !!testForecast) } : {};
 
     if (user_id && user_id !== user.id) {
       return forbiddenResponse("Forbidden — user_id mismatch", corsHeaders);
@@ -349,8 +362,9 @@ serve(async (req) => {
       venue_name.trim().toLowerCase() === "home";
 
     if (isHomeSentinel) {
-      // 264: Home keeps its full path; it has no sections-only form.
-      if (sectionsOnly) {
+      // 264: Home keeps its full path; it has no sections-only form. (331: a test login's Home
+      // answer has the computed parts only, so the app does not fall back to a paid function.)
+      if (sections_only === true) {
         return new Response(
           JSON.stringify({ error: "sections_only is not available for the Home pseudo-venue" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -444,7 +458,7 @@ serve(async (req) => {
         : 0;
 
       // Fetch a quick weather snapshot for context (best-effort, no venue coords)
-      const archForecast: Forecast = {
+      const archForecast: Forecast = testForecast ?? {
         temp: 10, wind_speed_ms: 4, wind_speed_mph: 9,
         wind_dir: "W", precip_mm_hr: 0, pressure: 1013,
         humidity: 75, conditions: "no venue-specific forecast (archetype advice)",
@@ -488,11 +502,12 @@ Encourage the angler to pick a real venue once they're at the bank for tactical,
 Use UK fly fishing terminology. Be conversational but concrete. Don't invent venue-specific detail.`;
 
       // The archetype path always calls Anthropic (it ignores skip_ai), so it always consumes.
-      if (!(await ensureAiQuota())) return quotaExceededResponse();
+      // 331: except with test inputs, which never call it.
+      if (!testInputs && !(await ensureAiQuota())) return quotaExceededResponse();
 
-      let archAdvice = "";
+      let archAdvice: string | null = testInputs ? null : "";
       let archAiSuccess = false;
-      try {
+      if (!testInputs) try {
         const result = await callAnthropic({
           messages: [{ role: "user", content: archPrompt }],
           maxTokens: 2048,
@@ -504,7 +519,7 @@ Use UK fly fishing terminology. Be conversational but concrete. Don't invent ven
         console.error("Archetype Anthropic call failed:", e);
       }
 
-      if (!archAdvice) {
+      if (!testInputs && !archAdvice) {
         archAdvice =
           `## What to Expect\nGeneric ${seasonArch} ${wt} guidance based on ${archReports.length} archetype reports.\n\n` +
           `## What's Been Working\nTop flies: ${topFlies.slice(0, 5).map(f => f.name).join(", ") || "no data yet"}.\n` +
@@ -540,7 +555,8 @@ Use UK fly fishing terminology. Be conversational but concrete. Don't invent ven
           conditions: archForecast.conditions,
           pressure: archForecast.pressure,
           humidity: archForecast.humidity,
-          is_historical: true,
+          is_historical: archForecast.is_historical,
+          ...(archForecast.source ? { source: archForecast.source } : {}),
         },
         confidence: {
           tier: "archetype" as const,
@@ -561,11 +577,12 @@ Use UK fly fishing terminology. Be conversational but concrete. Don't invent ven
           window: windowUsed,
           venue_pool_size: archVenueNames.length,
         },
+        ...testMarker,
       };
 
       // Save query record (best effort) — venue stored as the sentinel so
       // it's traceable in the queries log without violating any FK.
-      if (user_id) {
+      if (user_id && !testInputs) {
         try {
           await supabaseArch.from("queries").insert({
             user_id,
@@ -761,6 +778,8 @@ Use UK fly fishing terminology. Be conversational but concrete. Don't invent ven
         conditions: fo.conditions ?? "test override",
         is_historical: false,
       };
+    } else if (testForecast) {
+      forecast = testForecast;
     } else if (lat && lon && daysOut >= 0) {
       // 310: MET Norway through the shared cache. Today: the time step for now. A later day:
       // the step nearest midday there. A date MET has no step for gets the historical
@@ -1312,6 +1331,7 @@ ${terminologyHint} Be conversational but authoritative. Reference specific data 
         pressure: forecast.pressure,
         humidity: forecast.humidity,
         is_historical: forecast.is_historical,
+        ...(forecast.source ? { source: forecast.source } : {}),
       },
       confidence: {
         report_data:
@@ -1348,7 +1368,7 @@ ${terminologyHint} Be conversational but authoritative. Reference specific data 
             pressure: forecast.pressure,
             humidity: forecast.humidity,
             is_historical: forecast.is_historical,
-            source: forecast_override ? "override" : (forecast.is_historical ? "historical" : (daysOut <= 5 ? "owm_forecast" : "owm_current")),
+            source: forecast_override ? "override" : forecast.source ?? (forecast.is_historical ? "historical" : (daysOut <= 5 ? "owm_forecast" : "owm_current")),
           },
           params_used: {
             rod_average: { ...rodParams },
@@ -1363,6 +1383,7 @@ ${terminologyHint} Be conversational but authoritative. Reference specific data 
           week_window: weekWindow,
         },
       } : {}),
+      ...testMarker,
     };
 
     console.log(
@@ -1375,6 +1396,11 @@ ${terminologyHint} Be conversational but authoritative. Reference specific data 
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
+    if (err instanceof TestInputError) {
+      return new Response(JSON.stringify({ error: err.message }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const envResp = envErrorResponse(err, corsHeaders);
     if (envResp) return envResp;
     console.error("get-ai-advice-v2 error:", err);
