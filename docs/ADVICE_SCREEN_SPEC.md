@@ -5,6 +5,8 @@
 file is the one description of the advice screen. A change to the screen is made here first, then
 on the phone and in a Lovable prompt in the same piece of work.
 
+**338:** High/rising chalk or limestone water shows “High water” in the first safety lines, in stop style, without removing the plan. Do not show the edge-marking wading line when wading is “no”.
+
 ## 1. Why this exists
 
 On 2026-12-11 the two apps answered the same question differently:

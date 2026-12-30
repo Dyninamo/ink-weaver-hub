@@ -27,6 +27,18 @@ export const CARD_LINES = {
     "safety:SF1"
    ]
   },
+  "river_high": {
+   "kind": "stop",
+   "title": "High water",
+   "text": "The river is high. Do not wade: fish from the bank, and keep back from soft and undercut edges.",
+   "if_conditional": "The river may be high today. If it is up, do not wade: fish from the bank and keep back from soft and undercut edges.",
+   "plan": "drop_wading",
+   "sources": [
+    "chalk_water:CW15",
+    "chalk_weather:CW26",
+    "safety:SF1"
+   ]
+  },
   "river_too_warm": {
    "kind": "stop",
    "title": "Too warm for trout",

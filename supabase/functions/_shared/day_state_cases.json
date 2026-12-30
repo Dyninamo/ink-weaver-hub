@@ -1885,11 +1885,6 @@
       "id": "river_rising",
       "kind": "stop",
       "conditional": false
-     },
-     {
-      "id": "mark_edge",
-      "kind": "safety",
-      "conditional": false
      }
     ],
     "unknown": []
@@ -1985,8 +1980,8 @@
     },
     "lines": [
      {
-      "id": "mark_edge",
-      "kind": "safety",
+      "id": "river_high",
+      "kind": "stop",
       "conditional": false
      }
     ],
@@ -2087,11 +2082,6 @@
       "id": "river_rising",
       "kind": "stop",
       "conditional": false
-     },
-     {
-      "id": "mark_edge",
-      "kind": "safety",
-      "conditional": false
      }
     ],
     "unknown": []
@@ -2190,11 +2180,6 @@
      {
       "id": "river_rising",
       "kind": "stop",
-      "conditional": false
-     },
-     {
-      "id": "mark_edge",
-      "kind": "safety",
       "conditional": false
      }
     ],
@@ -2467,8 +2452,8 @@
     },
     "lines": [
      {
-      "id": "mark_edge",
-      "kind": "safety",
+      "id": "river_high",
+      "kind": "stop",
       "conditional": false
      }
     ],
@@ -2832,8 +2817,8 @@
     },
     "lines": [
      {
-      "id": "mark_edge",
-      "kind": "safety",
+      "id": "river_high",
+      "kind": "stop",
       "conditional": false
      }
     ],
@@ -3298,8 +3283,8 @@
     },
     "lines": [
      {
-      "id": "mark_edge",
-      "kind": "safety",
+      "id": "river_high",
+      "kind": "stop",
       "conditional": false
      }
     ],
@@ -5176,11 +5161,6 @@
       "id": "river_rising",
       "kind": "stop",
       "conditional": true
-     },
-     {
-      "id": "mark_edge",
-      "kind": "safety",
-      "conditional": false
      }
     ],
     "unknown": []
@@ -5372,11 +5352,6 @@
       "id": "river_rising",
       "kind": "stop",
       "conditional": true
-     },
-     {
-      "id": "mark_edge",
-      "kind": "safety",
-      "conditional": false
      }
     ],
     "unknown": []
@@ -5472,11 +5447,6 @@
       "id": "river_rising",
       "kind": "stop",
       "conditional": true
-     },
-     {
-      "id": "mark_edge",
-      "kind": "safety",
-      "conditional": false
      }
     ],
     "unknown": []

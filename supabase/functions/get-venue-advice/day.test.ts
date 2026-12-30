@@ -68,3 +68,13 @@ Deno.test('333 deployed prose guard blocks flood/hot stops without quota or paid
     else assertEquals(result.prose,'Normal prose');
   }
 });
+
+Deno.test('338 groundwater limestone: high water stops wading and removes mark-edge', () => {
+  for (const trend of ['steady','rising']) {
+    const state = dayState({river:{gauge_band:'high',trend,basis:'gauge'}}, {water_type_id:6,response:'groundwater'}, ADVICE_BANDS);
+    const lines = safetyLines(state);
+    assertEquals(state.river.wade,'no');
+    assertEquals(lines[0], {id:'river_high',kind:'stop',title:'High water',text:'The river is high. Do not wade: fish from the bank, and keep back from soft and undercut edges.'});
+    assert(!lines.some(l=>l.id==='mark_edge'));
+  }
+});

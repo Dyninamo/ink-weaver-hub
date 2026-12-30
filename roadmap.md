@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] 338: four master files copied unchanged; high-water no-wading line with plans retained; 263 server tests pass (153 day-state cases); typecheck/review clean; advice service deployed; Claude response written.
+- [ ] 338 external: Claude probes live afterwards.
+
 - [x] 336: master engine v2 copied unchanged; day-state plans and notes applied; 296 server / 462 app tests pass, including 81 seasonal and 162 day cases; typecheck/review clean; get-venue-advice deployed; Claude response written.
 - [ ] 336 external: Claude probes live and updates phone rendering; web changes await publishing.
 

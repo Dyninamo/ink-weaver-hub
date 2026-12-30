@@ -79,6 +79,7 @@ Deno.test('333 handler: flood and model-hot river stop all plans/read text; risi
   const rising = await run({type:3,rc:{band_source:'test',band:'high',projected_trend:'rising'}});
   assertEquals(rising.tactical_plan.length,2); assertEquals(rising.day_state.rule_bands.river_state,'river high');
   assertEquals(rising.safety_lines[0].id,'river_rising');
+  assert(!rising.safety_lines.some((l:any)=>l.id==='mark_edge'));
 });
 Deno.test('333 handler: closure, closed day and migratory-only day suppress safety and plans', async()=>{
   const shut = await run({facts:{closure:'{"text":"Closed permanently"}'},weather:{wind_mean_ms:12,wind_max_ms:13}});
@@ -125,4 +126,16 @@ Deno.test('336 handler: unknown weather retains identical seasonal content apart
   for(const r of on.tactical_plan) { assertEquals(r.variant,null); assertEquals(r.expect,null); delete r.variant; delete r.expect; }
   delete on.plan_dropped; delete on.generated_at; delete off.generated_at;
   assertEquals(on,off);
+});
+
+Deno.test('338 handler: high/rising chalk stops wading, not the plan', async()=>{
+  for (const type of [4]) for (const trend of ['steady','rising']) {
+    const a = await run({type,facts:{kind:type===4?'river_chalk':'river_limestone'},rc:{band_source:'test',band:'high',projected_trend:trend}});
+    assertEquals(a.day_state.river.wade,'no');
+    assertEquals(a.safety_lines[0].id,'river_high');
+    assertEquals(a.safety_lines[0].kind,'stop');
+    assert(!a.safety_lines.some((l:any)=>l.id==='mark_edge'));
+    assertEquals(a.tactical_plan.length,2);
+    assertEquals(a.plan_message,null);
+  }
 });
