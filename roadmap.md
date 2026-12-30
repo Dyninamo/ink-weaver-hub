@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] 334: river/beat helper, GPS metadata, whole-river/suggested-beat choices, nested sections, card note and Claude response; 445 app unit tests pass.
+- [ ] 334 external: Claude probes live search and advice; web changes await publishing.
+
 - [x] 332: admin quota bypass applied (0069); rollback SQL checks pass with no test usage retained; response written.
 - [x] 333: classifier and safety-first card, migratory gate, closure (0070), 153 classifier cases, 292 server / 426 app tests pass; review safety finding fixed; server services deployed and response written.
 - [ ] 332/333 external: Claude probes live; master publishes closures; Claude updates phone display.

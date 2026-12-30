@@ -12,6 +12,7 @@ import { Search, X, Star, ChevronRight, ChevronDown, ArrowRight, Loader2, MapPin
 import { format, addDays, nextSaturday, isSaturday, isSunday, formatDistanceToNow } from "date-fns";
 import { haversineDistanceMiles } from "@/utils/distance";
 import VenueSubmissionForm from "@/components/VenueSubmissionForm";
+import { beatsOf, beatChoiceFor } from "@/lib/beatChoice";
 
 interface VenueSearchProps {
   onAdviceRequest: (
@@ -90,6 +91,8 @@ interface UserLocation {
   lat: number;
   lng: number;
   source: "gps" | "manual";
+  accuracy?: number;
+  timestamp?: number;
 }
 
 const STILLWATER_IDS = [1, 2, 7];
@@ -376,6 +379,8 @@ const VenueSearch = ({ onAdviceRequest, isLoading = false, loadingMessage = "" }
           lat: position.coords.latitude,
           lng: position.coords.longitude,
           source: "gps",
+          accuracy: position.coords.accuracy,
+          timestamp: Date.now(),
         });
         setNearMeActive(true);
         setLocating(false);
@@ -441,7 +446,7 @@ const VenueSearch = ({ onAdviceRequest, isLoading = false, loadingMessage = "" }
     setLocationError(null);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setUserLocation({ lat: position.coords.latitude, lng: position.coords.longitude, source: "gps" });
+        setUserLocation({ lat: position.coords.latitude, lng: position.coords.longitude, source: "gps", accuracy: position.coords.accuracy, timestamp: Date.now() });
         setShowManualLocation(false);
         setLocating(false);
       },
@@ -694,7 +699,7 @@ const VenueSearch = ({ onAdviceRequest, isLoading = false, loadingMessage = "" }
     );
   };
 
-  const renderResultRow = (venue: VenueWithDistance, indent = 0) => {
+  const renderResultRow = (venue: VenueWithDistance, indent = 0, distanceKm?: number) => {
     const isRiver = venue.level === "river";
     const isExpanded = expandedRivers.has(venue.venue_id);
     const isLoadingChildren = loadingRivers.has(venue.venue_id);
@@ -714,6 +719,7 @@ const VenueSearch = ({ onAdviceRequest, isLoading = false, loadingMessage = "" }
         <div className="flex-1 min-w-0">
           <div className="font-semibold text-foreground truncate text-sm">
             {highlightMatch(venue.name)}
+            {distanceKm != null && ` · ${distanceKm.toFixed(1)} km`}
           </div>
           <div className="text-xs text-muted-foreground truncate">
             {renderContextLine(venue)}
@@ -1163,12 +1169,23 @@ const VenueSearch = ({ onAdviceRequest, isLoading = false, loadingMessage = "" }
               {groupedResults.map((venue) => (
                 <div key={venue.venue_id}>
                   {renderResultRow(venue)}
-                  {venue.level === "river" &&
-                    expandedRivers.has(venue.venue_id) &&
-                    riverChildren[venue.venue_id]?.map((child) => {
-                      const indent = child.level === "beat" ? 2 : 1;
-                      return renderResultRow(addDistanceToVenue(child), indent);
-                    })}
+                  {venue.level === "river" && expandedRivers.has(venue.venue_id) && (() => {
+                    const children = riverChildren[venue.venue_id] ?? [];
+                    const choice = beatChoiceFor(venue, beatsOf(venue.venue_id, children.filter(c => c.level === "beat")), userLocation);
+                    return <>
+                      {choice.suggestion && <button type="button" className="w-full text-left pl-10 pr-4 py-3 bg-primary/10 text-primary font-semibold text-sm" onClick={() => handleSelectVenue(choice.suggestion!)}>
+                        You're near {choice.suggestion.name}. Use this beat
+                      </button>}
+                      <button type="button" className="w-full text-left pl-10 pr-4 py-3 text-sm hover:bg-muted/60" onClick={() => handleSelectVenue(venue)}>
+                        I don't know: the whole {venue.name}
+                      </button>
+                      {children.filter(c => c.level === "section").map(section => <div key={section.venue_id}>
+                        {renderResultRow(addDistanceToVenue(section), 1)}
+                        {beatsOf(section.venue_id, children).map(beat => renderResultRow(addDistanceToVenue(beat), 2))}
+                      </div>)}
+                      {choice.beats.map(beat => renderResultRow(addDistanceToVenue(beat), 2, beat.distanceKm))}
+                    </>;
+                  })()}
                 </div>
               ))}
               {results.length > 15 && (

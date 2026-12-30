@@ -1,11 +1,19 @@
 // 312: the card's sections, headings and order (docs/ADVICE_SCREEN_SPEC.md section 4).
 import { describe, expect, it } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as renderMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
 import AdviceCard, { GHILLIE_UNAVAILABLE } from "./AdviceCard";
 import fixture from "@/lib/shared/fixtures/get_venue_advice_grafham_20261213.json";
 import type { VenueAdviceResponse } from "@/services/adviceService";
 
 const grafham = fixture as unknown as VenueAdviceResponse;
+function renderToStaticMarkup(element: ReactElement, riverWithBeats = false): string {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const id = element.props.advice?.venue?.venue_id;
+  client.setQueryData(["whole-river-beats", id], riverWithBeats);
+  return renderMarkup(<QueryClientProvider client={client}>{element}</QueryClientProvider>);
+}
 const headings = (html: string): string[] =>
   [...html.matchAll(/<h2 data-advice-heading[^>]*>(.*?)<\/h2>/g)].map((m) => m[1].replace(/&#x27;/g, "'"));
 const text = (html: string): string => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
@@ -17,6 +25,15 @@ const FULL_ORDER = [
 ];
 
 describe("AdviceCard", () => {
+  it("shows the whole-river note under safety only for a river with beats", () => {
+    const advice = { ...grafham, venue: { venue_id: "R", name: "Upper Wye" }, safety_lines: [{ id: "wind", kind: "warning", title: "Strong wind", text: "Take care." }] } as VenueAdviceResponse;
+    const note = "Advice for the Upper Wye as a whole. Pick a beat for its own rules and season.";
+    const html = renderToStaticMarkup(<AdviceCard advice={advice} />, true);
+    expect(text(html)).toContain(note);
+    expect(html.indexOf("Take care.")).toBeLessThan(html.indexOf(note));
+    expect(html.indexOf(note)).toBeLessThan(html.indexOf("<header>"));
+    expect(text(renderToStaticMarkup(<AdviceCard advice={advice} />))).not.toContain(note);
+  });
   it("renders the recorded Grafham answer in the spec's order and leaves empty sections out", () => {
     const html = renderToStaticMarkup(
       <AdviceCard advice={grafham} ghillie={{ status: "ok", narrative: "Fish deep.", chips: [], confidence: "high" }} dateNote="Showing Sunday 13 December." />,

@@ -12,6 +12,9 @@ import { prettyDate } from "@/lib/shared/advice_date";
 import { clock, compassPoint, monthOf, oneDp, planKindLabel, shortDate, tierLabel } from "./adviceText";
 
 import { diaryLines } from "./diaryLines";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { wholeRiverNote } from "@/lib/beatChoice";
 
 const CatchMap = lazy(() => import("@/components/FishingMap"));
 
@@ -176,6 +179,26 @@ export interface AdviceCardProps {
 
 export default function AdviceCard({ advice: a, ghillie, dateNote, county, forecast }: AdviceCardProps) {
   const wide = useWideScreen();
+  // 334: the service has no level/children metadata; read only the chosen water's visible directory rows.
+  const riverBeats = useQuery({
+    queryKey: ["whole-river-beats", a.venue?.venue_id],
+    enabled: !!a.venue?.venue_id && a.venue.venue_id !== "__home__",
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const id = a.venue!.venue_id;
+      const { data: venue, error } = await supabase.from("venues_new").select("level").eq("venue_id", id).maybeSingle();
+      if (error) throw error;
+      if (venue?.level !== "river") return false;
+      const { data: children, error: childrenError } = await supabase.from("venues_new").select("venue_id, level").eq("parent_id", id).eq("is_active", true);
+      if (childrenError) throw childrenError;
+      if (children?.some(c => c.level === "beat")) return true;
+      const sections = (children ?? []).filter(c => c.level === "section").map(c => c.venue_id);
+      if (!sections.length) return false;
+      const { data: beats, error: beatsError } = await supabase.from("venues_new").select("venue_id").in("parent_id", sections).eq("level", "beat").eq("is_active", true).limit(1);
+      if (beatsError) throw beatsError;
+      return !!beats?.length;
+    },
+  });
   const month = monthOf(a.date);
   const w = a.weather ?? null;
   const hasWeather = !!w && a.forecast_available !== false;
@@ -223,6 +246,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
         </div>
       ))}
       {a.species_note && <p className={`${PROSE} mb-3`}>{a.species_note.text}</p>}
+      {riverBeats.data === true && a.venue && <p className={`text-[12px] ${INK700} mb-3`}>{wholeRiverNote(a.venue.name)}</p>}
       {/* 0 Header */}
       <header>
         <h1 className={`text-[22px] font-bold leading-tight ${INK900}`}>{a.venue?.name ?? "Advice"}</h1>

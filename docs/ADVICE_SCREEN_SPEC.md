@@ -72,6 +72,8 @@ Each section appears only when it has content. Same headings, same order, both a
 | 13 | **Anglers' diaries here** (shared counts by month, thin-session note, flies, methods, best timed hours; map on wide screens only; shown even for null detail) | `diary_detail` |
 | 14 | **Footer:** confidence tier, reports only when at least one, score, data date | `confidence_tier`, `n_reports`, `confidence_score`, `slice_built_at` |
 
+**334:** A river with beats shows “Advice for the {name} as a whole. Pick a beat for its own rules and season.” as a plain note immediately under safety/species lines. River search always offers the whole river; only fresh, accurate, unambiguous device GPS suggests a beat, matching the phone.
+
 **333:** Safety and species lines precede the date/header. An empty tactical plan with a message shows that message. Migratory-only days explain the open salmon/sea-trout season without a trout plan or a plain “Closed” label. Phone display follows in Claude’s phone work.
 
 **Closed cards:** no safety lines; only header, closure notice, Fishery rules and Venue notes. No forecast notice, Ghillie, conditions, plan, flies, diaries or footer.
