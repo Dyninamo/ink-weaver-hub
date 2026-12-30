@@ -8,6 +8,8 @@ import {
   FIXTURES_TABLE, FIXTURES_CONFLICT, checkFixtureRows, checkFixtureDeleteIds, checkFixtureDeleteTargets,
 } from "./fixtures_guard.ts";
 
+import { TEST_INPUTS_TABLE, checkTestInputRows } from './test_inputs_guard.ts';
+
 const ALLOWED_TABLES = new Set<string>([
   "venues_new",
   "reports_enriched",
@@ -37,6 +39,7 @@ const ALLOWED_TABLES = new Set<string>([
   // 301: weather_daily, fly_suitability_truth and youtube_atoms moved to the retired schema.
   // 291: test VENUE marks only; see fixtures_guard.ts.
   "test_fixtures",
+  "advice_test_inputs",
 ]);
 
 const MAX_ROWS = 1000;
@@ -78,6 +81,13 @@ Deno.serve(async (req) => {
       return jsonResp({ error: `unknown table '${table}' (not in allowlist)` }, 400);
     }
     const hasDeleteIds = delete_ids !== undefined;
+    const isTestInputs = table === TEST_INPUTS_TABLE;
+    if (isTestInputs && (delete_ids !== undefined || delete_where_not_null !== undefined)) {
+      return jsonResp({ error: "advice_test_inputs: deletes are not allowed; upsert active=false" }, 400);
+    }
+    if (isTestInputs && on_conflict !== undefined && on_conflict !== "user_id") {
+      return jsonResp({ error: "advice_test_inputs: on_conflict must be user_id" }, 400);
+    }
     const isFixtures = table === FIXTURES_TABLE;
     if (isFixtures && delete_where_not_null !== undefined) {
       return jsonResp({ error: "test_fixtures: delete_where_not_null is not allowed" }, 400);
@@ -149,6 +159,11 @@ Deno.serve(async (req) => {
       { auth: { autoRefreshToken: false, persistSession: false } },
     );
 
+    if (isTestInputs && hasRows) {
+      const guard = await checkTestInputRows(supabaseAdmin, rows);
+      if (!guard.ok) return jsonResp({ error: guard.error }, 400);
+    }
+
     let deleted: number | null = null;
     if (delete_where_not_null) {
       const { error: delError, count: delCount } = await supabaseAdmin
@@ -194,7 +209,7 @@ Deno.serve(async (req) => {
 
     const query = supabaseAdmin.from(table).upsert(
       rows,
-      isFixtures ? { onConflict: FIXTURES_CONFLICT } : on_conflict ? { onConflict: on_conflict } : undefined,
+      isTestInputs ? { onConflict: "user_id" } : isFixtures ? { onConflict: FIXTURES_CONFLICT } : on_conflict ? { onConflict: on_conflict } : undefined,
     );
     const { error } = await query;
 

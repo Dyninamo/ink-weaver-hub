@@ -18,6 +18,7 @@ import { forecastDays, londonDate, METNO_CREDIT } from '../_shared/metno.ts';
 import { getMet } from '../_shared/metno_fetch.ts';
 import { hhmm, sunAnchors } from '../_shared/plan_engine.ts';
 import { catalogueIndex, filterVenueFlies, rankedCatalogueFlies, type RankRow } from '../_shared/fly_lists.ts';
+import { isTestLogin, resolveTestInputs, TestInputError, type TestWeather } from '../_shared/test_inputs.ts';
 import { appliesInMonth } from '../_shared/rule_months.ts';
 
 // 261: match advice by condition type with the master's bands. false = the pre-261 behaviour,
@@ -308,6 +309,26 @@ async function fetchWeather(sb: any, lat: number, lon: number, date: string): Pr
   return w as Weather
 }
 
+// 330: same weather shape and classifiers as the real forecast, without any fetch.
+function weatherFromTest(input: TestWeather, lat: number, lon: number, date: string): Weather {
+  const avg = (input.temp_max_c + input.temp_min_c) / 2
+  const sun = sunAnchors(lat, lon, date)
+  const pressure = advicePressure({ pressure_msl_hpa: input.pressure_hpa })!
+  return {
+    date, temp_max_c: input.temp_max_c, temp_min_c: input.temp_min_c,
+    temp_avg_c: Math.round(avg * 10) / 10,
+    wind_mean_ms: Math.round(input.wind_mean_ms * 10) / 10,
+    wind_max_ms: Math.round(input.wind_max_ms * 10) / 10,
+    pressure_hpa: pressure.pressure_hpa, precip_mm: input.precip_mm,
+    sunrise: `${date}T${hhmm(sun.sunrise)}`, sunset: `${date}T${hhmm(sun.sunset)}`,
+    ...(ADVICE_V3 ? { wind_direction_deg: input.wind_direction_deg ?? null } : {}),
+    bands: { temp: classifyTemp(avg), wind: classifyWind(input.wind_mean_ms), pressure: pressure.band, precip: classifyPrecip(input.precip_mm) },
+    cloud_cover_pct: input.cloud_cover_pct ?? null,
+    past_air_mean_c: input.past_air_mean_c ?? avg,
+    precip_series: input.precip_series ?? [input.precip_mm], target_air_mean_c: avg,
+  }
+}
+
 /* ── 311: the catalogue's names and aliases, read once per instance (it changes weekly at most) ── */
 let catalogueCache: Map<string, string> | null = null
 // deno-lint-ignore no-explicit-any
@@ -340,22 +361,24 @@ Deno.serve(async (req) => {
     )
 
     const body = await readJsonBody(req)
+    const testCaller = await isTestLogin(sb, auth.user.id)
+    const testInputs = await resolveTestInputs(sb, auth.user.id, body, testCaller)
     const venueId = body.venue_id as string | undefined
     const venueName = body.venue_name as string | undefined
-    const date = (body.date as string) || tomorrow()
+    const date = testInputs?.test_date ?? ((body.date as string) || tomorrow())
     if (SAFE_CACHE_V7) {
       if ((venueId != null && (typeof venueId !== 'string' || venueId.length > 64)) ||
           (venueName != null && (typeof venueName !== 'string' || venueName.length > VENUE_NAME_MAX))) {
         return new Response(JSON.stringify({ error: 'venue_id or venue_name too long' }), { status: 400, headers })
       }
       // yesterday to today + 16 days: the range the weather service can answer
-      if (!dateInWindow(date, new Date(), 1, 16)) {
+      if (!testInputs?.test_date && !dateInWindow(date, new Date(), 1, 16)) {
         return new Response(JSON.stringify({ error: 'date must be YYYY-MM-DD, from yesterday to 16 days ahead' }), { status: 400, headers })
       }
     }
-    const includeProse = body.include_prose !== false
+    const includeProse = !testInputs && body.include_prose !== false
     const premium = body.premium === true
-    const saveQuery = SAVE_QUERY_V5 && body.save_query === true
+    const saveQuery = !testInputs && SAVE_QUERY_V5 && body.save_query === true
 
     // 264: the response for this caller. With save_query, one `queries` row per ask, holding the
     // whole answer; its id goes on this response only.
@@ -378,6 +401,10 @@ Deno.serve(async (req) => {
           structured = { ...structured, diary_detail: { ...structured.diary_detail, points: [], points_hidden: 'objected' } }
         }
       }
+      if (testInputs) structured = { ...structured, test_inputs: {
+        source: testInputs.source, label: testInputs.label, date,
+        weather: !!testInputs.test_weather, river: !!testInputs.test_river,
+      } }
       if (!saveQuery) return new Response(JSON.stringify(structured), { headers })
       let queryId: string | null = null
       try {
@@ -473,7 +500,7 @@ Deno.serve(async (req) => {
     }
 
     // 314: no answer cache. Every call builds the answer, so every call is counted per user.
-    if (!(await consumeAiQuota(sb, auth.user.id, 'get-venue-advice-build', BUILD_DAILY_CAP))) {
+    if (!(await consumeAiQuota(sb, auth.user.id, testCaller ? 'get-venue-advice-test' : 'get-venue-advice-build', testCaller ? 20000 : BUILD_DAILY_CAP))) {
       return new Response(JSON.stringify({ error: AI_QUOTA_EXCEEDED_MESSAGE }), { status: 429, headers })
     }
 
@@ -483,7 +510,9 @@ Deno.serve(async (req) => {
     /* ── parallel data fetch ── */
     const [weatherResult, confidenceResult, weatherEffectsResult, flyCondResult, seasonalFliesResult, hatchResult, condAdviceResult, wtFliesResult, sliceResult, riverResult, catchPointsResult, depthRetrieveResult, catchTimesResult, factsResult, rankResult, catalogue] = await Promise.all([
       // weather
-      (venue.latitude && venue.longitude) ? fetchWeather(sb, venue.latitude, venue.longitude, date) : Promise.resolve(null),
+      testInputs?.test_weather
+        ? Promise.resolve(weatherFromTest(testInputs.test_weather, venue.latitude ?? 0, venue.longitude ?? 0, date))
+        : (venue.latitude && venue.longitude) ? fetchWeather(sb, venue.latitude, venue.longitude, date) : Promise.resolve(null),
       // confidence
       sb.from('report_advice_confidence').select('*').eq('venue_name', venue.name).maybeSingle(),
       // weather effects
@@ -529,7 +558,7 @@ Deno.serve(async (req) => {
               'apikey': requireEnv('SUPABASE_ANON_KEY'),
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ venue_name: venue.name, venue_id: venue.venue_id, lat: venue.latitude, lon: venue.longitude, date }),
+            body: JSON.stringify({ venue_name: venue.name, venue_id: venue.venue_id, lat: venue.latitude, lon: venue.longitude, date, ...(testInputs ? { test_date: testInputs.test_date, test_river: testInputs.test_river } : {}) }),
             signal: AbortSignal.timeout(20000),
           }).then((r) => {
             if (!r.ok) console.error('river fetch failed: HTTP', r.status)
@@ -995,6 +1024,7 @@ Deno.serve(async (req) => {
     return await respond(structured)
 
   } catch (err) {
+    if (err instanceof TestInputError) return new Response(JSON.stringify({ error: err.message }), { status: 400, headers })
     const badBody = badBodyResponse(err, corsHeaders);
     if (badBody) return badBody;
     const envResp = envErrorResponse(err, corsHeaders);

@@ -32,7 +32,13 @@ describe("314 no advice caches", () => {
     expect(src).not.toContain("query_cache");
     expect(src).not.toContain("cacheKey");
     expect(src).not.toContain("keySuffix");
-    expect(src).toContain("'get-venue-advice-build', BUILD_DAILY_CAP");
+    const quotaCall = src.match(/consumeAiQuota\(sb, auth.user.id, testCaller \?[^\n]+?\)/)?.[0];
+    expect(quotaCall).toBeDefined();
+    const quota = new Function("consumeAiQuota", "sb", "auth", "testCaller", "BUILD_DAILY_CAP", `return ${quotaCall}`);
+    for (const testCaller of [false, true]) {
+      const args = quota((...values: unknown[]) => values, {}, { user: { id: "uid" } }, testCaller, 200);
+      expect(args.slice(1)).toEqual(["uid", testCaller ? "get-venue-advice-test" : "get-venue-advice-build", testCaller ? 20000 : 200]);
+    }
     expect(src).toContain("'get-venue-advice', 20");
   });
   it("ask-ghillie never reads cached_until and writes it as NULL", () => {

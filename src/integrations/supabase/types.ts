@@ -110,6 +110,37 @@ export type Database = {
         }
         Relationships: []
       }
+      advice_test_inputs: {
+        Row: {
+          active: boolean
+          label: string | null
+          test_date: string | null
+          test_river: Json | null
+          test_weather: Json | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          label?: string | null
+          test_date?: string | null
+          test_river?: Json | null
+          test_weather?: Json | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          label?: string | null
+          test_date?: string | null
+          test_river?: Json | null
+          test_weather?: Json | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_usage_daily: {
         Row: {
           calls: number

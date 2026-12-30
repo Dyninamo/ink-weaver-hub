@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] 330: fixture-only scenario inputs and guarded admin writes applied (0067–0068); 126 server / 423 app tests pass, SQL access checks pass, typecheck clean, review 0 critical/high; three services deployed and Claude response written.
+- [ ] 330 external: Claude probes live scenarios and adds the master manifest entry after completion.
+
 - [x] 329: fishery-set boat times added to the fishing-hours line; invented boat details forbidden; 89 server / 423 app tests pass, typecheck/review clean; ask-ghillie deployed and response written.
 - [ ] 329 external: Claude probes live answers; no live calls or test-login checks by Lovable, as requested.
 

@@ -12,6 +12,8 @@ import { forecastDays, londonDate } from "../_shared/metno.ts";
 import { getMet } from "../_shared/metno_fetch.ts";
 import { isAutoMatch, keepMappedRow, gaugePlan, noReadingReason, resolveVenueByName, VENUE_NAME_MAX, type GaugeDecision, type NamedVenueRow } from "./mapping.ts";
 
+import { resolveTestInputs, TestInputError } from "../_shared/test_inputs.ts";
+
 import { gaugeBand, adviceBandOf, GAUGE_BAND_TEXT, type GaugeBand } from "./bands.ts";
 
 const FETCH_TIMEOUT_MS = 15_000;
@@ -500,7 +502,7 @@ serve(async (req) => {
     const venue_name = String(body.venue_name ?? "").trim();
     const lat = Number(body.lat);
     const lon = Number(body.lon);
-    const date = String(body.date ?? isoDate(new Date()));
+    let date = String(body.date ?? isoDate(new Date()));
     const river_hint = String(body.river_hint ?? venue_name.replace(/^River\s+/i, "")).trim();
 
     if (venue_name.length > VENUE_NAME_MAX || river_hint.length > VENUE_NAME_MAX) {
@@ -522,6 +524,9 @@ serve(async (req) => {
       requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
     );
 
+    const testInputs = await resolveTestInputs(supabase, auth.user.id, body);
+    date = testInputs?.test_date ?? date;
+
     // Catalogue lookups keep the caller's venue visibility (including hidden test waters).
     const venueReader = createClient(
       requireEnv("SUPABASE_URL"),
@@ -535,6 +540,26 @@ serve(async (req) => {
         .from("venues_new").select("venue_id, lifecycle, latitude, longitude").eq("name", venue_name).limit(20);
       if (namedErr) console.warn("venues_new lookup failed", namedErr.message);
       venueId = resolveVenueByName(named as NamedVenueRow[] | null, lat, lon)?.venue_id ?? "";
+    }
+    // 330: use the existing inference functions, before any gauge or rain fetch.
+    if (testInputs?.test_river) {
+      const r = testInputs.test_river;
+      let chalk = false;
+      if (venueId) {
+        const { data: facts } = await venueReader.from("venue_plan_facts").select("kind").eq("venue_id", venueId).maybeSingle();
+        chalk = facts?.kind === "river_chalk";
+      }
+      const raw = project(r.trend, r.forecast_rain_mm_ahead, r.recent_rain_mm_7d, r.horizon_days);
+      const projected = chalk && raw === "spate risk" ? "rising" : raw;
+      return new Response(JSON.stringify({ river_conditions: {
+        station: { label: "TEST", river: null, distance_km: 0, source: "test", feed: null },
+        recent_rain_mm_7d: r.recent_rain_mm_7d, days_since_rain: r.days_since_rain,
+        forecast_rain_mm_ahead: r.forecast_rain_mm_ahead,
+        projected_trend: projected,
+        state_label: stateLabel(projected, r.recent_rain_mm_7d, r.days_since_rain, r.gauge_band),
+        advice: adviceFor(projected, r.recent_rain_mm_7d, r.gauge_band),
+        band: r.gauge_band, band_source: "test", gauge_source: "test",
+      } }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
     let decision: GaugeDecision | null = null;
     if (venueId) {
@@ -804,6 +829,7 @@ serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
+    if (err instanceof TestInputError) return new Response(JSON.stringify({ error: err.message }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const envResp = envErrorResponse(err, corsHeaders);
     if (envResp) return envResp;
     console.error("get-river-conditions error", err);
