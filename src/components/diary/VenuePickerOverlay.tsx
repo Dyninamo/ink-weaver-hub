@@ -8,8 +8,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { logEvent } from "@/services/eventLogger";
 import { eventFixFields, type LastFix } from "@/lib/useSessionTrailRecorder";
+import SessionBeatChoice from "./SessionBeatChoice";
 
 interface VenueOption {
+  venue_id?: string;
   name: string;
   waterType: "stillwater" | "river" | null;
 }
@@ -40,6 +42,7 @@ export default function VenuePickerOverlay({
   const [venues, setVenues] = useState<VenueOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [picking, setPicking] = useState(false);
+  const [beatRiver, setBeatRiver] = useState<VenueOption | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,6 +57,7 @@ export default function VenuePickerOverlay({
       // 292: the database already left out test venues that are not this user's.
       if (cancelled) return;
       const list: VenueOption[] = ((data ?? []) as any[]).map((v: any) => ({
+        venue_id: v.venue_id,
         name: v.name,
         waterType: classifyWaterType(v.water_types?.water_type),
       }));
@@ -82,6 +86,7 @@ export default function VenuePickerOverlay({
       const isHome = venue.name === "Home";
       const updatePayload: Record<string, unknown> = {
         venue_name: venue.name,
+        venue_id: venue.venue_id ?? null,
       };
       if (isHome) {
         // Switching to Home: clear FK to the previous real venue, otherwise
@@ -134,6 +139,13 @@ export default function VenuePickerOverlay({
         <h2 className="text-lg font-semibold font-diary">Switch venue</h2>
       </div>
 
+      {beatRiver ? <SessionBeatChoice key={beatRiver.venue_id} river={beatRiver} disabled={picking}
+        fix={(() => {
+          const position = lastFix();
+          return position ? { lat: position.latitude, lng: position.longitude, source: "gps",
+            accuracy: position.accuracy, timestamp: Date.parse(position.timestamp) } : null;
+        })()}
+        onChoose={handlePick} onBack={() => setBeatRiver(null)} /> : <>
       <Input
         placeholder="Filter venues…"
         value={search}
@@ -153,7 +165,10 @@ export default function VenuePickerOverlay({
               <li key={v.name}>
                 <button
                   type="button"
-                  onClick={() => handlePick(v)}
+                  onClick={() => {
+                    if (v.venue_id && v.waterType === "river") setBeatRiver(v);
+                    else handlePick(v);
+                  }}
                   className="w-full text-left rounded-md border px-3 py-2 hover:bg-muted/40 disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={isCurrent || picking}
                 >
@@ -173,6 +188,7 @@ export default function VenuePickerOverlay({
           )}
         </ul>
       )}
+      </>}
     </div>
   );
 }

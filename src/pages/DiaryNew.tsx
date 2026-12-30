@@ -20,6 +20,7 @@ import { positionsForFlyCount } from "@/components/diary/setup/vocabulary";
 import { saveToTree } from "@/services/rodTree";
 import { logEvent } from "@/services/eventLogger";
 import DiaryAutocomplete, { type AutocompleteOption } from "@/components/diary/DiaryAutocomplete";
+import SessionBeatChoice from "@/components/diary/SessionBeatChoice";
 
 /**
  * Map descriptive water_types.water_type values onto the PWA's binary
@@ -41,6 +42,7 @@ function classifyWaterType(raw: string | null | undefined): "stillwater" | "rive
 }
 
 interface VenueOption {
+  venue_id?: string;
   name: string;
   waterType: "stillwater" | "river" | null;
 }
@@ -75,6 +77,8 @@ export default function DiaryNew() {
   const [searchParams] = useSearchParams();
 
   const [venue, setVenue] = useState("");
+  const [chosenVenueId, setChosenVenueId] = useState<string | null>(null);
+  const [beatRiver, setBeatRiver] = useState<VenueOption | null>(null);
   const [venueType, setVenueType] = useState<"stillwater" | "river">("stillwater");
   const HOME_OPTION: VenueOption = { name: "Home", waterType: null };
   const [venueTypeResolved, setVenueTypeResolved] = useState(false);
@@ -104,6 +108,7 @@ export default function DiaryNew() {
       if (!data) return;
       // 292: the database already left out test venues that are not this user's.
       const realVenues: VenueOption[] = (data as any[]).map((v: any) => ({
+        venue_id: v.venue_id,
         name: v.name,
         waterType: classifyWaterType(v.water_types?.water_type),
       }));
@@ -181,7 +186,14 @@ export default function DiaryNew() {
     })),
   ];
 
-  const canBuildRig = !!venue.trim() && (venue !== "Home" || venueTypeManual);
+  const canBuildRig = !beatRiver && !!venue.trim() && (venue !== "Home" || venueTypeManual);
+
+  function chooseVenue(option: VenueOption) {
+    setVenue(option.name);
+    setChosenVenueId(option.venue_id ?? null);
+    setVenueTypeManual(false);
+    setBeatRiver(null);
+  }
 
   async function handleCommit(commit: WizardCommit) {
     if (!user) {
@@ -237,10 +249,11 @@ export default function DiaryNew() {
     let matchedVenue: { venue_id: string; contact_email: string | null } | null = null;
     const trimmedVenue = venue.trim();
     if (trimmedVenue && trimmedVenue.toLowerCase() !== "home") {
-      const { data } = await supabase
+      let lookup = supabase
         .from("venues_new")
-        .select("venue_id, contact_email")
-        .ilike("name", trimmedVenue)
+        .select("venue_id, contact_email");
+      lookup = chosenVenueId ? lookup.eq("venue_id", chosenVenueId) : lookup.ilike("name", trimmedVenue);
+      const { data } = await lookup
         .limit(1)
         .maybeSingle();
       matchedVenue = (data as any) ?? null;
@@ -473,18 +486,20 @@ export default function DiaryNew() {
           <h1 className="text-xl font-semibold font-diary">Session basics</h1>
         </div>
 
-        <DiaryAutocomplete
+        {beatRiver ? <SessionBeatChoice key={beatRiver.venue_id} river={beatRiver} requestGps
+          onChoose={chooseVenue} onBack={() => setBeatRiver(null)} /> : <DiaryAutocomplete
           label="Venue"
           value={venue || null}
           options={venueOptions}
           onChange={(v) => {
-            setVenue(v);
-            setVenueTypeManual(false);
+            const option = venues.find(row => row.name === v);
+            if (option?.venue_id && option.waterType === "river") setBeatRiver(option);
+            else chooseVenue(option ?? { name: v, waterType: null });
           }}
           placeholder="Search venues or pick Home…"
           required
           showAllLabel="Show all venues"
-        />
+        />}
 
         {venue && (
           <div>

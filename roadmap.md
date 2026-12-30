@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] 335: both session pickers share the river/beat step; 459 app unit tests pass; typecheck clean; Claude response written.
+- [ ] 335 external: Claude probes live pickers; web changes await publishing.
+
 - [x] 334: river/beat helper, GPS metadata, whole-river/suggested-beat choices, nested sections, card note and Claude response; 445 app unit tests pass.
 - [ ] 334 external: Claude probes live search and advice; web changes await publishing.
 
