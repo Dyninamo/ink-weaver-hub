@@ -19,3 +19,5 @@
 - Account deletion uses SQL anonymisation before profile removal; admin-retention-sweep has testable dry-run-first storage logic, and fcm_auth owns direct Google JWT signing. Why: retention and privacy must use the same tested paths as deployment (319).
 
 - Advice scenario inputs are resolved only by `_shared/test_inputs.ts` after user authentication; admin writes use `admin-upsert/test_inputs_guard.ts`. Forecasts from them are built only in `_shared/test_forecast.ts`, and any test input stops paid calls and saving. Why: fixture checks and validation must match across every forecast reader and stored scenario (330, 331).
+
+- `read_lines*.ts`, `fly_dress.ts` and `fly_rules_data.ts` (with their case files) are master's, generated and never edited. In `get-venue-advice` they run only when `READ_V11` / `FLIES_BY_DAY_V12` are true, and `buildReadText` and the effect-sorted rules stay selectable. Why: phone and service must give the same words, and the constants are the rollback (340, 341).

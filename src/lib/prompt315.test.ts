@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { selectRules } from "../../supabase/functions/_shared/read_lines";
+import { READ_LINES } from "../../supabase/functions/_shared/read_lines_data";
 const source = readFileSync("supabase/functions/get-venue-advice/index.ts", "utf8");
 function run(start: string, end: string, args: Record<string, unknown>, returned: string) {
   const a = source.indexOf(start), b = source.indexOf(end, a);
@@ -24,10 +26,11 @@ describe("315 production answer rules", () => {
     for (const key of ["fly_recommendations", "weather_effects", "condition_advice", "hatches"]) expect(result[key]).toEqual([]);
   });
   it("open water keeps recommendations", () => expect(assemble(false).fly_recommendations).toEqual([recommendation]));
-  it("without a forecast no weather effects or condition advice are matched", () => {
+  it.each([true, false])("without a forecast no weather effects or condition advice are matched (READ_V11 %s)", (READ_V11) => {
     const result = run("    let relevantEffects =", "    // 262\n    const riverConditions", {
       weather: null, weatherEffects: [{ variable: "wind" }], condAdvice: [{ condition_type: "wind" }],
-      MATCH_V2: true, ruleBands: null,
+      MATCH_V2: true, ruleBands: null, READ_V11, selectRules, READ_LINES,
+      day_state: { rule_bands: { wind: null } },
     }, "({ relevantEffects, relevantCondAdvice })");
     expect(result).toEqual({ relevantEffects: [], relevantCondAdvice: [] });
   });

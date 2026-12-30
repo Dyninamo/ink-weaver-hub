@@ -20,6 +20,11 @@ import { hhmm, sunAnchors } from '../_shared/plan_engine.ts';
 import { catalogueIndex, filterVenueFlies, rankedCatalogueFlies, type RankRow } from '../_shared/fly_lists.ts';
 import { isTestLogin, resolveTestInputs, TestInputError, type TestWeather } from '../_shared/test_inputs.ts';
 import { appliesInMonth } from '../_shared/rule_months.ts';
+import { composeRead, selectRules } from '../_shared/read_lines.ts';
+import { READ_LINES } from '../_shared/read_lines_data.ts';
+import { dressFlies, type DressFly } from '../_shared/fly_dress.ts';
+import { FLY_RULES } from '../_shared/fly_rules_data.ts';
+import { ADVICE_BANDS } from '../_shared/advice_bands.ts';
 import { buildDay, precipText, safetyLines, seasonPresentation } from './day.ts';
 
 // 261: match advice by condition type with the master's bands. false = the pre-261 behaviour,
@@ -52,6 +57,11 @@ const FLY_LISTS_V7 = true
 const SAFETY_FIRST_V9 = PLAN_ENGINE_V6 && ADVICE_V3 && MATCH_V2
 // 336: false calls the engine without a day state and omits v2 fields (the pre-336 answer).
 const PLAN_BY_DAY_V10 = true
+// 340: the read of the day and the rule card come from the day state and master's READ_LINES.
+// false = buildReadText and the rules sorted by effect (the pre-340 answer, without read_lines).
+const READ_V11 = SAFETY_FIRST_V9
+// 341: the fly list dressed for the day. false = flies_today and changed_today are [].
+const FLIES_BY_DAY_V12 = SAFETY_FIRST_V9
 const BUILD_DAILY_CAP = 200
 // 284: what shared diaries show at the venue (`diary_detail`, the same for everyone) and
 // the caller's own record there (`personal_record`, per user). Needs ADVICE_V3.
@@ -338,17 +348,31 @@ function weatherFromTest(input: TestWeather, lat: number, lon: number, date: str
 }
 
 /* ── 311: the catalogue's names and aliases, read once per instance (it changes weekly at most) ── */
-let catalogueCache: Map<string, string> | null = null
+// 341: with each fly's kind, hook range and weights, by catalogue name.
+interface Catalogue { names: Map<string, string>; details: Map<string, DressFly> }
+let catalogueCache: Catalogue | null = null
 // deno-lint-ignore no-explicit-any
-async function loadCatalogue(sb: any): Promise<Map<string, string>> {
+async function loadCatalogue(sb: any): Promise<Catalogue> {
   if (catalogueCache) return catalogueCache
-  const { data, error } = await sb.from('flies').select('name, aliases')
-  if (error) { console.error('flies read failed:', error.message); return new Map() }
-  catalogueCache = catalogueIndex(((data ?? []) as Array<{ name: string, aliases: unknown }>).map((f) => ({
-    name: f.name,
-    aliases: Array.isArray(f.aliases) ? f.aliases.filter((a): a is string => typeof a === 'string') : [],
-  })))
+  const { data, error } = await sb.from('flies').select('name, aliases, category, sub_category, hook_size_min, hook_size_max, weights')
+  if (error) { console.error('flies read failed:', error.message); return { names: new Map(), details: new Map() } }
+  const strings = (v: unknown) => Array.isArray(v) ? v.filter((a): a is string => typeof a === 'string') : []
+  const rows = (data ?? []) as Array<Omit<DressFly, 'weights'> & { aliases: unknown, weights: unknown }>
+  catalogueCache = {
+    names: catalogueIndex(rows.map((f) => ({ name: f.name, aliases: strings(f.aliases) }))),
+    details: new Map(rows.map((f) => [f.name, {
+      name: f.name, category: f.category, sub_category: f.sub_category,
+      hook_size_min: f.hook_size_min, hook_size_max: f.hook_size_max, weights: strings(f.weights),
+    }])),
+  }
   return catalogueCache
+}
+
+/** 341: a fly's catalogue row by name or alias, matched the way fly_lists.ts matches one. */
+function catalogueFly(c: Catalogue, name: string): DressFly | undefined {
+  const k = name.toLowerCase().replace(/['’]/g, '').replace(/\s+/g, ' ').trim()
+  const canon = c.names.get(k) ?? c.names.get(k.replace(/s$/, ''))
+  return canon === undefined ? undefined : c.details.get(canon)
 }
 
 /* ── Main handler ── */
@@ -516,7 +540,7 @@ Deno.serve(async (req) => {
     const month = new Date(date).getMonth() + 1
 
     /* ── parallel data fetch ── */
-    const [weatherResult, confidenceResult, weatherEffectsResult, flyCondResult, seasonalFliesResult, hatchResult, condAdviceResult, wtFliesResult, sliceResult, riverResult, catchPointsResult, depthRetrieveResult, catchTimesResult, factsResult, rankResult, catalogue] = await Promise.all([
+    const [weatherResult, confidenceResult, weatherEffectsResult, flyCondResult, seasonalFliesResult, hatchResult, condAdviceResult, wtFliesResult, sliceResult, riverResult, catchPointsResult, depthRetrieveResult, catchTimesResult, factsResult, rankResult, catalogueResult] = await Promise.all([
       // weather
       testInputs?.test_weather
         ? Promise.resolve(weatherFromTest(testInputs.test_weather, venue.latitude ?? 0, venue.longitude ?? 0, date))
@@ -597,10 +621,11 @@ Deno.serve(async (req) => {
         ? sb.from('fly_month_rank').select('pattern_name, rank, ban_classes')
             .eq('water_type_id', waterTypeId).eq('month', month).order('rank').limit(400)
         : Promise.resolve(null),
-      FLY_LISTS_V7 ? loadCatalogue(sb) : Promise.resolve(new Map<string, string>()),
+      FLY_LISTS_V7 ? loadCatalogue(sb) : Promise.resolve({ names: new Map<string, string>(), details: new Map<string, DressFly>() }),
     ])
 
     const weather = weatherResult
+    const catalogue = catalogueResult.names
 
     const facts = parseFacts(PLAN_ENGINE_V6 ? factsResult?.data : null, venue)
     let waterTempC: number | null = null
@@ -763,7 +788,10 @@ Deno.serve(async (req) => {
 
     /* ── condition advice matching ── */
     let relevantCondAdvice = weather ? condAdvice : []
-    if (MATCH_V2 && ruleBands) {
+    if (READ_V11) {
+      // 340: one rule per condition, chosen by class
+      relevantCondAdvice = selectRules(condAdvice, day_state.rule_bands, READ_LINES, 4)
+    } else if (MATCH_V2 && ruleBands) {
       // 261: by condition type and value, then by how far the rule moves the odds
       const rb = ruleBands
       relevantCondAdvice = condAdvice.filter((a) =>
@@ -876,6 +904,20 @@ Deno.serve(async (req) => {
             ...(PLAN_BY_DAY_V10 ? { variant: r.variant ?? null, expect: r.expect ?? null } : {}),
           }))
         : buildTacticalPlan(daily ?? {}, planRows ?? [])
+      // 340: one sourced line per topic
+      const readLines = READ_V11 && !seasonClosed && !stopLine ? composeRead(day_state, READ_LINES, false) : []
+      // 341: the recommended flies dressed for the day, under the names the answer already uses
+      let fliesToday: ReturnType<typeof dressFlies>['flies'] = []
+      let changedToday: string[] = []
+      if (FLIES_BY_DAY_V12 && !seasonClosed && !stopLine) {
+        const dressed = dressFlies(flyRecs.slice(0, 12).map((r) => {
+          return { ...catalogueFly(catalogueResult, r.fly_name), name: r.fly_name }
+        }), day_state, FLY_RULES)
+        fliesToday = useRank
+          ? filterVenueFlies(dressed.flies.map((f) => ({ ...f, n: f.name })), rankRows, catalogue, flyBans, 12).map(({ n: _n, ...f }) => f)
+          : dressed.flies
+        changedToday = [...dressed.changes, ...tacticalPlan.filter((r) => 'variant' in r && r.variant).map((r) => r.label)].slice(0, 3)
+      }
       const readMonth = enginePlan ? Number(enginePlan.effective_date.slice(5, 7)) : month
 
       // 284: a read error is logged and treated as no rows; it never fails the advice.
@@ -899,7 +941,11 @@ Deno.serve(async (req) => {
       weather_credit: (WEATHER_METNO_V8 && weather && date >= londonDate(new Date().toISOString())) ? METNO_CREDIT : null,
       forecast_note: weather ? null
         : 'No live forecast for this date (more than about 14 days ahead, or the weather service failed). Showing typical guidance for the month.',
-      read_text: (!daily || seasonClosed || stopLine) ? null : PLAN_ENGINE_V6
+      ...(READ_V11 ? { read_lines: readLines } : {}),
+      flies_today: fliesToday,
+      changed_today: changedToday,
+      versions: { bands: ADVICE_BANDS.version, read_lines: READ_LINES._about }, // 340
+      read_text: READ_V11 ? (readLines.map((l) => l.text).join(' ') || null) : (!daily || seasonClosed || stopLine) ? null : PLAN_ENGINE_V6
         ? buildReadText(daily, readMonth, { eight: true, grayling: facts.species?.includes('grayling') ?? false,
             water: facts.kind?.startsWith('river') ? 'river' : facts.kind?.startsWith('stillwater') ? 'stillwater' : undefined,
             boats: facts.boats == null ? null : Number(facts.boats) })

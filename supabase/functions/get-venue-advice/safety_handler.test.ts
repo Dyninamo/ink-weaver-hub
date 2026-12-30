@@ -24,6 +24,8 @@ await import(`data:application/typescript;base64,${btoa(unescape(encodeURICompon
 const enabledHandler = g.__handler333;
 await import(`data:application/typescript;base64,${btoa(unescape(encodeURIComponent(src.replace('const PLAN_BY_DAY_V10 = true', 'const PLAN_BY_DAY_V10 = false'))))}`);
 const legacyHandler = g.__handler333;
+await import(`data:application/typescript;base64,${btoa(unescape(encodeURIComponent(src.replace('const READ_V11 = SAFETY_FIRST_V9', 'const READ_V11 = false').replace('const FLIES_BY_DAY_V12 = SAFETY_FIRST_V9', 'const FLIES_BY_DAY_V12 = false'))))}`);
+const pre340Handler = g.__handler333;
 const originalFetch = globalThis.fetch;
 const masterPlans = JSON.parse(await Deno.readTextFile(new URL('../_shared/plan_engine_plans.json', import.meta.url)));
 function masterRows(kind: string) {
@@ -45,6 +47,8 @@ async function run(opts: any = {}) {
     venue_plan_facts: facts,
     advice_tactical_plans: opts.master ? masterRows(facts.kind) : [planRow('Bank'),planRow('Boat',true)].map(r=>({...r,water_kind:facts.kind})),
     wt_condition_advice: [{condition_type:'rainfall',condition_value:'moderate rain',months:'',method_adjustments:'14mm moderate'}],
+    flies: flyTables.flies, // the service keeps the catalogue for its lifetime, so every run gives it
+    ...opts.tables,
   };
   g.__table333 = (name: string) => {
     const data = rows[name] ?? [];
@@ -56,7 +60,7 @@ async function run(opts: any = {}) {
   };
   globalThis.fetch = (async () => new Response(JSON.stringify(opts.rc ? {river_conditions:opts.rc} : {}))) as any;
   try {
-    const res = await (opts.planByDay === false ? legacyHandler : enabledHandler)(new Request('http://stub', {method:'POST',body:JSON.stringify({venue_id:'TEST',test_date:opts.date??'2027-07-15',
+    const res = await (opts.pre340 ? pre340Handler : opts.planByDay === false ? legacyHandler : enabledHandler)(new Request('http://stub', {method:'POST',body:JSON.stringify({venue_id:'TEST',test_date:opts.date??'2027-07-15',
       ...(opts.noWeather?{}:{test_weather:{...weather,...opts.weather}}), include_prose:true})}));
     const body = await res.json(); assertEquals(res.status,200,JSON.stringify(body)); return body;
   } finally { globalThis.fetch=originalFetch; }
@@ -147,4 +151,47 @@ Deno.test('339 handler: reads venue response from existing facts row', async()=>
     assert(!a.safety_lines.some((l:any)=>l.id===(id==='river_high'?'river_rising':'river_high')));
     assertEquals(a.tactical_plan.length,2);
   }
+});
+
+const rules340 = [['temperature','mild',5],['wind','light',3],['rainfall','dry',2],['water_temp','optimal water',1]]
+  .map(([condition_type,condition_value,catch_modifier])=>({condition_type,condition_value,catch_modifier,months:''}));
+const mild = {temp_max_c:16,temp_min_c:10,past_air_mean_c:13,precip_mm:0,precip_series:[0,0,0,0,0,0,0,0]};
+Deno.test('340 handler: one read line per topic, rules by class, versions; closed and stopped are empty', async()=>{
+  const {ADVICE_BANDS} = await import('../_shared/advice_bands.ts');
+  const {READ_LINES} = await import('../_shared/read_lines_data.ts');
+  const {composeRead} = await import('../_shared/read_lines.ts');
+  const a = await run({weather:mild,tables:{wt_condition_advice:rules340}});
+  assert(a.read_lines.length>0); assertEquals(a.read_lines, composeRead(a.day_state,READ_LINES,false));
+  assertEquals(a.read_text,a.read_lines.map((l:any)=>l.text).join(' '));
+  assertEquals(a.condition_advice.map((r:any)=>r.condition_type),['water_temp','wind','rainfall','temperature']);
+  assertEquals(a.versions,{bands:ADVICE_BANDS.version,read_lines:READ_LINES._about});
+  for (const opts of [{facts:{closure:'{"text":"Closed permanently"}'}},{type:3,rc:{band_source:'gauge',band:'spate',projected_trend:'steady'}}]) {
+    const shut = await run({...opts,tables:flyTables}); assertEquals([shut.read_lines,shut.read_text,shut.flies_today,shut.changed_today],[[],null,[],[]]);
+  }
+  const off = await run({pre340:true,weather:mild,tables:{wt_condition_advice:rules340,...flyTables}});
+  assert(!('read_lines' in off)); assert(off.read_text.length>0); assert(off.read_text!==a.read_text);
+  assertEquals(off.condition_advice[0].condition_type,'temperature');
+  assertEquals([off.flies_today,off.changed_today],[[],[]]);
+});
+const flyTables = {
+  flies:[{name:'Pheasant Tail',aliases:['PTN'],category:'Nymph',sub_category:'Upwing',hook_size_min:10,hook_size_max:18,weights:['unweighted','brass','tungsten']},
+    {name:'Plain Fly',aliases:[],category:'Dry',sub_category:null,hook_size_min:null,hook_size_max:null,weights:[]},
+    {name:'Booby',aliases:[],category:'Lure',sub_category:null,hook_size_min:8,hook_size_max:12,weights:[]}],
+  fly_month_rank:[{pattern_name:'Plain Fly',rank:1},{pattern_name:'Pheasant Tail',rank:2},{pattern_name:'Booby',rank:3,ban_classes:['buoyant_lure']}],
+};
+Deno.test('341 handler: a fining-down river dresses the list; unknown sizes stay null; bans hold', async()=>{
+  const a = await run({type:3,weather:{...mild,precip_series:[0,0,0,0,8,8,0,0]},facts:{method_bans:'["buoyant_lure"]'},tables:flyTables});
+  assertEquals(a.day_state.river.phase,'fining_down');
+  const fly = (n:string)=>a.flies_today.find((f:any)=>f.name===n);
+  assertEquals([fly('Pheasant Tail').size,fly('Pheasant Tail').weight],['10-12','tungsten']);
+  assertEquals([fly('Plain Fly').size,fly('Plain Fly').weight],[null,null]);
+  assertEquals(fly('Booby'),undefined);
+  assert(a.changed_today.length>0 && a.changed_today.length<=3);
+});
+Deno.test('341 handler: plan rows with a variant are named after the fly reasons', async()=>{
+  const a = await run({master:true,date:'2027-05-20',weather:{wind_mean_ms:9,wind_max_ms:12},tables:flyTables});
+  const {dressFlies} = await import('../_shared/fly_dress.ts'); const {FLY_RULES} = await import('../_shared/fly_rules_data.ts');
+  const labels = a.tactical_plan.filter((r:any)=>r.variant).map((r:any)=>r.label);
+  assert(labels.length>0);
+  assertEquals(a.changed_today,[...dressFlies([],a.day_state,FLY_RULES).changes,...labels].slice(0,3));
 });

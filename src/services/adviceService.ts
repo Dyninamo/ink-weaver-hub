@@ -311,6 +311,12 @@ export interface VenueAdviceResponse {
   read_text?: string | null
   tactical_plan?: { label: string; rig: string; flies: string; where: string; why: string; from?: string; to?: string; fly_names?: string[]; notes?: string[]; variant?: string | null; expect?: string | null }[]
   plan_dropped?: { slot: number; label: string; variant: string; reason: string }[]
+  // 340
+  read_lines?: { topic: string; band: string; text: string }[]
+  versions?: { bands: string | number; read_lines: string }
+  // 341
+  flies_today?: { name: string; size: string | null; weight: string | null; moved: number }[]
+  changed_today?: string[]
   // 309
   plan_message?: string | null
   season_status?: { open: boolean; reopens: string | null; migratory?: string[]; migratory_open?: string[] } | 'closed' | 'migratory_only'

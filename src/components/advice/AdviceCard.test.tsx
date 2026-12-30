@@ -220,3 +220,26 @@ describe("day-dependent tactical plan", () => {
     expect(text(html)).not.toContain("Not today:");
   });
 });
+
+// 341: the flies dressed for the day.
+describe("flies for the day", () => {
+  const first = grafham.venue_flies![0].n;
+  const advice = { ...grafham, flies_today: [{ name: first.toUpperCase(), size: "10-12", weight: "tungsten", moved: 0 }], changed_today: ["Reason A", "Reason B", "Reason C", "Reason D"] } as VenueAdviceResponse;
+  it("shows size and weight by the fly, and up to three reasons above the plan", () => {
+    const html = renderToStaticMarkup(<AdviceCard advice={advice} />);
+    const t = text(html);
+    expect(t).toContain(`${first} size 10-12 · tungsten`);
+    expect(t.match(/size 10-12/g)).toHaveLength(1);
+    expect(t).toContain("Reason C");
+    expect(t).not.toContain("Reason D");
+    expect(headings(html).indexOf("Changed for today")).toBe(headings(html).indexOf("Tactical plan") - 1);
+  });
+  it("shows only what is known, and nothing on a closed water or an older answer", () => {
+    const partial = { ...advice, flies_today: [{ name: first, size: null, weight: "brass", moved: 0 }] };
+    const t = text(renderToStaticMarkup(<AdviceCard advice={partial} />));
+    expect(t).toContain(`${first} brass`);
+    expect(t).not.toContain("size ");
+    expect(text(renderToStaticMarkup(<AdviceCard advice={{ ...advice, season_status: "closed" }} />))).not.toContain("Reason A");
+    expect(text(renderToStaticMarkup(<AdviceCard advice={grafham} />))).not.toContain("Changed for today");
+  });
+});

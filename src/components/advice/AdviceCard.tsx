@@ -212,6 +212,10 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
   const hatches = a.monthly_hatches ?? [];
   const tips = (a.venue_tips ?? []).slice(0, 6);
 
+  // 341: size and weight for the day, by fly name
+  const dressed = new Map((a.flies_today ?? []).map((f) => [f.name.toLowerCase(), [f.size ? `size ${f.size}` : "", f.weight ?? ""].filter(Boolean).join(" · ")]));
+  const changedToday = (a.changed_today ?? []).slice(0, 3);
+
   const headerLine = [a.date ? prettyDate(a.date) : "", county ?? a.venue?.county ?? "", planKindLabel(a.plan_kind)].filter(Boolean).join(" · ");
 
   const windMean = typeof w?.wind_mean_ms === "number" ? Math.round(w.wind_mean_ms * MPH_PER_MS) : null;
@@ -342,6 +346,17 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
         </div>
 
         <div>
+          {/* 341 Changed for today */}
+          {!closed && changedToday.length > 0 && (
+            <Section title="Changed for today">
+              <div className="flex flex-wrap gap-1.5">
+                {changedToday.map((reason, i) => (
+                  <span key={i} className={`px-2.5 py-1 rounded-[12px] text-[12px] border ${RULE} bg-[var(--paper-100)] ${INK900}`}>{reason}</span>
+                ))}
+              </div>
+            </Section>
+          )}
+
           {/* 7 Tactical plan */}
           {!closed && plan.length > 0 ? (
             <Section title="Tactical plan">
@@ -381,6 +396,7 @@ export default function AdviceCard({ advice: a, ghillie, dateNote, county, forec
                     </span>
                     <div className="min-w-0">
                       <p className={`text-[15px] font-bold leading-tight ${INK900}`}>{f.n}</p>
+                      {dressed.get(f.n.toLowerCase()) && <p className={`text-[11px] ${INK700}`}>{dressed.get(f.n.toLowerCase())}</p>}
                       {f.r && (
                         <span
                           data-advice-rating

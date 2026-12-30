@@ -7,6 +7,10 @@ on the phone and in a Lovable prompt in the same piece of work.
 
 **338:** High/rising chalk or limestone water shows “High water” in the first safety lines, in stop style, without removing the plan. Do not show the edge-marking wading line when wading is “no”.
 
+**340:** Read of the day is one sourced line per topic (river, rain, wind, light, air), chosen from the classified day and the family of water. No line is shown where the research supports none.
+
+**341:** Immediately above the Tactical plan, `changed_today` shows up to three small chips headed “Changed for today”. In Top flies, a fly named in `flies_today` also shows its hook size (“size 10-12”) and weight (“tungsten”) in small text; an absent value shows nothing. Neither shows on a closed water, a river stop or an older saved answer.
+
 ## 1. Why this exists
 
 On 2026-12-11 the two apps answered the same question differently:

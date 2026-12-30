@@ -2,8 +2,8 @@
 
 - [x] 339: response fact added and verified; adapter and regressions pass; advice service deployed; review clean; Claude response saved.
 - [ ] 339 external: master publishes venue response values; Claude probes live.
-- [ ] 340: blocked — six supplied master files for 340/341 are absent; awaiting upload.
-- [ ] 341: blocked — awaiting master files and completion of 340.
+- [x] 340 and 341: master files arrived (4b141d4); applied, tested and deployed; responses and a reply for Claude written.
+- [ ] 340/341 external: Claude probes live and decides whether sizes should cover the venue's own fly list; publish the web card.
 
 - [x] 338: four master files copied unchanged; high-water no-wading line with plans retained; 263 server tests pass (153 day-state cases); typecheck/review clean; advice service deployed; Claude response written.
 - [ ] 338 external: Claude probes live afterwards.
