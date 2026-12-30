@@ -354,7 +354,9 @@ export function dayPlan(doc: PlanDoc, facts: PlanFacts, date: string, day: PlanD
   for (const dr of droppedRule) {
     const before = rows.filter((k) => k.end <= dr.start + 1 && k.slot < dr.slot);
     const after = rows.filter((k) => k.start >= dr.end - 1 && k.slot > dr.slot);
-    if (before.length && after.length) {
+    // only a real hole: a row that ran alongside (a boat row beside the bank row) leaves none (2026-12-30)
+    const covered = rows.some((k) => k.start < dr.end && k.end > dr.start);
+    if (before.length && after.length && !covered) {
       const prev = before.reduce((p, k) => (k.end > p.end ? k : p));
       prev.end = Math.min(Math.max(prev.end, Math.min(dr.end, hi)), Math.min(...after.map((k) => k.start)));
     }
