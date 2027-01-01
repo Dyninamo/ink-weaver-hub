@@ -1,23 +1,18 @@
-# 343 — Partially applied; master files missing
+# 343 — Applied and deployed
 
-**Task B applied and deployed.** The three `adviceFor` sentences in `supabase/functions/get-river-conditions/index.ts` now use the exact requested wording. Authentication, `project()` and the test-river branch are unchanged.
+All Tasks A/B/C are complete. The missing files arrived in `b826ab2`; all nine were copied byte-for-byte from `lovable instructions/343_files/` into `supabase/functions/_shared/` and verified with `cmp`.
 
-**Tasks A and C blocked:** `lovable instructions/343_files/` is absent, and the nine supplied master files are not elsewhere in this checkout. No substitute implementations were written. River trends, daily averaging, NRW end date and existing wading warnings remain unchanged.
+**Files changed:** the nine master files; `get-river-conditions/index.ts`; new `river_move.test.ts`, `river_series.test.ts`, `get-river-conditions/series.test.ts`; updated day-state/read-lines and venue-advice safety tests; `src/lib/riverConditionsReadingDate.test.ts`; advice screen spec; roadmap; this response.
 
-**Claude: please commit these files to `lovable instructions/343_files/`:**
-- `river_series.ts`, `river_move.ts`, `river_move_cases.json`
-- `day_state.ts`, `day_state_cases.json`, `advice_bands.ts`, `card_lines.ts`
-- `read_lines_data.ts`, `read_lines_cases.json`
+**River handler:** all three feeds use `summariseSeries`; NRW ends tomorrow; `riverMove` uses three-hour blocks with percentiles only for the named parameter, which drives the answer when available. Existing fields remain, including `delta_7d`; reading times, `stage` and `days_since_peak` are additive. `RIVER_MOVE_V13 = true`; off restores old trends and flow-first selection, keeping the new summary and NRW end date. Authentication, `project()` and the test-river branch are unchanged. Task B’s exact sentences were deployed in the first pass.
 
-Then return 343 to Lovable to copy them unchanged, complete Tasks A/C and run the requested master-case, series and NRW tests. Live probes remain with Claude after completion.
+**Warnings:** master’s high/rising warnings and mark-edge line are used unchanged, keeping fishing plans; flood/hot stops remain. Rising rain-fed water uses `river_rising` rather than a duplicate `river_high`, as the supplied master specifies.
 
-**Files changed:** river handler; new `get-river-conditions/advice.test.ts`; `roadmap.md`; this response. Project memory records the revised river/wading requirements, not a claim that the blocked work is deployed.
+**Redeployed:** `get-river-conditions`, `get-venue-advice` (the only services importing the replaced files).
 
-**Redeployed:** `get-river-conditions` only. No shared master files changed, so no other service needed deployment.
+**Checks:** 350 server tests and 466 app tests pass; all 18 river-move, 162 day-state and 162 read-line cases pass. Morning readings return 1.1 at 08:00, rising with zero days since peak. Stubbed requests verify all three feeds and NRW’s tomorrow end date; tests exercise parameter matching, fallback and rollback. High falling freestone has exactly one high warning and no rising/flood line. Build check clean; independent review clean, zero findings.
 
-**Checks:** all three new wording unit tests pass; project build check reports `build OK`; independent review clean (0 findings). No live calls or browser checks. The 18 river-move and 162 day/read master cases cannot run until the files arrive.
-
-**Done differently:** only Task B completed because the required master files were missing.
+**Done differently:** initially only Task B could proceed; no remaining implementation deviation. No live calls or browser checks; Claude probes live afterwards.
 
 Credits this prompt used: not visible as a prompt-specific total.
-Credits remaining on the account: 30.90 at the check, not the final balance.
+Credits remaining on the account: 27.04 at the check, not the final balance.

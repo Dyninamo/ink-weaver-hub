@@ -45,7 +45,7 @@ const MPH_PER_MS = 2.23694;
 const LINE_ORDER = ['river_flood', 'river_rising', 'river_high', 'river_too_warm', 'boats_off', 'thunder', 'boats_warning',
   'could_rise_fast', 'river_warm_care', 'warm_stillwater', 'mark_edge', 'no_forecast'];
 const LINE_KIND: Record<string, DayLine['kind']> = {
-  river_flood: 'stop', river_rising: 'stop', river_high: 'stop', river_too_warm: 'stop', boats_off: 'stop', thunder: 'safety',
+  river_flood: 'stop', river_rising: 'warning', river_high: 'warning', river_too_warm: 'stop', boats_off: 'stop', thunder: 'safety',
   boats_warning: 'warning', could_rise_fast: 'warning', river_warm_care: 'warning', warm_stillwater: 'note',
   mark_edge: 'safety', no_forecast: 'note',
 };
@@ -182,8 +182,11 @@ export function dayState(raw: DayRaw, facts: DayFacts, bands: Bands): any {
   const condRiver = !!river && (river.basis === 'projection' || river.basis === 'rain_proxy');
   if (river && river.phase === 'spate') fired.river_flood = condRiver;
   if (river && river.phase === 'rising' && river.response === 'rain_fed') fired.river_rising = condRiver;
-  // a groundwater river (chalk, limestone) high or still rising: no flood stop, but not a day to wade (Nick 12-30)
-  if (river && (river.phase === 'high' || river.phase === 'rising') && river.response === 'groundwater') fired.river_high = condRiver;
+  // any river in its top tenth, rising or falling, and a groundwater river still rising: wading is more dangerous
+  // than usual, a warning and not a ban (Nick 2027-01-01)
+  if (river && !('river_flood' in fired) && !('river_rising' in fired)
+      && (river.gauge_band === 'high' || river.gauge_band === 'spate'
+        || (river.phase === 'rising' && river.response === 'groundwater'))) fired.river_high = condRiver;
   if (isRiver && wtBand === 'hot') fired.river_too_warm = water.source !== 'reading';
   if (boat === 'off') fired.boats_off = false;
   if (thunder === true) fired.thunder = false;
@@ -192,7 +195,7 @@ export function dayState(raw: DayRaw, facts: DayFacts, bands: Bands): any {
       && !(river && (river.phase === 'rising' || river.phase === 'spate'))) fired.could_rise_fast = true;
   if (isRiver && wtBand === 'care') fired.river_warm_care = water.source !== 'reading';
   if (!isRiver && wc != null && wc >= wt.warm_stillwater_line_from_c) fired.warm_stillwater = water.source !== 'reading';
-  // "mark the edge and watch it" is for a day you may wade: not beside a do-not-wade line (2026-12-30)
+  // "mark the edge and watch it" goes with every river day but a flood (beside the wading warnings since 2027-01-01)
   if (isRiver && !('river_flood' in fired) && !(river && river.wade === 'no')) fired.mark_edge = false;
   if (wBand == null && aBand == null && rBand == null) fired.no_forecast = false;
   const lines: DayLine[] = LINE_ORDER.filter(i => i in fired).map(i => ({ id: i, kind: LINE_KIND[i], conditional: fired[i] }));

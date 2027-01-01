@@ -5,7 +5,7 @@
 file is the one description of the advice screen. A change to the screen is made here first, then
 on the phone and in a Lovable prompt in the same piece of work.
 
-**338:** High/rising chalk or limestone water shows “High water” in the first safety lines, in stop style, without removing the plan. Do not show the edge-marking wading line when wading is “no”.
+**343 (supersedes 338):** High water on every river type, rising or falling, and rising water show wading warnings, not prohibitions. Show the edge-marking line alongside them; keep the fishing plan. The river card shows the latest reading and movement from three-hour blocks, not a seven-day difference.
 
 **340:** Read of the day is one sourced line per topic (river, rain, wind, light, air), chosen from the classified day and the family of water. No line is shown where the research supports none.
 

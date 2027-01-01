@@ -1866,7 +1866,7 @@
      "phase": "rising",
      "gauge_band": "high",
      "trend": "rising",
-     "wade": "no",
+     "wade": "care",
      "basis": "gauge",
      "as_of": null,
      "response": "rain_fed"
@@ -1883,7 +1883,12 @@
     "lines": [
      {
       "id": "river_rising",
-      "kind": "stop",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
       "conditional": false
      }
     ],
@@ -1964,7 +1969,7 @@
      "phase": "rising",
      "gauge_band": "high",
      "trend": "rising",
-     "wade": "no",
+     "wade": "care",
      "basis": "gauge",
      "as_of": null,
      "response": "groundwater"
@@ -1981,7 +1986,12 @@
     "lines": [
      {
       "id": "river_high",
-      "kind": "stop",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
       "conditional": false
      }
     ],
@@ -2063,7 +2073,7 @@
      "phase": "rising",
      "gauge_band": "high",
      "trend": "rising",
-     "wade": "no",
+     "wade": "care",
      "basis": "gauge",
      "as_of": null,
      "response": "rain_fed"
@@ -2080,7 +2090,12 @@
     "lines": [
      {
       "id": "river_rising",
-      "kind": "stop",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
       "conditional": false
      }
     ],
@@ -2162,7 +2177,7 @@
      "phase": "rising",
      "gauge_band": "high",
      "trend": "rising",
-     "wade": "no",
+     "wade": "care",
      "basis": "gauge",
      "as_of": null,
      "response": "rain_fed"
@@ -2179,7 +2194,12 @@
     "lines": [
      {
       "id": "river_rising",
-      "kind": "stop",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
       "conditional": false
      }
     ],
@@ -2436,7 +2456,7 @@
      "phase": "rising",
      "gauge_band": "high",
      "trend": "rising",
-     "wade": "no",
+     "wade": "care",
      "basis": "gauge",
      "as_of": null,
      "response": "groundwater"
@@ -2453,7 +2473,12 @@
     "lines": [
      {
       "id": "river_high",
-      "kind": "stop",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
       "conditional": false
      }
     ],
@@ -2801,7 +2826,7 @@
      "phase": "rising",
      "gauge_band": "high",
      "trend": "rising",
-     "wade": "no",
+     "wade": "care",
      "basis": "gauge",
      "as_of": null,
      "response": "groundwater"
@@ -2818,7 +2843,12 @@
     "lines": [
      {
       "id": "river_high",
-      "kind": "stop",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
       "conditional": false
      }
     ],
@@ -3267,7 +3297,7 @@
      "phase": "rising",
      "gauge_band": "high",
      "trend": "rising",
-     "wade": "no",
+     "wade": "care",
      "basis": "gauge",
      "as_of": null,
      "response": "groundwater"
@@ -3284,7 +3314,847 @@
     "lines": [
      {
       "id": "river_high",
-      "kind": "stop",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
+     }
+    ],
+    "unknown": []
+   }
+  },
+  {
+   "scenario": "spate_falling",
+   "raw": {
+    "date": "2027-07-15",
+    "wind_ms": 4.0,
+    "gust_ms": 8.0,
+    "wind_from": "SW",
+    "cloud_pct": 60,
+    "air_mean_c": 15.0,
+    "air_max_c": 19.0,
+    "air_min_c": 10.0,
+    "air_past5_mean_c": 15.0,
+    "rain_mm": 1,
+    "rain_7d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "thunder": false,
+    "water_c": 14.0,
+    "water_source": "model",
+    "water_capped": false,
+    "river": {
+     "gauge_band": "spate",
+     "trend": "falling",
+     "basis": "gauge"
+    }
+   },
+   "facts": {
+    "water_type_id": 1
+   },
+   "expect": {
+    "date": "2027-07-15",
+    "family": "small_stillwater",
+    "kind": "stillwater",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": null,
+     "source": "model",
+     "capped": false
+    },
+    "river": null,
+    "boat": null,
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": null
+    },
+    "lines": [],
+    "unknown": []
+   }
+  },
+  {
+   "scenario": "spate_falling",
+   "raw": {
+    "date": "2027-07-15",
+    "wind_ms": 4.0,
+    "gust_ms": 8.0,
+    "wind_from": "SW",
+    "cloud_pct": 60,
+    "air_mean_c": 15.0,
+    "air_max_c": 19.0,
+    "air_min_c": 10.0,
+    "air_past5_mean_c": 15.0,
+    "rain_mm": 1,
+    "rain_7d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "thunder": false,
+    "water_c": 14.0,
+    "water_source": "model",
+    "water_capped": false,
+    "river": {
+     "gauge_band": "spate",
+     "trend": "falling",
+     "basis": "gauge"
+    }
+   },
+   "facts": {
+    "water_type_id": 2
+   },
+   "expect": {
+    "date": "2027-07-15",
+    "family": "reservoir",
+    "kind": "stillwater",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": null,
+     "source": "model",
+     "capped": false
+    },
+    "river": null,
+    "boat": "ok",
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": null
+    },
+    "lines": [],
+    "unknown": []
+   }
+  },
+  {
+   "scenario": "spate_falling",
+   "raw": {
+    "date": "2027-07-15",
+    "wind_ms": 4.0,
+    "gust_ms": 8.0,
+    "wind_from": "SW",
+    "cloud_pct": 60,
+    "air_mean_c": 15.0,
+    "air_max_c": 19.0,
+    "air_min_c": 10.0,
+    "air_past5_mean_c": 15.0,
+    "rain_mm": 1,
+    "rain_7d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "thunder": false,
+    "water_c": 14.0,
+    "water_source": "model",
+    "water_capped": false,
+    "river": {
+     "gauge_band": "spate",
+     "trend": "falling",
+     "basis": "gauge"
+    }
+   },
+   "facts": {
+    "water_type_id": 3
+   },
+   "expect": {
+    "date": "2027-07-15",
+    "family": "river_freestone",
+    "kind": "river",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": "warm",
+     "source": "model",
+     "capped": false
+    },
+    "river": {
+     "phase": "high",
+     "gauge_band": "spate",
+     "trend": "falling",
+     "wade": "care",
+     "basis": "gauge",
+     "as_of": null,
+     "response": "rain_fed"
+    },
+    "boat": null,
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": "river high"
+    },
+    "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
+     }
+    ],
+    "unknown": []
+   }
+  },
+  {
+   "scenario": "spate_falling",
+   "raw": {
+    "date": "2027-07-15",
+    "wind_ms": 4.0,
+    "gust_ms": 8.0,
+    "wind_from": "SW",
+    "cloud_pct": 60,
+    "air_mean_c": 15.0,
+    "air_max_c": 19.0,
+    "air_min_c": 10.0,
+    "air_past5_mean_c": 15.0,
+    "rain_mm": 1,
+    "rain_7d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "thunder": false,
+    "water_c": 14.0,
+    "water_source": "model",
+    "water_capped": false,
+    "river": {
+     "gauge_band": "spate",
+     "trend": "falling",
+     "basis": "gauge"
+    }
+   },
+   "facts": {
+    "water_type_id": 4
+   },
+   "expect": {
+    "date": "2027-07-15",
+    "family": "river_chalk",
+    "kind": "river",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": "warm",
+     "source": "model",
+     "capped": false
+    },
+    "river": {
+     "phase": "fining_down",
+     "gauge_band": "high",
+     "trend": "falling",
+     "wade": "care",
+     "basis": "gauge",
+     "as_of": null,
+     "response": "groundwater"
+    },
+    "boat": null,
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": "river falling"
+    },
+    "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
+     }
+    ],
+    "unknown": []
+   }
+  },
+  {
+   "scenario": "spate_falling",
+   "raw": {
+    "date": "2027-07-15",
+    "wind_ms": 4.0,
+    "gust_ms": 8.0,
+    "wind_from": "SW",
+    "cloud_pct": 60,
+    "air_mean_c": 15.0,
+    "air_max_c": 19.0,
+    "air_min_c": 10.0,
+    "air_past5_mean_c": 15.0,
+    "rain_mm": 1,
+    "rain_7d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "thunder": false,
+    "water_c": 14.0,
+    "water_source": "model",
+    "water_capped": false,
+    "river": {
+     "gauge_band": "spate",
+     "trend": "falling",
+     "basis": "gauge"
+    }
+   },
+   "facts": {
+    "water_type_id": 5
+   },
+   "expect": {
+    "date": "2027-07-15",
+    "family": "river_spate",
+    "kind": "river",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": "warm",
+     "source": "model",
+     "capped": false
+    },
+    "river": {
+     "phase": "high",
+     "gauge_band": "spate",
+     "trend": "falling",
+     "wade": "care",
+     "basis": "gauge",
+     "as_of": null,
+     "response": "rain_fed"
+    },
+    "boat": null,
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": "river high"
+    },
+    "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
+     }
+    ],
+    "unknown": []
+   }
+  },
+  {
+   "scenario": "spate_falling",
+   "raw": {
+    "date": "2027-07-15",
+    "wind_ms": 4.0,
+    "gust_ms": 8.0,
+    "wind_from": "SW",
+    "cloud_pct": 60,
+    "air_mean_c": 15.0,
+    "air_max_c": 19.0,
+    "air_min_c": 10.0,
+    "air_past5_mean_c": 15.0,
+    "rain_mm": 1,
+    "rain_7d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "thunder": false,
+    "water_c": 14.0,
+    "water_source": "model",
+    "water_capped": false,
+    "river": {
+     "gauge_band": "spate",
+     "trend": "falling",
+     "basis": "gauge"
+    }
+   },
+   "facts": {
+    "water_type_id": 6
+   },
+   "expect": {
+    "date": "2027-07-15",
+    "family": "river_limestone",
+    "kind": "river",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": "warm",
+     "source": "model",
+     "capped": false
+    },
+    "river": {
+     "phase": "high",
+     "gauge_band": "spate",
+     "trend": "falling",
+     "wade": "care",
+     "basis": "gauge",
+     "as_of": null,
+     "response": "rain_fed"
+    },
+    "boat": null,
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": "river high"
+    },
+    "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
+     }
+    ],
+    "unknown": []
+   }
+  },
+  {
+   "scenario": "spate_falling",
+   "raw": {
+    "date": "2027-07-15",
+    "wind_ms": 4.0,
+    "gust_ms": 8.0,
+    "wind_from": "SW",
+    "cloud_pct": 60,
+    "air_mean_c": 15.0,
+    "air_max_c": 19.0,
+    "air_min_c": 10.0,
+    "air_past5_mean_c": 15.0,
+    "rain_mm": 1,
+    "rain_7d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "thunder": false,
+    "water_c": 14.0,
+    "water_source": "model",
+    "water_capped": false,
+    "river": {
+     "gauge_band": "spate",
+     "trend": "falling",
+     "basis": "gauge"
+    }
+   },
+   "facts": {
+    "water_type_id": 7
+   },
+   "expect": {
+    "date": "2027-07-15",
+    "family": "loch",
+    "kind": "stillwater",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": null,
+     "source": "model",
+     "capped": false
+    },
+    "river": null,
+    "boat": "ok",
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": null
+    },
+    "lines": [],
+    "unknown": []
+   }
+  },
+  {
+   "scenario": "spate_falling",
+   "raw": {
+    "date": "2027-07-15",
+    "wind_ms": 4.0,
+    "gust_ms": 8.0,
+    "wind_from": "SW",
+    "cloud_pct": 60,
+    "air_mean_c": 15.0,
+    "air_max_c": 19.0,
+    "air_min_c": 10.0,
+    "air_past5_mean_c": 15.0,
+    "rain_mm": 1,
+    "rain_7d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "thunder": false,
+    "water_c": 14.0,
+    "water_source": "model",
+    "water_capped": false,
+    "river": {
+     "gauge_band": "spate",
+     "trend": "falling",
+     "basis": "gauge"
+    }
+   },
+   "facts": {
+    "water_type_id": 2,
+    "boats": false
+   },
+   "expect": {
+    "date": "2027-07-15",
+    "family": "reservoir",
+    "kind": "stillwater",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": null,
+     "source": "model",
+     "capped": false
+    },
+    "river": null,
+    "boat": null,
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": null
+    },
+    "lines": [],
+    "unknown": []
+   }
+  },
+  {
+   "scenario": "spate_falling",
+   "raw": {
+    "date": "2027-07-15",
+    "wind_ms": 4.0,
+    "gust_ms": 8.0,
+    "wind_from": "SW",
+    "cloud_pct": 60,
+    "air_mean_c": 15.0,
+    "air_max_c": 19.0,
+    "air_min_c": 10.0,
+    "air_past5_mean_c": 15.0,
+    "rain_mm": 1,
+    "rain_7d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "thunder": false,
+    "water_c": 14.0,
+    "water_source": "model",
+    "water_capped": false,
+    "river": {
+     "gauge_band": "spate",
+     "trend": "falling",
+     "basis": "gauge"
+    }
+   },
+   "facts": {
+    "water_type_id": 6,
+    "response": "groundwater"
+   },
+   "expect": {
+    "date": "2027-07-15",
+    "family": "river_limestone",
+    "kind": "river",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": "warm",
+     "source": "model",
+     "capped": false
+    },
+    "river": {
+     "phase": "fining_down",
+     "gauge_band": "high",
+     "trend": "falling",
+     "wade": "care",
+     "basis": "gauge",
+     "as_of": null,
+     "response": "groundwater"
+    },
+    "boat": null,
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": "river falling"
+    },
+    "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
       "conditional": false
      }
     ],
@@ -3527,7 +4397,7 @@
      "phase": "fining_down",
      "gauge_band": "high",
      "trend": "falling",
-     "wade": "edges_only",
+     "wade": "care",
      "basis": "projection",
      "as_of": null,
      "response": "rain_fed"
@@ -3542,6 +4412,11 @@
      "river_state": "river falling"
     },
     "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": true
+     },
      {
       "id": "mark_edge",
       "kind": "safety",
@@ -3623,7 +4498,7 @@
      "phase": "fining_down",
      "gauge_band": "high",
      "trend": "falling",
-     "wade": "edges_only",
+     "wade": "care",
      "basis": "projection",
      "as_of": null,
      "response": "groundwater"
@@ -3638,6 +4513,11 @@
      "river_state": "river falling"
     },
     "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": true
+     },
      {
       "id": "mark_edge",
       "kind": "safety",
@@ -3719,7 +4599,7 @@
      "phase": "fining_down",
      "gauge_band": "high",
      "trend": "falling",
-     "wade": "edges_only",
+     "wade": "care",
      "basis": "projection",
      "as_of": null,
      "response": "rain_fed"
@@ -3734,6 +4614,11 @@
      "river_state": "river falling"
     },
     "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": true
+     },
      {
       "id": "mark_edge",
       "kind": "safety",
@@ -3815,7 +4700,7 @@
      "phase": "fining_down",
      "gauge_band": "high",
      "trend": "falling",
-     "wade": "edges_only",
+     "wade": "care",
      "basis": "projection",
      "as_of": null,
      "response": "rain_fed"
@@ -3830,6 +4715,11 @@
      "river_state": "river falling"
     },
     "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": true
+     },
      {
       "id": "mark_edge",
       "kind": "safety",
@@ -4077,7 +4967,7 @@
      "phase": "fining_down",
      "gauge_band": "high",
      "trend": "falling",
-     "wade": "edges_only",
+     "wade": "care",
      "basis": "projection",
      "as_of": null,
      "response": "groundwater"
@@ -4092,6 +4982,11 @@
      "river_state": "river falling"
     },
     "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": true
+     },
      {
       "id": "mark_edge",
       "kind": "safety",
@@ -5142,7 +6037,7 @@
      "phase": "rising",
      "gauge_band": null,
      "trend": null,
-     "wade": "no",
+     "wade": "care",
      "basis": "rain_proxy",
      "as_of": null,
      "response": "rain_fed"
@@ -5159,8 +6054,13 @@
     "lines": [
      {
       "id": "river_rising",
-      "kind": "stop",
+      "kind": "warning",
       "conditional": true
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
      }
     ],
     "unknown": []
@@ -5333,7 +6233,7 @@
      "phase": "rising",
      "gauge_band": null,
      "trend": null,
-     "wade": "no",
+     "wade": "care",
      "basis": "rain_proxy",
      "as_of": null,
      "response": "rain_fed"
@@ -5350,8 +6250,13 @@
     "lines": [
      {
       "id": "river_rising",
-      "kind": "stop",
+      "kind": "warning",
       "conditional": true
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
      }
     ],
     "unknown": []
@@ -5428,7 +6333,7 @@
      "phase": "rising",
      "gauge_band": null,
      "trend": null,
-     "wade": "no",
+     "wade": "care",
      "basis": "rain_proxy",
      "as_of": null,
      "response": "rain_fed"
@@ -5445,8 +6350,13 @@
     "lines": [
      {
       "id": "river_rising",
-      "kind": "stop",
+      "kind": "warning",
       "conditional": true
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
      }
     ],
     "unknown": []

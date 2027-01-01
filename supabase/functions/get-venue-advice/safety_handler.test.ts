@@ -83,7 +83,7 @@ Deno.test('333 handler: flood and model-hot river stop all plans/read text; risi
   const rising = await run({type:3,rc:{band_source:'test',band:'high',projected_trend:'rising'}});
   assertEquals(rising.tactical_plan.length,2); assertEquals(rising.day_state.rule_bands.river_state,'river high');
   assertEquals(rising.safety_lines[0].id,'river_rising');
-  assert(!rising.safety_lines.some((l:any)=>l.id==='mark_edge'));
+  assert(rising.safety_lines.some((l:any)=>l.id==='mark_edge'));
 });
 Deno.test('333 handler: closure, closed day and migratory-only day suppress safety and plans', async()=>{
   const shut = await run({facts:{closure:'{"text":"Closed permanently"}'},weather:{wind_mean_ms:12,wind_max_ms:13}});
@@ -132,13 +132,13 @@ Deno.test('336 handler: unknown weather retains identical seasonal content apart
   assertEquals(on,off);
 });
 
-Deno.test('338 handler: high/rising chalk stops wading, not the plan', async()=>{
+Deno.test('343 handler: high/rising chalk warns about wading, retaining the plan', async()=>{
   for (const type of [4]) for (const trend of ['steady','rising']) {
     const a = await run({type,facts:{kind:type===4?'river_chalk':'river_limestone'},rc:{band_source:'test',band:'high',projected_trend:trend}});
-    assertEquals(a.day_state.river.wade,'no');
+    assertEquals(a.day_state.river.wade,'care');
     assertEquals(a.safety_lines[0].id,'river_high');
-    assertEquals(a.safety_lines[0].kind,'stop');
-    assert(!a.safety_lines.some((l:any)=>l.id==='mark_edge'));
+    assertEquals(a.safety_lines[0].kind,'warning');
+    assert(a.safety_lines.some((l:any)=>l.id==='mark_edge'));
     assertEquals(a.tactical_plan.length,2);
     assertEquals(a.plan_message,null);
   }
@@ -148,6 +148,7 @@ Deno.test('339 handler: reads venue response from existing facts row', async()=>
   for (const [type,response,id] of [[6,'groundwater','river_high'],[6,null,'river_rising'],[4,null,'river_high']]) {
     const a = await run({type,facts:{response},rc:{band_source:'test',band:'high',projected_trend:'rising'}});
     assertEquals(a.safety_lines[0].id,id);
+    assertEquals(a.safety_lines[0].kind,'warning');
     assert(!a.safety_lines.some((l:any)=>l.id===(id==='river_high'?'river_rising':'river_high')));
     assertEquals(a.tactical_plan.length,2);
   }

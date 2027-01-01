@@ -1,7 +1,7 @@
 # Roadmap
 
-- [x] 343 Task B: three river-advice sentences updated and regression-tested.
-- [ ] 343 Tasks A/C: waiting for Claude’s nine master files in `lovable instructions/343_files/`; then wire, test and deploy trend and wading changes.
+- [x] 343: all nine master files copied unchanged; latest readings, three-hour trends, NRW tomorrow end date and wading warnings applied; 350 server / 466 app tests pass, review clean; both services deployed.
+- [ ] 343 external: Claude probes live river cards and warnings.
 
 - [x] 342: day sizes cover the card's own fly list; changed plan rows named without times; tested, deployed, response written.
 - [ ] 342 external: Claude probes live.

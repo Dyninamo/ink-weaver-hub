@@ -16,6 +16,10 @@ import { resolveTestInputs, TestInputError } from "../_shared/test_inputs.ts";
 
 import { gaugeBand, adviceBandOf, GAUGE_BAND_TEXT, type GaugeBand } from "./bands.ts";
 
+import { summariseSeries, type RiverSeries } from "../_shared/river_series.ts";
+import { riverMove } from "../_shared/river_move.ts";
+
+const RIVER_MOVE_V13 = true; // 343 rollback: old trend and flow-first driver; latest readings stay.
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_CANDIDATES = 3;
 const MAX_DISTANCE_KM = 30;
@@ -23,13 +27,7 @@ const MAX_MEASURES_PER_PARAM = 3;
 
 type Json = Record<string, unknown>;
 
-interface SeriesSummary {
-  latest_value: number | null;
-  latest_date: string | null;
-  delta_7d: number | null;
-  n_days: number;
-  unit?: string;
-}
+type SeriesSummary = RiverSeries & { unit?: string };
 
 // The Environment Agency API answers 403 to the Edge Runtime's default
 // "Deno/2.1.4" user agent (prompt 254). Name ourselves on every request.
@@ -133,28 +131,9 @@ async function fetchEASeries(hydrologyId: string): Promise<SeriesResult> {
         const j = await r.json();
         const items: { dateTime: string; value: number }[] = (j.items ?? [])
           .filter((it: { value: unknown }) => typeof it.value === "number");
-        // bucket to daily mean
-        const byDay = new Map<string, { sum: number; n: number }>();
-        for (const it of items) {
-          const day = it.dateTime.slice(0, 10);
-          const cur = byDay.get(day) ?? { sum: 0, n: 0 };
-          cur.sum += it.value;
-          cur.n += 1;
-          byDay.set(day, cur);
-        }
-        const series = [...byDay.entries()]
-          .map(([d, v]) => ({ d, v: v.sum / v.n }))
-          .sort((a, b) => (a.d < b.d ? -1 : 1));
-        if (series.length === 0) continue; // empty is not an error: next measure
-        const latest = series[series.length - 1];
-        const sevenBack = series.length >= 8 ? series[series.length - 8].v : null;
-        out[param] = {
-          latest_value: latest.v,
-          latest_date: latest.d,
-          delta_7d: sevenBack !== null ? latest.v - sevenBack : null,
-          n_days: series.length,
-          unit: m.unitName ?? (param === "level" ? "m" : "m³/s"),
-        };
+        const series = summariseSeries(items);
+        if (!series) continue; // empty is not an error: next measure
+        out[param] = { ...series, unit: m.unitName ?? (param === "level" ? "m" : "m³/s") };
         break; // this parameter is done
       } catch (e) {
         console.warn("EA readings fetch failed", m["@id"], String(e));
@@ -167,8 +146,7 @@ async function fetchEASeries(hydrologyId: string): Promise<SeriesResult> {
 
 // ---------- EA flood monitoring (live) ----------
 // Prompt 256. Only river stage counts as a level: downstream stage, tidal level
-// and groundwater are different things. Readings are bucketed to daily means,
-// the same way fetchEASeries does it.
+// and groundwater are different things. Readings use the shared instantaneous series summary.
 async function fetchFloodMonSeries(floodMonId: string): Promise<SeriesResult> {
   const out: SeriesResult = { errored: false };
   const since = `${daysAgo(14)}T00:00:00Z`;
@@ -197,28 +175,10 @@ async function fetchFloodMonSeries(floodMonId: string): Promise<SeriesResult> {
       .sort((a, b) => Number(!/-i-/.test(a)) - Number(!/-i-/.test(b)));
     const m = measures[0];
     if (!m) continue;
-    const byDay = new Map<string, { sum: number; n: number }>();
-    for (const it of items) {
-      if (it.measure !== m || typeof it.value !== "number") continue;
-      const day = it.dateTime.slice(0, 10);
-      const cur = byDay.get(day) ?? { sum: 0, n: 0 };
-      cur.sum += it.value;
-      cur.n += 1;
-      byDay.set(day, cur);
-    }
-    const series = [...byDay.entries()]
-      .map(([d, v]) => ({ d, v: v.sum / v.n }))
-      .sort((a, b) => (a.d < b.d ? -1 : 1));
-    if (series.length === 0) continue;
-    const latest = series[series.length - 1];
-    const sevenBack = series.length >= 8 ? series[series.length - 8].v : null;
-    out[param] = {
-      latest_value: latest.v,
-      latest_date: latest.d,
-      delta_7d: sevenBack !== null ? latest.v - sevenBack : null,
-      n_days: series.length,
-      unit: param === "level" ? "m" : "m³/s",
-    };
+    const series = summariseSeries(items.filter((it) => it.measure === m && typeof it.value === "number")
+      .map((it) => ({ dateTime: it.dateTime, value: it.value as number })));
+    if (!series) continue;
+    out[param] = { ...series, unit: param === "level" ? "m" : "m³/s" };
   }
   return out;
 }
@@ -256,7 +216,7 @@ async function fetchNRWSeries(
   const out: SeriesResult = { errored: false };
   if (!parameterIds) return out;
   const from = daysAgo(14);
-  const to = daysAgo(0);
+  const to = daysAgo(-1);
   for (const param of ["level", "flow"] as const) {
     const pid = parameterIds[param];
     if (pid === undefined || pid === null) continue;
@@ -282,27 +242,9 @@ async function fetchNRWSeries(
         }
       }
       if (points.length === 0) continue;
-      const byDay = new Map<string, { sum: number; n: number }>();
-      for (const it of points) {
-        const day = it.dateTime.slice(0, 10);
-        const cur = byDay.get(day) ?? { sum: 0, n: 0 };
-        cur.sum += it.value;
-        cur.n += 1;
-        byDay.set(day, cur);
-      }
-      const series = [...byDay.entries()]
-        .map(([d, v]) => ({ d, v: v.sum / v.n }))
-        .sort((a, b) => (a.d < b.d ? -1 : 1));
-      if (series.length === 0) continue;
-      const latest = series[series.length - 1];
-      const sevenBack = series.length >= 8 ? series[series.length - 8].v : null;
-      out[param] = {
-        latest_value: latest.v,
-        latest_date: latest.d,
-        delta_7d: sevenBack !== null ? latest.v - sevenBack : null,
-        n_days: series.length,
-        unit: param === "level" ? "m" : "m³/s",
-      };
+      const series = summariseSeries(points);
+      if (!series) continue;
+      out[param] = { ...series, unit: param === "level" ? "m" : "m³/s" };
     } catch (e) {
       console.warn("NRW fetch failed", pid, String(e));
       out.errored = true;
@@ -775,11 +717,18 @@ serve(async (req) => {
     // 3. Precip
     const precip = await fetchPrecip(supabase, lat, lon, date);
 
-    // 4. Inference — driver = flow if present else level
-    const driver = chosen.flow ?? chosen.level ?? null;
-    const driverKind: "level" | "flow" = chosen.flow ? "flow" : "level";
+    // 343: percentiles apply only to their named series; that series drives movement when available.
+    const movement = (series: SeriesSummary, kind: "level" | "flow") => {
+      const matches = gbRow?.parameter === (kind === "flow" ? "flow_m3s" : "level_m");
+      return riverMove(series.blocks, kind, matches ? gbRow.p25 : null, matches ? gbRow.p75 : null);
+    };
+    const preferredKind = gbRow?.parameter === "flow_m3s" ? "flow" : gbRow?.parameter === "level_m" ? "level" : null;
+    const driverKind: "level" | "flow" = RIVER_MOVE_V13 && preferredKind && chosen[preferredKind]
+      ? preferredKind : chosen.flow ? "flow" : "level";
+    const driver = chosen[driverKind] ?? null;
+    const driverMove = driver ? movement(driver, driverKind) : null;
     const current = driver
-      ? trendOf(driver.delta_7d, driver.latest_value, driverKind)
+      ? RIVER_MOVE_V13 ? driverMove!.trend : trendOf(driver.delta_7d, driver.latest_value, driverKind)
       : "steady";
     const todayIso = isoDate(new Date());
     const horizonDays = date > todayIso
@@ -802,24 +751,28 @@ serve(async (req) => {
         level: {
           latest: chosen.level.latest_value,
           latest_date: chosen.level.latest_date, // prompt 258: "YYYY-MM-DD", the day of the latest reading
+          latest_time: chosen.level.latest_time,
           unit: chosen.level.unit ?? "m",
           delta_7d: chosen.level.delta_7d,
-          trend: trendOf(chosen.level.delta_7d, chosen.level.latest_value, "level"),
+          trend: RIVER_MOVE_V13 ? movement(chosen.level, "level").trend : trendOf(chosen.level.delta_7d, chosen.level.latest_value, "level"),
         },
       }),
       ...(chosen.flow && {
         flow: {
           latest: chosen.flow.latest_value,
           latest_date: chosen.flow.latest_date, // prompt 258
+          latest_time: chosen.flow.latest_time,
           unit: chosen.flow.unit ?? "m³/s",
           delta_7d: chosen.flow.delta_7d,
-          trend: trendOf(chosen.flow.delta_7d, chosen.flow.latest_value, "flow"),
+          trend: RIVER_MOVE_V13 ? movement(chosen.flow, "flow").trend : trendOf(chosen.flow.delta_7d, chosen.flow.latest_value, "flow"),
         },
       }),
       recent_rain_mm_7d: precip.recent_rain_mm_7d,
       days_since_rain: precip.days_since_rain,
       forecast_rain_mm_ahead: precip.forecast_rain_mm_ahead,
       projected_trend: projected,
+      stage: driverMove?.stage ?? null,
+      days_since_peak: driverMove?.days_since_peak ?? null,
       state_label: label,
       advice,
     };

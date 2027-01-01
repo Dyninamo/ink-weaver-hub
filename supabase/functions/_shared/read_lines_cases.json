@@ -558,7 +558,7 @@
       ]
      },
      "fresh": {
-      "text": "A fresh of slightly coloured water is good water, often better than normal: fish the softer edges and seams a little deeper and slower, with wets, spiders or nymphs.",
+      "text": "Up a little, perhaps coloured: fishable, if usually a little below a normal day. Fish the softer edges and seams deeper and slower, with wets, spiders or nymphs.",
       "grade": "consensus",
       "refs": [
        "freestone_water:FW5",
@@ -581,7 +581,7 @@
       ]
      },
      "fining_down": {
-      "text": "The best of it: as the river drops and clears, fish move back into their lanes. Start with nymphs at the edges and seams, then spiders, then dries.",
+      "text": "Dropping but still high: improving, not yet at its best. Start with nymphs at the edges and seams, then spiders, then dries as it nears its normal height.",
       "grade": "consensus",
       "refs": [
        "freestone_water:FW12",
@@ -912,7 +912,7 @@
       ]
      },
      "fresh": {
-      "text": "A slight, beery colour is often better than low and clear: fish are bolder, so fish wet fly and nymph a little deeper and slower in the normal lies.",
+      "text": "Up a little, perhaps with a beery colour: fishable, about like a normal day. Fish wet fly and nymph a little deeper and slower in the normal lies.",
       "grade": "consensus",
       "refs": [
        "spate_water:SP26",
@@ -935,7 +935,7 @@
       ]
      },
      "fining_down": {
-      "text": "The best of it: once it peaks and the colour starts to go, fish all day, edges and pool tails first, then out towards the main stream.",
+      "text": "Dropping but still high: improving, not yet at its best. Fish the edges and pool tails first, then out towards the main stream as it nears its normal height.",
       "grade": "consensus",
       "refs": [
        "spate_water:SP1",
@@ -2738,7 +2738,7 @@
      "phase": "rising",
      "gauge_band": "high",
      "trend": "rising",
-     "wade": "no",
+     "wade": "care",
      "basis": "gauge",
      "as_of": null,
      "response": "rain_fed"
@@ -2755,7 +2755,12 @@
     "lines": [
      {
       "id": "river_rising",
-      "kind": "stop",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
       "conditional": false
      }
     ],
@@ -2835,7 +2840,7 @@
      "phase": "rising",
      "gauge_band": "high",
      "trend": "rising",
-     "wade": "no",
+     "wade": "care",
      "basis": "gauge",
      "as_of": null,
      "response": "groundwater"
@@ -2852,7 +2857,12 @@
     "lines": [
      {
       "id": "river_high",
-      "kind": "stop",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
       "conditional": false
      }
     ],
@@ -2918,7 +2928,7 @@
      "phase": "rising",
      "gauge_band": "high",
      "trend": "rising",
-     "wade": "no",
+     "wade": "care",
      "basis": "gauge",
      "as_of": null,
      "response": "rain_fed"
@@ -2935,7 +2945,12 @@
     "lines": [
      {
       "id": "river_rising",
-      "kind": "stop",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
       "conditional": false
      }
     ],
@@ -3016,7 +3031,7 @@
      "phase": "rising",
      "gauge_band": "high",
      "trend": "rising",
-     "wade": "no",
+     "wade": "care",
      "basis": "gauge",
      "as_of": null,
      "response": "rain_fed"
@@ -3033,7 +3048,12 @@
     "lines": [
      {
       "id": "river_rising",
-      "kind": "stop",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
       "conditional": false
      }
     ],
@@ -3573,7 +3593,7 @@
      "phase": "rising",
      "gauge_band": "high",
      "trend": "rising",
-     "wade": "no",
+     "wade": "care",
      "basis": "gauge",
      "as_of": null,
      "response": "groundwater"
@@ -3590,7 +3610,12 @@
     "lines": [
      {
       "id": "river_high",
-      "kind": "stop",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
       "conditional": false
      }
     ],
@@ -3942,6 +3967,706 @@
    ]
   },
   {
+   "scenario": "spate_falling",
+   "facts": {
+    "water_type_id": 1,
+    "boats": null
+   },
+   "boat": false,
+   "state": {
+    "date": "2027-07-15",
+    "family": "small_stillwater",
+    "kind": "stillwater",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": null,
+     "source": "model",
+     "capped": false
+    },
+    "river": null,
+    "boat": null,
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": null
+    },
+    "lines": [],
+    "unknown": []
+   },
+   "expect": [
+    {
+     "topic": "wind",
+     "band": "light",
+     "text": "A light ripple usually gives the most consistent sport: fish are less spooky under it. Fish across the wind and let the ripple swing the flies round."
+    }
+   ]
+  },
+  {
+   "scenario": "spate_falling",
+   "facts": {
+    "water_type_id": 2,
+    "boats": null
+   },
+   "boat": false,
+   "state": {
+    "date": "2027-07-15",
+    "family": "reservoir",
+    "kind": "stillwater",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": null,
+     "source": "model",
+     "capped": false
+    },
+    "river": null,
+    "boat": "ok",
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": null
+    },
+    "lines": [],
+    "unknown": []
+   },
+   "expect": [
+    {
+     "topic": "wind",
+     "band": "light",
+     "text": "A light ripple hides leader and angler, so fish take confidently. Fish buzzers or nymphs near-static on a floating line and let the breeze swing them round."
+    },
+    {
+     "topic": "air",
+     "band": "mild",
+     "text": "Mild air is part of the experts' ideal day: with cloud and a steady breeze fish are usually high and spread. Brighter, calmer or colder moves them deeper."
+    }
+   ]
+  },
+  {
+   "scenario": "spate_falling",
+   "facts": {
+    "water_type_id": 2,
+    "boats": true
+   },
+   "boat": true,
+   "state": {
+    "date": "2027-07-15",
+    "family": "reservoir",
+    "kind": "stillwater",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": null,
+     "source": "model",
+     "capped": false
+    },
+    "river": null,
+    "boat": "ok",
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": null
+    },
+    "lines": [],
+    "unknown": []
+   },
+   "expect": [
+    {
+     "topic": "wind",
+     "band": "light",
+     "text": "The best breeze for drifting: boat broadside, drogue out, a team of three, short casts downwind. Fish the lift and the hang."
+    },
+    {
+     "topic": "air",
+     "band": "mild",
+     "text": "Mild air is part of the experts' ideal day: with cloud and a steady breeze fish are usually high and spread. Brighter, calmer or colder moves them deeper."
+    }
+   ]
+  },
+  {
+   "scenario": "spate_falling",
+   "facts": {
+    "water_type_id": 3,
+    "boats": null
+   },
+   "boat": false,
+   "state": {
+    "date": "2027-07-15",
+    "family": "river_freestone",
+    "kind": "river",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": "warm",
+     "source": "model",
+     "capped": false
+    },
+    "river": {
+     "phase": "high",
+     "gauge_band": "spate",
+     "trend": "falling",
+     "wade": "care",
+     "basis": "gauge",
+     "as_of": null,
+     "response": "rain_fed"
+    },
+    "boat": null,
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": "river high"
+    },
+    "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
+     }
+    ],
+    "unknown": []
+   },
+   "expect": [
+    {
+     "topic": "river",
+     "band": "high",
+     "text": "High water packs the fish into the soft water: fish from the bank with a short line, slow and deep in slack margins, inside bends and eddies, close in."
+    },
+    {
+     "topic": "rain",
+     "band": "light",
+     "text": "A soft day of drizzle or light showers often fishes well, with good hatches: fish dry fly and emerger, and spiders between."
+    },
+    {
+     "topic": "wind",
+     "band": "light",
+     "text": "A light breeze ripples the surface and usually makes the fish easier: fish the ruffled glides and riffles with a dry that sits up and shows on broken water."
+    },
+    {
+     "topic": "air",
+     "band": "mild",
+     "text": "Mild weather usually widens the window from mid-morning to late afternoon: fish dry fly and spiders upstream, or a nymph under a dry in the riffles."
+    }
+   ]
+  },
+  {
+   "scenario": "spate_falling",
+   "facts": {
+    "water_type_id": 4,
+    "boats": null
+   },
+   "boat": false,
+   "state": {
+    "date": "2027-07-15",
+    "family": "river_chalk",
+    "kind": "river",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": "warm",
+     "source": "model",
+     "capped": false
+    },
+    "river": {
+     "phase": "fining_down",
+     "gauge_band": "high",
+     "trend": "falling",
+     "wade": "care",
+     "basis": "gauge",
+     "as_of": null,
+     "response": "groundwater"
+    },
+    "boat": null,
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": "river falling"
+    },
+    "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
+     }
+    ],
+    "unknown": []
+   },
+   "expect": [
+    {
+     "topic": "river",
+     "band": "fining_down",
+     "text": "The best of it: as the river drops and clears, fish the edges and slacks with a bigger, bulkier fly the fish can find."
+    },
+    {
+     "topic": "rain",
+     "band": "light",
+     "text": "Light rain usually helps: cloud and damp bring the olives on and the river is unchanged. Fish through the showers with an emerger or low-riding fly."
+    },
+    {
+     "topic": "wind",
+     "band": "light",
+     "text": "A light breeze barely hides you, so concealment still decides the day: usually a long leader and small, sparse flies."
+    }
+   ]
+  },
+  {
+   "scenario": "spate_falling",
+   "facts": {
+    "water_type_id": 5,
+    "boats": null
+   },
+   "boat": false,
+   "state": {
+    "date": "2027-07-15",
+    "family": "river_spate",
+    "kind": "river",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": "warm",
+     "source": "model",
+     "capped": false
+    },
+    "river": {
+     "phase": "high",
+     "gauge_band": "spate",
+     "trend": "falling",
+     "wade": "care",
+     "basis": "gauge",
+     "as_of": null,
+     "response": "rain_fed"
+    },
+    "boat": null,
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": "river high"
+    },
+    "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
+     }
+    ],
+    "unknown": []
+   },
+   "expect": [
+    {
+     "topic": "river",
+     "band": "high",
+     "text": "High water puts the trout close in: fish from your own bank with a short line, covering each slack, crease and eddy beside the main push before moving on."
+    },
+    {
+     "topic": "rain",
+     "band": "light",
+     "text": "On a showery day fly often comes off in the bright spells between showers: keep a dry ready for risers, and fish a nymph between times."
+    },
+    {
+     "topic": "wind",
+     "band": "light",
+     "text": "A light breeze ripples the surface and usually makes the fish easier: fish the ruffled glides and riffles with a dry that sits up and shows on broken water."
+    },
+    {
+     "topic": "air",
+     "band": "mild",
+     "text": "Mild weather usually widens the window from mid-morning to late afternoon: fish dry fly and spiders upstream, or a nymph under a dry in the riffles."
+    }
+   ]
+  },
+  {
+   "scenario": "spate_falling",
+   "facts": {
+    "water_type_id": 6,
+    "boats": null
+   },
+   "boat": false,
+   "state": {
+    "date": "2027-07-15",
+    "family": "river_limestone",
+    "kind": "river",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": "warm",
+     "source": "model",
+     "capped": false
+    },
+    "river": {
+     "phase": "high",
+     "gauge_band": "spate",
+     "trend": "falling",
+     "wade": "care",
+     "basis": "gauge",
+     "as_of": null,
+     "response": "rain_fed"
+    },
+    "boat": null,
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": "river high"
+    },
+    "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": false
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
+     }
+    ],
+    "unknown": []
+   },
+   "expect": [
+    {
+     "topic": "river",
+     "band": "high",
+     "text": "Fish from the bank, out of the main push: slacks, creases, inside bends and your own edge. Use a bigger, heavier fly on short casts to reach the fish."
+    },
+    {
+     "topic": "rain",
+     "band": "light",
+     "text": "Light rain is often the best of the day: fly comes off between the showers, so keep a dry ready for risers and nymph between times."
+    },
+    {
+     "topic": "wind",
+     "band": "light",
+     "text": "Match the dry to the surface: a bigger, more visible fly where the breeze breaks the water, a sparse small one on the flat glides."
+    },
+    {
+     "topic": "air",
+     "band": "mild",
+     "text": "Mild air usually brings the hatch on, sometimes for most of the day. Plan around the warmest hours rather than the clock; fish spread into the riffles and runs."
+    }
+   ]
+  },
+  {
+   "scenario": "spate_falling",
+   "facts": {
+    "water_type_id": 7,
+    "boats": null
+   },
+   "boat": false,
+   "state": {
+    "date": "2027-07-15",
+    "family": "loch",
+    "kind": "stillwater",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": null,
+     "source": "model",
+     "capped": false
+    },
+    "river": null,
+    "boat": "ok",
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": null
+    },
+    "lines": [],
+    "unknown": []
+   },
+   "expect": [
+    {
+     "topic": "wind",
+     "band": "light",
+     "text": "A light ripple is good: fish rise confidently but still inspect the fly. Fish the edge of the ripple and the margins with dries or a light team."
+    },
+    {
+     "topic": "air",
+     "band": "mild",
+     "text": "A mild, calm or gently rippled evening brings the dusk rise: stay for it with dries or a small team fished almost still. If the air chills, it will not come."
+    }
+   ]
+  },
+  {
+   "scenario": "spate_falling",
+   "facts": {
+    "water_type_id": 7,
+    "boats": true
+   },
+   "boat": true,
+   "state": {
+    "date": "2027-07-15",
+    "family": "loch",
+    "kind": "stillwater",
+    "wind": {
+     "band": "light",
+     "mean_mph": 9,
+     "gust_mph": 18,
+     "from": "SW"
+    },
+    "light": {
+     "band": "broken",
+     "cloud_pct": 60
+    },
+    "air": {
+     "band": "mild",
+     "mean_c": 15.0,
+     "max_c": 19.0,
+     "min_c": 10.0,
+     "flags": []
+    },
+    "rain": {
+     "band": "light",
+     "mm": 1,
+     "flags": []
+    },
+    "water_temp": {
+     "c": 14.0,
+     "band": "prime",
+     "band_salmon": null,
+     "source": "model",
+     "capped": false
+    },
+    "river": null,
+    "boat": "ok",
+    "rule_bands": {
+     "temperature": "mild",
+     "wind": "light",
+     "rainfall": "light rain",
+     "water_temp": "optimal water",
+     "light": null,
+     "river_state": null
+    },
+    "lines": [],
+    "unknown": []
+   },
+   "expect": [
+    {
+     "topic": "wind",
+     "band": "light",
+     "text": "Drift slowly along shores and over shallows with dries or a light team on a floating line; presentation matters more than in a wave."
+    },
+    {
+     "topic": "air",
+     "band": "mild",
+     "text": "A mild, calm or gently rippled evening brings the dusk rise: stay for it with dries or a small team fished almost still. If the air chills, it will not come."
+    }
+   ]
+  },
+  {
    "scenario": "fining_down",
    "facts": {
     "water_type_id": 1,
@@ -4178,7 +4903,7 @@
      "phase": "fining_down",
      "gauge_band": "high",
      "trend": "falling",
-     "wade": "edges_only",
+     "wade": "care",
      "basis": "projection",
      "as_of": null,
      "response": "rain_fed"
@@ -4194,6 +4919,11 @@
     },
     "lines": [
      {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": true
+     },
+     {
       "id": "mark_edge",
       "kind": "safety",
       "conditional": false
@@ -4205,7 +4935,7 @@
     {
      "topic": "river",
      "band": "fining_down",
-     "text": "The best of it: as the river drops and clears, fish move back into their lanes. Start with nymphs at the edges and seams, then spiders, then dries."
+     "text": "Dropping but still high: improving, not yet at its best. Start with nymphs at the edges and seams, then spiders, then dries as it nears its normal height."
     },
     {
      "topic": "wind",
@@ -4263,7 +4993,7 @@
      "phase": "fining_down",
      "gauge_band": "high",
      "trend": "falling",
-     "wade": "edges_only",
+     "wade": "care",
      "basis": "projection",
      "as_of": null,
      "response": "groundwater"
@@ -4278,6 +5008,11 @@
      "river_state": "river falling"
     },
     "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": true
+     },
      {
       "id": "mark_edge",
       "kind": "safety",
@@ -4343,7 +5078,7 @@
      "phase": "fining_down",
      "gauge_band": "high",
      "trend": "falling",
-     "wade": "edges_only",
+     "wade": "care",
      "basis": "projection",
      "as_of": null,
      "response": "rain_fed"
@@ -4359,6 +5094,11 @@
     },
     "lines": [
      {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": true
+     },
+     {
       "id": "mark_edge",
       "kind": "safety",
       "conditional": false
@@ -4370,7 +5110,7 @@
     {
      "topic": "river",
      "band": "fining_down",
-     "text": "The best of it: once it peaks and the colour starts to go, fish all day, edges and pool tails first, then out towards the main stream."
+     "text": "Dropping but still high: improving, not yet at its best. Fish the edges and pool tails first, then out towards the main stream as it nears its normal height."
     },
     {
      "topic": "wind",
@@ -4428,7 +5168,7 @@
      "phase": "fining_down",
      "gauge_band": "high",
      "trend": "falling",
-     "wade": "edges_only",
+     "wade": "care",
      "basis": "projection",
      "as_of": null,
      "response": "rain_fed"
@@ -4443,6 +5183,11 @@
      "river_state": "river falling"
     },
     "lines": [
+     {
+      "id": "river_high",
+      "kind": "warning",
+      "conditional": true
+     },
      {
       "id": "mark_edge",
       "kind": "safety",
@@ -5527,7 +6272,7 @@
      "phase": "rising",
      "gauge_band": null,
      "trend": null,
-     "wade": "no",
+     "wade": "care",
      "basis": "rain_proxy",
      "as_of": null,
      "response": "rain_fed"
@@ -5544,8 +6289,13 @@
     "lines": [
      {
       "id": "river_rising",
-      "kind": "stop",
+      "kind": "warning",
       "conditional": true
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
      }
     ],
     "unknown": []
@@ -5704,7 +6454,7 @@
      "phase": "rising",
      "gauge_band": null,
      "trend": null,
-     "wade": "no",
+     "wade": "care",
      "basis": "rain_proxy",
      "as_of": null,
      "response": "rain_fed"
@@ -5721,8 +6471,13 @@
     "lines": [
      {
       "id": "river_rising",
-      "kind": "stop",
+      "kind": "warning",
       "conditional": true
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
      }
     ],
     "unknown": []
@@ -5797,7 +6552,7 @@
      "phase": "rising",
      "gauge_band": null,
      "trend": null,
-     "wade": "no",
+     "wade": "care",
      "basis": "rain_proxy",
      "as_of": null,
      "response": "rain_fed"
@@ -5814,8 +6569,13 @@
     "lines": [
      {
       "id": "river_rising",
-      "kind": "stop",
+      "kind": "warning",
       "conditional": true
+     },
+     {
+      "id": "mark_edge",
+      "kind": "safety",
+      "conditional": false
      }
     ],
     "unknown": []

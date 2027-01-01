@@ -269,9 +269,9 @@ export const ADVICE_BANDS = {
    "normal": "ok",
    "fresh": "care",
    "first_lift": "edges_only",
-   "fining_down": "edges_only",
-   "high": "no",
-   "rising": "no",
+   "fining_down": "care",
+   "high": "care",
+   "rising": "care",
    "spate": "no"
   },
   "rain_proxy": {

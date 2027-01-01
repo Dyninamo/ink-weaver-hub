@@ -16,11 +16,10 @@ export const CARD_LINES = {
    ]
   },
   "river_rising": {
-   "kind": "stop",
+   "kind": "warning",
    "title": "River rising",
-   "text": "River rising. Do not wade. Fish from the bank you parked on, and leave gravel bars and islands first.",
-   "if_conditional": "If the river is rising when you arrive, do not wade: fish from the bank you parked on, and stay off gravel bars and islands.",
-   "plan": "drop_wading",
+   "text": "The river is rising, so wading is more dangerous than usual. Stay near the bank you parked on, and leave gravel bars and islands first.",
+   "if_conditional": "The river may be rising. If it is, wading is more dangerous than usual: stay near the bank you parked on, and off gravel bars and islands.",
    "sources": [
     "safety.rising_while_fishing",
     "safety.fast_rise",
@@ -28,11 +27,10 @@ export const CARD_LINES = {
    ]
   },
   "river_high": {
-   "kind": "stop",
+   "kind": "warning",
    "title": "High water",
-   "text": "The river is high. Do not wade: fish from the bank, and keep back from soft and undercut edges.",
-   "if_conditional": "The river may be high today. If it is up, do not wade: fish from the bank and keep back from soft and undercut edges.",
-   "plan": "drop_wading",
+   "text": "The river is high, so wading is more dangerous than usual, even if it is falling. Take extra care, and keep back from soft and undercut edges.",
+   "if_conditional": "The river may be high today. If it is, wading is more dangerous than usual, even if it is falling: take extra care, and keep back from soft and undercut edges.",
    "sources": [
     "chalk_water:CW15",
     "chalk_weather:CW26",

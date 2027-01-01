@@ -558,7 +558,7 @@ export const READ_LINES = {
      ]
     },
     "fresh": {
-     "text": "A fresh of slightly coloured water is good water, often better than normal: fish the softer edges and seams a little deeper and slower, with wets, spiders or nymphs.",
+     "text": "Up a little, perhaps coloured: fishable, if usually a little below a normal day. Fish the softer edges and seams deeper and slower, with wets, spiders or nymphs.",
      "grade": "consensus",
      "refs": [
       "freestone_water:FW5",
@@ -581,7 +581,7 @@ export const READ_LINES = {
      ]
     },
     "fining_down": {
-     "text": "The best of it: as the river drops and clears, fish move back into their lanes. Start with nymphs at the edges and seams, then spiders, then dries.",
+     "text": "Dropping but still high: improving, not yet at its best. Start with nymphs at the edges and seams, then spiders, then dries as it nears its normal height.",
      "grade": "consensus",
      "refs": [
       "freestone_water:FW12",
@@ -912,7 +912,7 @@ export const READ_LINES = {
      ]
     },
     "fresh": {
-     "text": "A slight, beery colour is often better than low and clear: fish are bolder, so fish wet fly and nymph a little deeper and slower in the normal lies.",
+     "text": "Up a little, perhaps with a beery colour: fishable, about like a normal day. Fish wet fly and nymph a little deeper and slower in the normal lies.",
      "grade": "consensus",
      "refs": [
       "spate_water:SP26",
@@ -935,7 +935,7 @@ export const READ_LINES = {
      ]
     },
     "fining_down": {
-     "text": "The best of it: once it peaks and the colour starts to go, fish all day, edges and pool tails first, then out towards the main stream.",
+     "text": "Dropping but still high: improving, not yet at its best. Fish the edges and pool tails first, then out towards the main stream as it nears its normal height.",
      "grade": "consensus",
      "refs": [
       "spate_water:SP1",

@@ -69,14 +69,22 @@ Deno.test('333 deployed prose guard blocks flood/hot stops without quota or paid
   }
 });
 
-Deno.test('338 groundwater limestone: high water stops wading and removes mark-edge', () => {
-  for (const trend of ['steady','rising']) {
+Deno.test('343 groundwater limestone: high water warns about wading and keeps mark-edge', () => {
+  for (const trend of ['steady','rising','falling']) {
     const state = dayState({river:{gauge_band:'high',trend,basis:'gauge'}}, {water_type_id:6,response:'groundwater'}, ADVICE_BANDS);
     const lines = safetyLines(state);
-    assertEquals(state.river.wade,'no');
-    assertEquals(lines[0], {id:'river_high',kind:'stop',title:'High water',text:'The river is high. Do not wade: fish from the bank, and keep back from soft and undercut edges.'});
-    assert(!lines.some((l: { id: string })=>l.id==='mark_edge'));
+    assertEquals(state.river.wade,'care');
+    assertEquals(lines[0], {id:'river_high',kind:'warning',title:'High water',text:'The river is high, so wading is more dangerous than usual, even if it is falling. Take extra care, and keep back from soft and undercut edges.'});
+    assert(lines.some((l: { id: string })=>l.id==='mark_edge'));
   }
+});
+
+Deno.test('343 high falling freestone has one high-water warning, not rising or flood', () => {
+  const state = dayState({river:{gauge_band:'high',trend:'falling',basis:'gauge'}}, {water_type_id:3}, ADVICE_BANDS);
+  const lines = safetyLines(state);
+  assertEquals(lines.filter((l: {id:string}) => l.id === 'river_high').length, 1);
+  assertEquals(lines.find((l: {id:string}) => l.id === 'river_high')!.kind, 'warning');
+  assert(!lines.some((l: {id:string}) => l.id === 'river_rising' || l.id === 'river_flood'));
 });
 
 Deno.test('339 adapter: venue response overrides limestone default; null preserves limestone and chalk defaults', () => {

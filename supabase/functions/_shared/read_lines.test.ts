@@ -3,8 +3,8 @@ import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 import { composeRead, selectRules } from './read_lines.ts';
 import { READ_LINES } from './read_lines_data.ts';
 const { doc, cases } = JSON.parse(await Deno.readTextFile(new URL('./read_lines_cases.json', import.meta.url)));
-Deno.test('340 read lines: all 153 master cases, from the case data and the deployed data', () => {
-  assertEquals(cases.length, 153);
+Deno.test('340 read lines: all 162 master cases, from the case data and the deployed data', () => {
+  assertEquals(cases.length, 162);
   for (const c of cases) {
     assertEquals(composeRead(c.state, doc, c.boat), c.expect, c.scenario);
     assertEquals(composeRead(c.state, READ_LINES, c.boat), c.expect, c.scenario);
