@@ -455,7 +455,7 @@ function adviceFor(projected: Trend | "spate risk", recent: number | null, gauge
   }
   if (projected === "rising") {
     if (band === "low") {
-      return "A lift on low water. The first of a rise often switches fish on — fish it as it starts, then go up a hook size and add weight as colour comes in, working the inside of bends and crease lines.";
+      return "A lift on low water. The first of a rise sometimes switches fish on, but not reliably. Go up a hook size and add weight as colour comes in, working the inside of bends and crease lines.";
     }
     if (band === "high") {
       return "Already up and still rising. Fish the margins, slacks and the inside of bends with weighted, bigger/darker patterns, or wait for it to turn; watch a gauge before travelling.";
@@ -467,10 +467,10 @@ function adviceFor(projected: Trend | "spate risk", recent: number | null, gauge
       return "Low, clear, dropping water — fish will be spooky. Drop tippet diameter, lengthen leaders, fish smaller dries/nymphs and a careful upstream approach; best at dawn/dusk and in broken/oxygenated water.";
     }
     if (band === "high") {
-      return "Up and coloured but dropping — a river fining down, often the best of the fishing. Start with larger/darker patterns and stouter tippet in the edges, tails and slacker water, and scale down as it clears.";
+      return "Up and coloured but dropping — a river fining down: improving, but not at its best until it nears its normal height. Start with larger/darker patterns and stouter tippet in the edges, tails and slacker water, and scale down as it clears.";
     }
     if (band === "normal") {
-      return "Dropping back and clearing from a modest rise — good conditions. Standard tactics, scaling fly size and tippet down as the colour goes.";
+      return "Dropping back and clearing from a modest rise — fishable, and improving as it nears its normal height. Standard tactics, scaling fly size and tippet down as the colour goes.";
     }
     return "Level dropping, but with no rainfall figure the height and colour are a guess — judge it on the bank: if it is thin and clear, go fine and far off; if it is still carrying colour, bigger/darker patterns in the edges.";
   }
