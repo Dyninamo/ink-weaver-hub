@@ -1,0 +1,18 @@
+{
+ "about": "Season gate: is the water open on this date? Hand-written. Read by scripts/advise/plan_engine.py, FishingDiary/__tests__/season_gate.test.ts and the web service's test (Lovable 345).",
+ "cases": [
+  {"name": "salmon only, before the season", "seasons": {"salmon": ["03-03", "10-17"]}, "date": "2027-01-03", "expect": {"open": false, "reopens": "03-03", "migratory_gate": true}},
+  {"name": "salmon only, in season", "seasons": {"salmon": ["03-03", "10-17"]}, "date": "2027-06-01", "expect": {"open": true, "reopens": null}},
+  {"name": "salmon only, first day", "seasons": {"salmon": ["03-03", "10-17"]}, "date": "2027-03-03", "expect": {"open": true, "reopens": null}},
+  {"name": "salmon only, last day", "seasons": {"salmon": ["03-03", "10-17"]}, "date": "2027-10-17", "expect": {"open": true, "reopens": null}},
+  {"name": "salmon only, day after", "seasons": {"salmon": ["03-03", "10-17"]}, "date": "2027-10-18", "expect": {"open": false, "reopens": "03-03", "migratory_gate": true}},
+  {"name": "salmon and sea trout, both shut: the earlier start", "seasons": {"salmon": ["03-03", "10-17"], "sea_trout": ["03-20", "10-17"]}, "date": "2027-01-03", "expect": {"open": false, "reopens": "03-03", "migratory_gate": true}},
+  {"name": "salmon open, sea trout not yet", "seasons": {"salmon": ["03-03", "10-17"], "sea_trout": ["03-20", "10-17"]}, "date": "2027-03-10", "expect": {"open": true, "reopens": null}},
+  {"name": "sea trout only, shut", "seasons": {"sea_trout": ["02-25", "10-31"]}, "date": "2027-01-03", "expect": {"open": false, "reopens": "02-25", "migratory_gate": true}},
+  {"name": "trout shut, salmon open: still closed for trout", "seasons": {"brown_trout": ["03-15", "09-30"], "salmon": ["02-01", "10-31"]}, "date": "2027-02-10", "expect": {"open": false, "reopens": "03-15"}},
+  {"name": "trout open, salmon shut", "seasons": {"brown_trout": ["03-15", "10-15"], "salmon": ["02-01", "09-30"]}, "date": "2027-10-10", "expect": {"open": true, "reopens": null}},
+  {"name": "grayling open in winter, salmon shut", "seasons": {"grayling": ["06-16", "03-14"], "salmon": ["03-03", "10-17"]}, "date": "2027-01-03", "expect": {"open": true, "reopens": null}},
+  {"name": "nothing held", "seasons": {}, "date": "2027-01-03", "expect": {"open": true, "reopens": null}},
+  {"name": "no record", "seasons": null, "date": "2027-01-03", "expect": {"open": true, "reopens": null}}
+ ]
+}
